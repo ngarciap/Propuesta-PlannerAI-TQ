@@ -24,8 +24,12 @@ class Viabilidad(BaseModel):
     ganancia_competidores: float
 
 
+Agente = Literal["marcas_foco", "eventos", "viabilidad", "participacion", "cobertura", "forecast", "mercado", "ayuda"]
+
+
 class RespuestaAsistente(BaseModel):
     texto: str
+    agente: Optional[Agente] = None
     propuesta: Optional[Propuesta] = None
     viabilidad: Optional[Viabilidad] = None
     graficos: list[EspecificacionGrafico] = Field(default_factory=list)
