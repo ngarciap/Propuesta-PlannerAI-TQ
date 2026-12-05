@@ -8,9 +8,8 @@ Especificación: PAN-09 y MOD-01 (IND-01, IND-14 a IND-17) en `especificaciones/
   su formato: colores, bordes, anchos y altos al 100 % y la columna de meses en el medio. Las columnas espaciadoras vacías entre bloques
   miden 16 px para no abrir huecos; las cifras, porcentajes y ritmos van a la derecha y los encabezados centrados. La fuente es la de la
   aplicación.
-- **Encabezado y filtros:** título con la moneda del país y el escenario (PPTO o 1RA. a 4TA. REV.); recuadros PAÍS, ENTIDAD, MERCADO
-  (línea › mercado; «(Todas)» y «(Todos)» suman), EVACUACIÓN y TIPO VENTA, con las listas en el lugar del valor. ENTIDAD y EVACUACIÓN
-  dicen «(Todas)».
+- **Encabezado y filtros:** título con la moneda del país y el escenario (PPTO o 1RA. a 4TA. REV.); recuadros PAÍS, MERCADO
+  (línea › mercado; «(Todas)» y «(Todos)» suman) y TIPO VENTA, con las listas en el lugar del valor.
 - **Columnas visibles:** cinco años de real, PPTO del año, la revisión que corresponde al corte con su Cump. % y su aproximación del año
   siguiente, REAL con Cump. % contra el PPTO, % ∆ y Cump. % contra la revisión vigente, PPTO del año siguiente, Nueva Proyección de dos
   años y Proyección Pronóstico de tres. Filas: meses, trimestres, acumulados de 6 y 9 meses y total año, cada resumen con su % ∆. Lo que

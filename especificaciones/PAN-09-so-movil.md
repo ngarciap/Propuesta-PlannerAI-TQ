@@ -23,7 +23,7 @@ ado: pendiente
 
 ## Filtros
 
-**Qué ve:** el encabezado del libro: el título «MERCADO POSICIÓN UN (MILLONES DE PESOS) - <escenario>» y los recuadros PAÍS, ENTIDAD, MERCADO, EVACUACIÓN y TIPO VENTA, con cada lista desplegable en el lugar del valor. ENTIDAD y EVACUACIÓN muestran «(Todas)»; MERCADO lleva la línea y el mercado.
+**Qué ve:** el encabezado del libro: el título «MERCADO POSICIÓN UN (MILLONES DE PESOS) - <escenario>» y los recuadros PAÍS, MERCADO y TIPO VENTA, con cada lista desplegable en el lugar del valor; MERCADO lleva la línea y el mercado.
 **Filtros:**
 - Escenario: selección simple entre PPTO, 1RA. REV., 2DA. REV., 3RA. REV. y 4TA. REV.; predeterminado PPTO. Afecta la Nueva Proyección del año en curso (RN-84).
 - País: selección simple; predeterminado el primero de la lista.

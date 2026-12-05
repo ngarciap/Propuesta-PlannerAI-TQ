@@ -141,9 +141,6 @@ export default function SoMovilPage() {
             case 'AR18':
                 return <Lista testId="somovil-tipo-venta" etiqueta="Tipo venta" valor={filtros.tipo_venta} opciones={contextos.tipos_venta}
                     onCambiar={(v) => cambiar({ tipo_venta: v })} />;
-            case 'D19':
-            case 'M19':
-                return '(Todas)';
             default:
                 return undefined;
         }
