@@ -15,6 +15,8 @@ from core.limites import MENSAJE_429, limite_general, limiter
 from core.migraciones import migrar
 from modules.healthcheck.router import router as healthcheck_router
 from modules.parquet_upload.router import router as parquet_upload_router
+from modules.planeacion.router import router as planeacion_router
+from modules.asistente.router import router as asistente_router
 
 logger = logging.getLogger(__name__)
 
@@ -120,6 +122,8 @@ async def limite_excedido(request: Request, exc: RateLimitExceeded):
 
 app.include_router(healthcheck_router, prefix="/api")
 app.include_router(parquet_upload_router, prefix="/api")
+app.include_router(planeacion_router, prefix="/api")
+app.include_router(asistente_router, prefix="/api")
 
 @app.get("/health", tags=["Health"])
 def health_check():

@@ -1,6 +1,6 @@
 import pandas as pd
 
-from datos_demo import CANALES, LINEAS, generar, main
+from datos_demo import COMPETIDORES_POR_MERCADO, LINEAS, PAISES, TIPOS_VENTA, ULTIMO_MES, generar, main
 
 
 def test_la_misma_semilla_da_los_mismos_datos():
@@ -8,21 +8,46 @@ def test_la_misma_semilla_da_los_mismos_datos():
     assert not generar(7).equals(generar(8))
 
 
-def test_cubre_cada_mes_marca_y_canal_sin_vacios():
-    datos = generar(meses=3)
-    marcas = sum(len(m) for m in LINEAS.values())
+def test_cubre_cada_mes_marca_pais_y_tipo_venta():
+    datos = generar(meses_historia=3)
+    marcas = sum(len(m) + COMPETIDORES_POR_MERCADO for mercados in LINEAS.values() for m in mercados.values())
 
-    assert len(datos) == 3 * marcas * len(CANALES)
-    assert list(datos["periodo"].unique()) == ["2026-08", "2026-09", "2026-10"]
-    assert not datos.isna().any().any()
+    assert datos["periodo"].iloc[0] == "2026-08"
+    assert datos["periodo"].max() == "2027-12"
+    assert len(datos) == datos["periodo"].nunique() * marcas * len(PAISES) * len(TIPOS_VENTA)
 
 
-def test_la_venta_neta_es_positiva_y_menor_que_la_bruta():
+def test_los_meses_reales_traen_real_y_los_futuros_forecast():
     datos = generar()
-    neta = datos["venta_bruta"] - datos["devoluciones"] - datos["notas_credito"]
+    reales, futuros = datos[datos["periodo"] <= ULTIMO_MES], datos[datos["periodo"] > ULTIMO_MES]
 
-    assert (neta > 0).all()
-    assert (neta <= datos["venta_bruta"]).all()
+    assert reales[["mercado_real", "evacuacion_real"]].notna().all().all()
+    assert reales[["mercado_fcst", "evacuacion_fcst"]].isna().all().all()
+    assert futuros[["mercado_fcst", "evacuacion_fcst"]].notna().all().all()
+    assert futuros[["mercado_real", "evacuacion_real"]].isna().all().all()
+
+
+def test_solo_las_marcas_tq_tienen_colocacion_inventario_y_epm():
+    datos = generar()
+    tq, competencia = datos[datos["es_tq"]], datos[~datos["es_tq"]]
+
+    assert tq["epm_colocacion"].notna().all()
+    assert competencia[["colocacion_real", "inventario_real", "epm_colocacion"]].isna().all().all()
+
+
+def test_el_mercado_es_el_mismo_para_todas_las_marcas_del_mercado():
+    datos = generar()
+    distintos = datos.groupby(["periodo", "pais", "mercado", "tipo_venta"])["mercado_real"].nunique(dropna=False)
+
+    assert (distintos == 1).all()
+
+
+def test_la_evacuacion_no_supera_el_mercado():
+    datos = generar().dropna(subset=["mercado_real"])
+    total = datos.groupby(["periodo", "pais", "mercado", "tipo_venta"])["evacuacion_real"].sum()
+    mercado = datos.groupby(["periodo", "pais", "mercado", "tipo_venta"])["mercado_real"].first()
+
+    assert (total <= mercado).all()
 
 
 def test_escribe_el_parquet_que_lee_el_api(tmp_path):

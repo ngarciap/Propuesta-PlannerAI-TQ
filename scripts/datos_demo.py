@@ -11,31 +11,82 @@ DESTINO = API / "data" / "parquet" / "data" / "base_plana.parquet"
 MODELO = "parquet"
 SEMILLA = 2026
 ULTIMO_MES = "2026-10"
+ULTIMO_PLAN = "2027-12"
 
-LINEAS = {"Analgésicos": ["Marca A", "Marca B"], "Vitaminas": ["Marca C", "Marca D"]}
-CANALES = ["Comercial", "Institucional"]
+PAISES = {"Colombia": 1.0, "Ecuador": 0.35}
+TIPOS_VENTA = {"Comercial": 1.0, "Institucional": 0.3}
+LINEAS = {
+    "Analgésicos": {"Dolor y fiebre": ["Marca A", "Marca B"], "Antigripales": ["Marca C"]},
+    "Vitaminas": {"Multivitamínicos": ["Marca D", "Marca E"]},
+    "Cuidado personal": {"Protección solar": ["Marca F"]},
+}
+COMPETIDORES_POR_MERCADO = 2
+COLUMNAS = [
+    "periodo", "pais", "linea", "mercado", "marca", "es_tq", "tipo_venta",
+    "mercado_real", "evacuacion_real", "colocacion_real", "inventario_real",
+    "mercado_fcst", "evacuacion_fcst", "colocacion_fcst", "epm_colocacion",
+]
 
 
-def generar(semilla: int = SEMILLA, meses: int = 24) -> pd.DataFrame:
+def _marcas_del_mercado(mercados: dict, mercado: str, numero_competidor: int) -> list[tuple[str, bool]]:
+    competidores = [(f"Competidor {numero_competidor + i}", False) for i in range(COMPETIDORES_POR_MERCADO)]
+    return [(m, True) for m in mercados[mercado]] + competidores
+
+
+def generar(semilla: int = SEMILLA, meses_historia: int = 24) -> pd.DataFrame:
     azar = np.random.default_rng(semilla)
+    reales = pd.period_range(end=ULTIMO_MES, periods=meses_historia, freq="M")
+    futuros = pd.period_range(start=reales[-1] + 1, end=ULTIMO_PLAN, freq="M")
+    periodos = reales.append(futuros)
+    n_real, n_total = len(reales), len(periodos)
+    t = np.arange(n_total)
+    ventana = slice(max(0, n_real - 6), n_real)
     filas = []
-    for periodo in pd.period_range(end=ULTIMO_MES, periods=meses, freq="M"):
-        for linea, marcas in LINEAS.items():
-            for marca in marcas:
-                for canal in CANALES:
-                    presupuesto = round(float(azar.uniform(500, 1500)), 2)
-                    venta_bruta = round(presupuesto * float(azar.uniform(0.8, 1.2)), 2)
-                    filas.append({
-                        "periodo": str(periodo),
-                        "linea": linea,
-                        "marca": marca,
-                        "canal": canal,
-                        "venta_bruta": venta_bruta,
-                        "devoluciones": round(venta_bruta * float(azar.uniform(0, 0.05)), 2),
-                        "notas_credito": round(venta_bruta * float(azar.uniform(0, 0.03)), 2),
-                        "presupuesto": presupuesto,
-                    })
-    return pd.DataFrame(filas)
+    numero_competidor = 1
+    for linea, mercados in LINEAS.items():
+        for mercado in mercados:
+            marcas = _marcas_del_mercado(mercados, mercado, numero_competidor)
+            numero_competidor += COMPETIDORES_POR_MERCADO
+            fase = azar.uniform(0, 12)
+            tamano = azar.uniform(20_000, 60_000)
+            crecimiento = azar.uniform(0.02, 0.09) / 12
+            estacional = 1 + 0.15 * np.sin(2 * np.pi * (periodos.month.to_numpy() + fase) / 12)
+            tendencia = tamano * (1 + crecimiento) ** t * estacional
+            cuotas_base = {m: azar.uniform(0.08, 0.22) for m, _ in marcas}
+            deriva = {m: azar.uniform(-0.0015, 0.002) for m, _ in marcas}
+            for pais, factor_pais in PAISES.items():
+                for tipo_venta, factor_tv in TIPOS_VENTA.items():
+                    ruido = azar.normal(1, 0.03, n_total)
+                    mercado_serie = np.round(tendencia * factor_pais * factor_tv * ruido)
+                    mercado_fcst = np.round(tendencia * factor_pais * factor_tv)
+                    for marca, es_tq in marcas:
+                        cuota = np.clip(cuotas_base[marca] + deriva[marca] * t + azar.normal(0, 0.004, n_total), 0.01, 0.4)
+                        evac = np.round(mercado_serie * cuota)
+                        cuota_reciente = evac[ventana].sum() / mercado_serie[ventana].sum()
+                        evac_fcst = np.round(mercado_fcst * cuota_reciente)
+                        coloc = inv = coloc_fcst = epm = np.full(n_total, np.nan)
+                        if es_tq:
+                            cobertura = azar.uniform(0.95, 1.12, n_total)
+                            coloc = np.round(evac * cobertura)
+                            inicial = evac[0] * 1.5
+                            inv = np.round(inicial + np.cumsum(coloc - evac))
+                            cobertura_hist = coloc[ventana].sum() / evac[ventana].sum()
+                            coloc_fcst = np.round(evac_fcst * cobertura_hist)
+                            epm = np.round(np.where(t < n_real, coloc, coloc_fcst) * azar.uniform(0.98, 1.05))
+                        for i, periodo in enumerate(periodos):
+                            es_real = i < n_real
+                            filas.append((
+                                str(periodo), pais, linea, mercado, marca, es_tq, tipo_venta,
+                                mercado_serie[i] if es_real else np.nan,
+                                evac[i] if es_real else np.nan,
+                                coloc[i] if es_real else np.nan,
+                                inv[i] if es_real else np.nan,
+                                np.nan if es_real else mercado_fcst[i],
+                                np.nan if es_real else evac_fcst[i],
+                                np.nan if es_real else coloc_fcst[i],
+                                epm[i],
+                            ))
+    return pd.DataFrame(filas, columns=COLUMNAS)
 
 
 def main(argumentos: list[str] | None = None) -> int:

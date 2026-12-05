@@ -1,0 +1,612 @@
+import os
+from dataclasses import dataclass, field
+from functools import lru_cache
+
+import numpy as np
+import pandas as pd
+
+from modules.planeacion import schemas as s
+
+N_MESES = 12
+VENTANA_COBERTURA = 6  # RN-16
+VENTANA_ESTACIONALIDAD = 12  # RN-74
+DIAS_MES = 30  # RN-18
+TOLERANCIA = 1e-6
+MESES_PERIODO = {
+    "T1": np.arange(N_MESES) < 3,
+    "T2": (np.arange(N_MESES) >= 3) & (np.arange(N_MESES) < 6),
+    "T3": (np.arange(N_MESES) >= 6) & (np.arange(N_MESES) < 9),
+    "T4": np.arange(N_MESES) >= 9,
+    "ano": np.ones(N_MESES, dtype=bool),
+}
+NOMBRE_VARIABLE = {
+    "mercado": "mercado", "participacion": "participación", "evacuacion": "evacuación", "cobertura": "cobertura",
+}
+
+
+class ContradiccionError(ValueError):
+    def __init__(self, errores: list[str]):
+        super().__init__("; ".join(errores))
+        self.errores = errores
+
+
+class ContextoInvalido(ValueError):
+    pass
+
+
+def ruta_base(parquet_dir: str) -> str:
+    return os.path.join(parquet_dir, "data", "base_plana.parquet")
+
+
+@lru_cache(maxsize=2)
+def _leer(ruta: str, _modificado: float) -> pd.DataFrame:
+    return pd.read_parquet(ruta, engine="pyarrow")
+
+
+def leer_base(parquet_dir: str) -> pd.DataFrame:
+    ruta = ruta_base(parquet_dir)
+    if not os.path.exists(ruta):
+        raise FileNotFoundError("No hay datos cargados: ejecute scripts/datos_demo.py.")
+    return _leer(ruta, os.path.getmtime(ruta))
+
+
+def _dividir(num, den):
+    num, den = np.asarray(num, dtype=float), np.asarray(den, dtype=float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.where(den != 0, num / den, np.nan)
+
+
+def _matriz(df: pd.DataFrame, indice: str, columna: str, filas: list[str], periodos: list[str]) -> np.ndarray:
+    return df.groupby([indice, "periodo"])[columna].first().unstack().reindex(index=filas, columns=periodos).to_numpy(float)
+
+
+def _pesos_calendario(df: pd.DataFrame, indice: str, columna: str, filas: list[str], periodos: list[str]) -> np.ndarray:
+    valores = _matriz(df, indice, columna, filas, periodos)
+    meses = np.array([int(p[-2:]) - 1 for p in periodos])
+    pesos = np.zeros((len(filas), N_MESES))
+    np.add.at(pesos.T, meses, np.nan_to_num(valores).T)
+    return _dividir(pesos, pesos.sum(axis=1, keepdims=True))
+
+
+def contextos(df: pd.DataFrame) -> s.Contextos:
+    ultimo_real = df.loc[df["mercado_real"].notna(), "periodo"].max()
+    meses_por_ano = df.groupby(df["periodo"].str[:4].astype(int))["periodo"].nunique()
+    anos = sorted(int(a) for a, n in meses_por_ano.items() if n == N_MESES and a >= int(ultimo_real[:4]))
+    return s.Contextos(
+        paises=sorted(df["pais"].unique()), lineas=sorted(df["linea"].unique()),
+        tipos_venta=sorted(df["tipo_venta"].unique()), anos=anos,
+    )
+
+
+@dataclass
+class Base:
+    ano: int
+    meses: list[str]
+    cerrado: np.ndarray
+    ultimo_real: str
+    marcas: list[str]
+    mercado_de: list[str]
+    mercados: list[str]
+    idx_mercado: np.ndarray
+    merc: np.ndarray
+    merc_fcst: np.ndarray
+    evac: np.ndarray
+    evac_fcst: np.ndarray
+    coloc_real: np.ndarray
+    inv_real: np.ndarray
+    cob_hist: np.ndarray
+    inv_inicial: np.ndarray
+    estacionalidad_merc: np.ndarray
+    estacionalidad_evac: np.ndarray
+    peso_hist: np.ndarray
+    rango_dias: np.ndarray
+    epm: np.ndarray
+    datos: pd.DataFrame = field(repr=False)
+
+
+def construir_base(df: pd.DataFrame, contexto: s.Contexto) -> Base:
+    d = df[(df["pais"] == contexto.pais) & (df["linea"] == contexto.linea) & (df["tipo_venta"] == contexto.tipo_venta)]
+    meses = [f"{contexto.ano}-{m:02d}" for m in range(1, N_MESES + 1)]
+    if d.empty or not set(meses) <= set(d["periodo"]):
+        raise ContextoInvalido("No hay datos para el país, la línea, el tipo venta y el año elegidos.")
+    tq = d[d["es_tq"]]
+    reales = sorted(d.loc[d["mercado_real"].notna(), "periodo"].unique())
+    ultimo_real = reales[-1]
+    cerrado = np.array([m <= ultimo_real for m in meses])
+    marcas = sorted(tq["marca"].unique())
+    mercado_de = [tq.loc[tq["marca"] == m, "mercado"].iloc[0] for m in marcas]
+    mercados = sorted(set(mercado_de))
+
+    merc = np.where(cerrado, _matriz(d, "mercado", "mercado_real", mercados, meses), _matriz(d, "mercado", "mercado_fcst", mercados, meses))
+    evac_real = _matriz(tq, "marca", "evacuacion_real", marcas, meses)
+    evac_fcst = _matriz(tq, "marca", "evacuacion_fcst", marcas, meses)
+    ventana = reales[-VENTANA_COBERTURA:]
+    coloc_v = _matriz(tq, "marca", "colocacion_real", marcas, ventana)
+    evac_v = _matriz(tq, "marca", "evacuacion_real", marcas, ventana)
+    estacional = reales[-VENTANA_ESTACIONALIDAD:]
+    inv_e = _matriz(tq, "marca", "inventario_real", marcas, estacional)
+    evac_e = _matriz(tq, "marca", "evacuacion_real", marcas, estacional)
+    dias_hist = _dividir(inv_e, evac_e / DIAS_MES)
+
+    anterior = f"{contexto.ano - 1}-12"
+    if anterior <= ultimo_real:
+        inv_inicial = _matriz(tq, "marca", "inventario_real", marcas, [anterior])[:, 0]
+    else:
+        # shortcut: el inventario entre el último real y el año del plan se proyecta con el forecast, no con el plan del año anterior.
+        puente = [p for p in sorted(d["periodo"].unique()) if ultimo_real < p <= anterior]
+        flujo = _matriz(tq, "marca", "colocacion_fcst", marcas, puente) - _matriz(tq, "marca", "evacuacion_fcst", marcas, puente)
+        inv_inicial = _matriz(tq, "marca", "inventario_real", marcas, [ultimo_real])[:, 0] + np.nansum(flujo, axis=1)
+
+    return Base(
+        ano=contexto.ano, meses=meses, cerrado=cerrado, ultimo_real=ultimo_real,
+        marcas=marcas, mercado_de=mercado_de, mercados=mercados,
+        idx_mercado=np.array([mercados.index(m) for m in mercado_de]),
+        merc=merc, merc_fcst=_matriz(d, "mercado", "mercado_fcst", mercados, meses),
+        evac=np.where(cerrado, evac_real, evac_fcst), evac_fcst=evac_fcst,
+        coloc_real=_matriz(tq, "marca", "colocacion_real", marcas, meses),
+        inv_real=_matriz(tq, "marca", "inventario_real", marcas, meses),
+        cob_hist=_dividir(np.nansum(coloc_v, axis=1), np.nansum(evac_v, axis=1)),
+        inv_inicial=inv_inicial,
+        estacionalidad_merc=_pesos_calendario(d, "mercado", "mercado_real", mercados, estacional),
+        estacionalidad_evac=_pesos_calendario(tq, "marca", "evacuacion_real", marcas, estacional),
+        peso_hist=np.nansum(evac_e, axis=1),
+        rango_dias=np.column_stack([np.nanmin(dias_hist, axis=1), np.nanmax(dias_hist, axis=1)]),
+        epm=_matriz(tq, "marca", "epm_colocacion", marcas, meses),
+        datos=d,
+    )
+
+
+@dataclass
+class Estado:
+    fijos: dict[tuple[str, str, int], float] = field(default_factory=dict)
+    modos: dict[tuple[str, int], bool] = field(default_factory=dict)
+    restricciones: list = field(default_factory=list)
+    eventos: list[s.RegistrarEvento] = field(default_factory=list)
+
+
+@dataclass
+class Resultado:
+    merc: np.ndarray
+    est_merc: np.ndarray
+    part: np.ndarray
+    evac: np.ndarray
+    cob_entrada: np.ndarray
+    cob: np.ndarray
+    coloc: np.ndarray
+    eventos: np.ndarray
+    inv: np.ndarray
+    dias: np.ndarray
+    alterno: np.ndarray
+    est_part: np.ndarray
+    est_evac: np.ndarray
+    est_cob: np.ndarray
+
+
+def _meses_de(base: Base, periodo: str) -> np.ndarray:
+    return ~base.cerrado if periodo == "resto" else MESES_PERIODO[periodo]
+
+
+def _indice(lista: list[str], entidad: str, que: str) -> int:
+    if entidad not in lista:
+        raise ContradiccionError([f"«{entidad}» no es {que} del contexto elegido."])
+    return lista.index(entidad)
+
+
+def _entidad_valida(base: Base, variable: str, entidad: str) -> int:
+    return _indice(base.mercados, entidad, "un mercado") if variable == "mercado" else _indice(base.marcas, entidad, "una marca TQ")
+
+
+def aplicar(base: Base, operaciones: list) -> Estado:
+    estado = Estado()
+    abiertos = [m for m in range(N_MESES) if not base.cerrado[m]]
+    for op in operaciones:
+        if isinstance(op, s.FijarCeldas):
+            _entidad_valida(base, op.variable, op.entidad)
+            for mes, valor in op.valores.items():
+                m = mes - 1
+                if base.cerrado[m]:
+                    raise ContradiccionError([f"{base.meses[m]} está cerrado: tiene el real y no se edita."])
+                if op.variable == "participacion" and valor is not None and valor > 1:
+                    raise ContradiccionError(["La participación no puede superar 100 %."])
+                if valor is None:
+                    estado.fijos.pop((op.variable, op.entidad, m), None)
+                    continue
+                estado.fijos[(op.variable, op.entidad, m)] = valor
+                if op.variable in ("participacion", "evacuacion"):
+                    otra = "evacuacion" if op.variable == "participacion" else "participacion"
+                    estado.fijos.pop((otra, op.entidad, m), None)
+                    estado.modos[(op.entidad, m)] = op.variable == "evacuacion"
+        elif isinstance(op, s.FijarRestriccion):
+            _entidad_valida(base, op.variable, op.entidad)
+            if op.variable == "participacion" and op.valor > 1:
+                raise ContradiccionError(["La participación no puede superar 100 %."])
+            estado.restricciones = [
+                r for r in estado.restricciones
+                if not (isinstance(r, s.FijarRestriccion) and (r.variable, r.entidad, r.periodo) == (op.variable, op.entidad, op.periodo))
+            ] + [op]
+            if op.variable in ("participacion", "evacuacion"):
+                _marcar_modo(base, estado, [op.entidad], op.periodo, op.variable == "evacuacion")
+        elif isinstance(op, s.RedistribuirMarcas):
+            for marca in op.focos:
+                _indice(base.marcas, marca, "una marca TQ")
+            estado.restricciones = [
+                r for r in estado.restricciones if not (isinstance(r, s.RedistribuirMarcas) and r.periodo == op.periodo)
+            ] + [op]
+            _marcar_modo(base, estado, base.marcas, op.periodo, True)
+        elif isinstance(op, s.CambiarModo):
+            b = _indice(base.marcas, op.entidad, "una marca TQ")
+            actual = resolver(base, estado)
+            alterno = op.deriva == "participacion"
+            for m in [mes - 1 for mes in op.meses] or abiertos:
+                if base.cerrado[m]:
+                    continue
+                fija_part = estado.fijos.pop(("participacion", op.entidad, m), None)
+                fija_evac = estado.fijos.pop(("evacuacion", op.entidad, m), None)
+                if alterno and fija_part is not None:
+                    estado.fijos[("evacuacion", op.entidad, m)] = float(actual.evac[b, m])
+                elif not alterno and fija_evac is not None:
+                    estado.fijos[("participacion", op.entidad, m)] = float(actual.part[b, m])
+                elif fija_part is not None:
+                    estado.fijos[("participacion", op.entidad, m)] = fija_part
+                elif fija_evac is not None:
+                    estado.fijos[("evacuacion", op.entidad, m)] = fija_evac
+                estado.modos[(op.entidad, m)] = alterno
+        elif isinstance(op, s.RegistrarEvento):
+            _indice(base.marcas, op.entidad, "una marca TQ")
+            if base.cerrado[op.mes - 1]:
+                raise ContradiccionError([f"{base.meses[op.mes - 1]} está cerrado: no admite eventos."])
+            estado.eventos.append(op)
+    return estado
+
+
+def _marcar_modo(base: Base, estado: Estado, marcas: list[str], periodo: str, alterno: bool) -> None:
+    for marca in marcas:
+        for m in np.flatnonzero(_meses_de(base, periodo) & ~base.cerrado):
+            if ("participacion", marca, m) not in estado.fijos and ("evacuacion", marca, m) not in estado.fijos:
+                estado.modos[(marca, int(m))] = alterno
+
+
+def _pesos(base: Base, metodo: str, i: int, variable: str, curva) -> np.ndarray:
+    if metodo == "iguales":
+        return np.ones(N_MESES)
+    if metodo == "curva":
+        return np.asarray(curva, dtype=float)
+    if metodo == "forecast":
+        fuente = base.merc_fcst if variable == "mercado" else base.evac_fcst
+        return np.nan_to_num(fuente[i])
+    fuente = base.estacionalidad_merc if variable == "mercado" else base.estacionalidad_evac
+    return np.nan_to_num(fuente[i])
+
+
+def _repartir(destino: np.ndarray, estados: np.ndarray, actual: np.ndarray, en_periodo: np.ndarray, libres: np.ndarray,
+              objetivo: float, pesos: np.ndarray, etiqueta: str) -> None:
+    ya = float(np.nansum(actual[en_periodo & ~libres]))
+    residual = objetivo - ya
+    if residual < -TOLERANCIA:
+        raise ContradiccionError([f"{etiqueta}: la cifra {objetivo:,.0f} es menor que lo ya fijado o cerrado ({ya:,.0f})."])
+    if not libres.any():
+        if abs(residual) > TOLERANCIA:
+            raise ContradiccionError([f"{etiqueta}: no quedan meses libres para repartir {residual:,.0f}."])
+        return
+    w = np.where(libres, pesos, 0.0)
+    if w.sum() <= 0:
+        w = libres.astype(float)
+    destino[libres] = residual * w[libres] / w.sum()
+    estados[libres] = "restriccion"
+
+
+def resolver(base: Base, estado: Estado) -> Resultado:
+    abierto = ~base.cerrado
+    n_marcas = len(base.marcas)
+    base_estado = np.where(base.cerrado, "cerrado", "calculado")
+
+    merc = base.merc.copy()
+    est_merc = np.tile(base_estado, (len(base.mercados), 1)).astype(object)
+    fijo_merc = np.zeros_like(merc, dtype=bool)
+    for (variable, entidad, m), valor in estado.fijos.items():
+        if variable == "mercado":
+            i = base.mercados.index(entidad)
+            merc[i, m], est_merc[i, m], fijo_merc[i, m] = valor, "fijado", True
+    for r in estado.restricciones:
+        if isinstance(r, s.FijarRestriccion) and r.variable == "mercado":
+            i = base.mercados.index(r.entidad)
+            en_periodo = _meses_de(base, r.periodo)
+            _repartir(merc[i], est_merc[i], merc[i], en_periodo, en_periodo & abierto & ~fijo_merc[i], r.valor,
+                      _pesos(base, r.metodo, i, "mercado", r.curva), f"Mercado de {r.entidad} ({r.periodo})")
+
+    merc_marca = merc[base.idx_mercado]
+    part_in = _dividir(base.evac, base.merc[base.idx_mercado])
+    evac_in = base.evac.copy()
+    est_part = np.tile(base_estado, (n_marcas, 1)).astype(object)
+    est_evac = est_part.copy()
+    fijo = np.zeros((n_marcas, N_MESES), dtype=bool)
+    alterno = np.tile(base.cerrado, (n_marcas, 1))
+    for (marca, m), valor in estado.modos.items():
+        alterno[base.marcas.index(marca), m] = valor
+    for (variable, entidad, m), valor in estado.fijos.items():
+        if variable in ("participacion", "evacuacion"):
+            b = base.marcas.index(entidad)
+            (part_in if variable == "participacion" else evac_in)[b, m] = valor
+            (est_part if variable == "participacion" else est_evac)[b, m] = "fijado"
+            fijo[b, m] = True
+
+    def evac_actual():
+        return np.where(alterno, evac_in, merc_marca * part_in)
+
+    def restriccion_evac(b: int, periodo: str, objetivo: float, pesos: np.ndarray):
+        en_periodo = _meses_de(base, periodo)
+        if _superada(en_periodo & abierto & ~fijo[b], alterno[b]):
+            return
+        _repartir(evac_in[b], est_evac[b], evac_actual()[b], en_periodo, en_periodo & abierto & ~fijo[b] & alterno[b],
+                  objetivo, pesos, f"Evacuación de {base.marcas[b]} ({periodo})")
+
+    for r in estado.restricciones:
+        if isinstance(r, s.RedistribuirMarcas):
+            for b, objetivo in _objetivos_por_marca(base, r).items():
+                restriccion_evac(b, r.periodo, objetivo, _pesos(base, "estacionalidad", b, "evacuacion", None))
+        elif r.variable == "evacuacion":
+            b = base.marcas.index(r.entidad)
+            restriccion_evac(b, r.periodo, r.valor, _pesos(base, r.metodo, b, "evacuacion", r.curva))
+        elif r.variable == "participacion":
+            b = base.marcas.index(r.entidad)
+            en_periodo = _meses_de(base, r.periodo)
+            libres = en_periodo & abierto & ~fijo[b] & ~alterno[b]
+            if _superada(en_periodo & abierto & ~fijo[b], ~alterno[b]):
+                continue
+            ev = evac_actual()[b]
+            residual = r.valor * merc_marca[b, en_periodo].sum() - ev[en_periodo & ~libres].sum()
+            denominador = merc_marca[b, libres].sum()
+            etiqueta = f"Participación de {r.entidad} ({r.periodo})"
+            if residual < -TOLERANCIA or (libres.any() and denominador <= 0):
+                raise ContradiccionError([f"{etiqueta}: {r.valor:.1%} no se alcanza con lo ya fijado o cerrado."])
+            if not libres.any():
+                if abs(residual) > TOLERANCIA:
+                    raise ContradiccionError([f"{etiqueta}: no quedan meses libres para ajustarla."])
+                continue
+            part_in[b, libres] = residual / denominador
+            est_part[b, libres] = "restriccion"
+
+    evac = evac_actual()
+    part = _dividir(evac, merc_marca)
+    est_evac = np.where(alterno | base.cerrado, est_evac, "calculado")
+    est_part = np.where(~alterno | base.cerrado, est_part, "calculado")
+
+    eventos = np.zeros((n_marcas, N_MESES))
+    for e in estado.eventos:
+        eventos[base.marcas.index(e.entidad), e.mes - 1] += e.monto
+    cob_in = np.tile(base.cob_hist[:, None], (1, N_MESES))
+    est_cob = np.tile(base_estado, (n_marcas, 1)).astype(object)
+    fijo_cob = np.zeros((n_marcas, N_MESES), dtype=bool)
+    for (variable, entidad, m), valor in estado.fijos.items():
+        if variable == "cobertura":
+            b = base.marcas.index(entidad)
+            cob_in[b, m], est_cob[b, m], fijo_cob[b, m] = valor, "fijado", True
+
+    def coloc_actual():
+        return np.where(base.cerrado, base.coloc_real, evac * cob_in + eventos)
+
+    for r in estado.restricciones:
+        if isinstance(r, s.FijarRestriccion) and r.variable == "cobertura":
+            b = base.marcas.index(r.entidad)
+            en_periodo = _meses_de(base, r.periodo)
+            libres = en_periodo & abierto & ~fijo_cob[b]
+            co = coloc_actual()[b]
+            residual = r.valor * evac[b, en_periodo].sum() - co[en_periodo & ~libres].sum() - eventos[b, libres].sum()
+            denominador = evac[b, libres].sum()
+            etiqueta = f"Cobertura de {r.entidad} ({r.periodo})"
+            if residual < -TOLERANCIA or (libres.any() and denominador <= 0):
+                raise ContradiccionError([f"{etiqueta}: {r.valor:.2f} no se alcanza con lo ya fijado, cerrado y los eventos."])
+            if libres.any():
+                cob_in[b, libres] = residual / denominador
+                est_cob[b, libres] = "restriccion"
+
+    coloc = coloc_actual()
+    cob = _dividir(coloc, evac)
+    ultimo_cerrado = np.flatnonzero(base.cerrado)
+    inicio = base.inv_real[:, ultimo_cerrado[-1]] if ultimo_cerrado.size else base.inv_inicial
+    proyectado = inicio[:, None] + np.cumsum(np.where(abierto, coloc - evac, 0.0), axis=1)
+    inv = np.where(base.cerrado, base.inv_real, proyectado)
+
+    errores = []
+    suma_part = np.zeros((len(base.mercados), N_MESES))
+    np.add.at(suma_part, base.idx_mercado, np.nan_to_num(part))
+    for i, m in zip(*np.nonzero(suma_part > 1 + TOLERANCIA)):
+        errores.append(f"Las marcas TQ de {base.mercados[i]} suman {suma_part[i, m]:.1%} de participación en {base.meses[m]}.")
+    if errores:
+        raise ContradiccionError(errores)
+
+    return Resultado(
+        merc=merc, est_merc=est_merc, part=part, evac=evac, cob_entrada=cob_in, cob=cob, coloc=coloc, eventos=eventos,
+        inv=inv, dias=_dividir(inv, evac / DIAS_MES), alterno=alterno,
+        est_part=est_part, est_evac=est_evac, est_cob=est_cob,
+    )
+
+
+def _superada(sin_fijar: np.ndarray, en_su_modo: np.ndarray) -> bool:
+    """Una operación posterior pasó todos sus meses sin fijar a la otra variable de entrada: esa operación manda."""
+    return bool(sin_fijar.any() and not (sin_fijar & en_su_modo).any())
+
+
+def _objetivos_por_marca(base: Base, r: s.RedistribuirMarcas) -> dict[int, float]:
+    focos = {base.marcas.index(m): v for m, v in r.focos.items()}
+    residual = r.total_linea - sum(focos.values())
+    if residual < -TOLERANCIA:
+        raise ContradiccionError([
+            f"Las marcas foco suman {sum(focos.values()):,.0f} y superan el total línea {r.total_linea:,.0f}."
+        ])
+    resto = [b for b in range(len(base.marcas)) if b not in focos]
+    if not resto:
+        if abs(residual) > TOLERANCIA:
+            raise ContradiccionError(["Todas las marcas son foco y no suman el total línea."])
+        return focos
+    if r.metodo == "forecast":
+        pesos = np.nansum(base.evac_fcst[:, _meses_de(base, r.periodo)], axis=1)[resto]
+    else:
+        pesos = base.peso_hist[resto]
+    if pesos.sum() <= 0:
+        pesos = np.ones(len(resto))
+    return focos | {b: residual * w / pesos.sum() for b, w in zip(resto, pesos)}
+
+
+def _lista(valores) -> list:
+    return [None if not np.isfinite(v) else round(float(v), 6) for v in np.asarray(valores, dtype=float)]
+
+
+def _escalar(valor) -> float | None:
+    return None if valor is None or not np.isfinite(valor) else round(float(valor), 6)
+
+
+def _totales(base: Base, como: str, valores, numerador=None, denominador=None) -> dict[str, float | None]:
+    periodos = {**MESES_PERIODO, "resto": ~base.cerrado}
+    salida = {}
+    for nombre, meses in periodos.items():
+        if not meses.any():
+            salida[nombre] = None
+        elif como == "suma":
+            parte = np.asarray(valores, dtype=float)[meses]
+            salida[nombre] = _escalar(np.nansum(parte)) if np.isfinite(parte).any() else None
+        elif como == "razon":
+            den = np.nansum(np.asarray(denominador, dtype=float)[meses])
+            salida[nombre] = _escalar(np.nansum(np.asarray(numerador, dtype=float)[meses]) / den) if den else None
+        else:
+            salida[nombre] = _escalar(np.asarray(valores, dtype=float)[np.flatnonzero(meses)[-1]])
+    return salida
+
+
+def armar_bloque(base: Base, res: Resultado) -> s.Bloque:
+    filas: list[s.Fila] = []
+    calculado = np.where(base.cerrado, "cerrado", "calculado").tolist()
+    for i, mercado in enumerate(base.mercados):
+        filas.append(s.Fila(
+            clave=f"mercado|{mercado}", tipo="mercado", entidad=mercado, variable="mercado",
+            valores=_lista(res.merc[i]), estados=list(res.est_merc[i]), totales=_totales(base, "suma", res.merc[i]),
+        ))
+    for b, marca in enumerate(base.marcas):
+        merc_b = res.merc[base.idx_mercado[b]]
+        variables = [
+            ("participacion", res.part[b], list(res.est_part[b]), _totales(base, "razon", None, res.evac[b], merc_b)),
+            ("evacuacion", res.evac[b], list(res.est_evac[b]), _totales(base, "suma", res.evac[b])),
+            ("cobertura", res.cob[b], list(res.est_cob[b]), _totales(base, "razon", None, res.coloc[b], res.evac[b])),
+            ("colocacion", res.coloc[b], calculado, _totales(base, "suma", res.coloc[b])),
+            ("inventario", res.inv[b], calculado, _totales(base, "foto", res.inv[b])),
+            ("dias_inventario", res.dias[b], calculado, _totales(base, "foto", res.dias[b])),
+        ]
+        for variable, valores, estados, totales in variables:
+            filas.append(s.Fila(clave=f"marca|{marca}|{variable}", tipo="marca", entidad=marca, variable=variable,
+                                valores=_lista(valores), estados=estados, totales=totales))
+    merc_linea, evac_linea, coloc_linea = res.merc.sum(axis=0), res.evac.sum(axis=0), res.coloc.sum(axis=0)
+    linea = [
+        ("mercado", merc_linea, _totales(base, "suma", merc_linea)),
+        ("participacion", _dividir(evac_linea, merc_linea), _totales(base, "razon", None, evac_linea, merc_linea)),
+        ("evacuacion", evac_linea, _totales(base, "suma", evac_linea)),
+        ("cobertura", _dividir(coloc_linea, evac_linea), _totales(base, "razon", None, coloc_linea, evac_linea)),
+        ("colocacion", coloc_linea, _totales(base, "suma", coloc_linea)),
+    ]
+    for variable, valores, totales in linea:
+        filas.append(s.Fila(clave=f"linea|{variable}", tipo="linea", entidad="Total línea", variable=variable,
+                            valores=_lista(valores), estados=calculado, totales=totales))
+
+    alertas = [
+        s.Alerta(marca=base.marcas[b], mes=int(m) + 1, dias=round(float(res.dias[b, m]), 1),
+                 minimo=round(float(base.rango_dias[b, 0]), 1), maximo=round(float(base.rango_dias[b, 1]), 1))
+        for b, m in zip(*np.nonzero(~base.cerrado & np.isfinite(res.dias)
+                                    & ((res.dias < base.rango_dias[:, :1]) | (res.dias > base.rango_dias[:, 1:]))))
+    ]
+    return s.Bloque(
+        meses=base.meses, cerrados=base.cerrado.tolist(), marcas=dict(zip(base.marcas, base.mercado_de)),
+        modos={m: ["participacion" if a else "evacuacion" for a in res.alterno[b]] for b, m in enumerate(base.marcas)},
+        filas=filas, alertas=alertas,
+    )
+
+
+def calcular(df: pd.DataFrame, contexto: s.Contexto, operaciones: list) -> tuple[Base, Resultado]:
+    base = construir_base(df, contexto)
+    return base, resolver(base, aplicar(base, operaciones))
+
+
+def simular(df: pd.DataFrame, contexto: s.Contexto, operaciones: list, propuesta: list) -> s.Simulacion:
+    base, antes = calcular(df, contexto, operaciones)
+    try:
+        despues = resolver(base, aplicar(base, [*operaciones, *propuesta]))
+    except ContradiccionError as e:
+        return s.Simulacion(valida=False, errores=e.errores, impactos=[])
+    filas_antes = {f.clave: f for f in armar_bloque(base, antes).filas}
+    impactos = []
+    for f in armar_bloque(base, despues).filas:
+        previa = filas_antes[f.clave]
+        a, d = np.array(previa.valores, dtype=float), np.array(f.valores, dtype=float)
+        if np.nanmax(np.abs(np.nan_to_num(a) - np.nan_to_num(d)), initial=0) > TOLERANCIA:
+            impactos.append(s.Impacto(entidad=f.entidad, variable=f.variable, antes=previa.valores, despues=f.valores,
+                                      total_antes=previa.totales["ano"], total_despues=f.totales["ano"]))
+    return s.Simulacion(valida=True, errores=[], impactos=impactos)
+
+
+def _fuente(base: Base) -> str:
+    return f"Mercados TQ sintético · corte {base.ultimo_real}"
+
+
+def tablero(df: pd.DataFrame, contexto: s.Contexto, operaciones: list, vista: str, entidad: str | None) -> s.EspecificacionGrafico:
+    base, plan = calcular(df, contexto, operaciones)
+    meses = base.meses
+    if vista == "mercado":
+        historia = [p for p in sorted(base.datos["periodo"].unique()) if f"{base.ano - 1}-01" <= p < meses[0]]
+        reales = base.datos.dropna(subset=["mercado_real"])
+        series = []
+        for i, mercado in enumerate(base.mercados):
+            real = reales[reales["mercado"] == mercado].groupby("periodo")["mercado_real"].first()
+            series.append(s.Serie(nombre=f"{mercado} · real", valores=_lista(real.reindex(historia + meses).to_numpy(float))))
+            series.append(s.Serie(nombre=f"{mercado} · plan", valores=[None] * len(historia) + _lista(plan.merc[i])))
+        return s.EspecificacionGrafico(vista=vista, titulo="Evolución del mercado", tipo="lineas",
+                                       categorias=historia + meses, series=series, fuente=_fuente(base))
+    if vista == "competidores":
+        mercado = entidad or base.mercados[0]
+        _indice(base.mercados, mercado, "un mercado")
+        datos = base.datos[(base.datos["mercado"] == mercado) & base.datos["mercado_real"].notna()]
+        periodos = sorted(datos["periodo"].unique())[-VENTANA_ESTACIONALIDAD:]
+        cuota = datos.assign(cuota=datos["evacuacion_real"] / datos["mercado_real"]).pivot_table(
+            index="marca", columns="periodo", values="cuota", aggfunc="first").reindex(columns=periodos)
+        series = [s.Serie(nombre=marca, valores=_lista(fila.to_numpy(float))) for marca, fila in cuota.iterrows()]
+        return s.EspecificacionGrafico(vista=vista, titulo=f"Participación por competidor · {mercado}", tipo="lineas",
+                                       categorias=periodos, series=series, formato="porcentaje", fuente=_fuente(base))
+    forecast = resolver(base, Estado())
+    if vista == "plan_vs_forecast":
+        series = [
+            s.Serie(nombre="Colocación plan", valores=_lista(plan.coloc.sum(axis=0)), tipo="barra"),
+            s.Serie(nombre="Colocación forecast", valores=_lista(forecast.coloc.sum(axis=0))),
+            s.Serie(nombre="Evacuación plan", valores=_lista(plan.evac.sum(axis=0)), tipo="barra"),
+            s.Serie(nombre="Evacuación forecast", valores=_lista(forecast.evac.sum(axis=0))),
+        ]
+        return s.EspecificacionGrafico(vista=vista, titulo="Plan vs. forecast · total línea", tipo="combinado",
+                                       categorias=meses, series=series, fuente=_fuente(base))
+    if vista == "puente_colocacion":
+        return s.EspecificacionGrafico(
+            vista=vista, titulo=f"Puente de colocación {base.ano} · total línea", tipo="cascada",
+            categorias=["Forecast", "Mercado", "Participación", "Cobertura", "Eventos", "Plan"],
+            series=[s.Serie(nombre="Colocación", valores=_lista(puente_colocacion(base, forecast, plan)), tipo="barra")],
+            fuente=_fuente(base),
+        )
+    marca = entidad or base.marcas[0]
+    b = _indice(base.marcas, marca, "una marca TQ")
+    series = [
+        s.Serie(nombre="Inventario", valores=_lista(plan.inv[b]), tipo="barra"),
+        s.Serie(nombre="Días de inventario", valores=_lista(plan.dias[b]), eje="derecho"),
+        s.Serie(nombre="Mínimo histórico", valores=[_escalar(base.rango_dias[b, 0])] * N_MESES, eje="derecho"),
+        s.Serie(nombre="Máximo histórico", valores=[_escalar(base.rango_dias[b, 1])] * N_MESES, eje="derecho"),
+    ]
+    return s.EspecificacionGrafico(vista=vista, titulo=f"Inventario y días de inventario · {marca}", tipo="combinado",
+                                   categorias=meses, series=series, fuente=_fuente(base))
+
+
+def puente_colocacion(base: Base, forecast: Resultado, plan: Resultado) -> list[float]:
+    m0, m1 = forecast.merc[base.idx_mercado], plan.merc[base.idx_mercado]
+    p0, p1 = np.nan_to_num(forecast.part), np.nan_to_num(plan.part)
+    c0, c1 = forecast.cob_entrada, plan.cob_entrada
+    abierto = ~base.cerrado
+    efectos = [
+        np.sum(((m1 - m0) * p0 * c0)[:, abierto]),
+        np.sum((m1 * (p1 - p0) * c0)[:, abierto]),
+        np.sum((m1 * p1 * (c1 - c0))[:, abierto]),
+        np.sum(plan.eventos),
+    ]
+    inicio = float(np.nansum(forecast.coloc))
+    return [inicio, *map(float, efectos), float(np.nansum(plan.coloc))]

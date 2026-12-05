@@ -1,0 +1,142 @@
+export type VariableEditable = 'mercado' | 'participacion' | 'evacuacion' | 'cobertura';
+export type VariableFila = VariableEditable | 'colocacion' | 'inventario' | 'dias_inventario';
+export type Periodo = 'T1' | 'T2' | 'T3' | 'T4' | 'resto' | 'ano';
+export type MetodoTiempo = 'estacionalidad' | 'forecast' | 'iguales';
+export type EstadoCelda = 'cerrado' | 'fijado' | 'restriccion' | 'calculado';
+export type Vista = 'mercado' | 'competidores' | 'plan_vs_forecast' | 'puente_colocacion' | 'inventario';
+
+export interface Contexto {
+    pais: string;
+    linea: string;
+    tipo_venta: string;
+    ano: number;
+}
+
+export interface Contextos {
+    paises: string[];
+    lineas: string[];
+    tipos_venta: string[];
+    anos: number[];
+}
+
+export interface FijarCeldas {
+    tipo: 'fijar_celdas';
+    variable: VariableEditable;
+    entidad: string;
+    valores: Record<number, number | null>;
+}
+
+export interface FijarRestriccion {
+    tipo: 'fijar_restriccion';
+    variable: VariableEditable;
+    entidad: string;
+    periodo: Periodo;
+    valor: number;
+    metodo: MetodoTiempo;
+}
+
+export interface RedistribuirMarcas {
+    tipo: 'redistribuir_marcas';
+    periodo: Periodo;
+    focos: Record<string, number>;
+    total_linea: number;
+    metodo: 'peso_historico' | 'forecast';
+}
+
+export interface CambiarModo {
+    tipo: 'cambiar_modo';
+    entidad: string;
+    deriva: 'participacion' | 'evacuacion';
+    meses: number[];
+}
+
+export interface RegistrarEvento {
+    tipo: 'registrar_evento';
+    entidad: string;
+    mes: number;
+    nombre: string;
+    monto: number;
+}
+
+export type Operacion = FijarCeldas | FijarRestriccion | RedistribuirMarcas | CambiarModo | RegistrarEvento;
+
+export interface Fila {
+    clave: string;
+    tipo: 'mercado' | 'marca' | 'linea';
+    entidad: string;
+    variable: VariableFila;
+    valores: (number | null)[];
+    estados: EstadoCelda[];
+    totales: Record<Periodo, number | null>;
+}
+
+export interface Alerta {
+    marca: string;
+    mes: number;
+    dias: number;
+    minimo: number;
+    maximo: number;
+}
+
+export interface Bloque {
+    meses: string[];
+    cerrados: boolean[];
+    marcas: Record<string, string>;
+    modos: Record<string, ('participacion' | 'evacuacion')[]>;
+    filas: Fila[];
+    alertas: Alerta[];
+}
+
+export interface Impacto {
+    entidad: string;
+    variable: string;
+    antes: (number | null)[];
+    despues: (number | null)[];
+    total_antes: number | null;
+    total_despues: number | null;
+}
+
+export interface Simulacion {
+    valida: boolean;
+    errores: string[];
+    impactos: Impacto[];
+}
+
+export interface Serie {
+    nombre: string;
+    valores: (number | null)[];
+    tipo: 'linea' | 'barra';
+    eje: 'izquierdo' | 'derecho';
+}
+
+export interface EspecificacionGrafico {
+    vista: string;
+    titulo: string;
+    tipo: 'lineas' | 'barras' | 'cascada' | 'combinado';
+    categorias: string[];
+    series: Serie[];
+    formato: 'unidades' | 'porcentaje' | 'indice';
+    fuente: string;
+}
+
+export interface Propuesta {
+    titulo: string;
+    razonamiento: string;
+    operaciones: Operacion[];
+    simulacion: Simulacion;
+}
+
+export interface Viabilidad {
+    semaforo: 'verde' | 'amarillo' | 'rojo';
+    propuesta: number;
+    techo: number;
+    maximo_historico: number;
+    ganancia_competidores: number;
+}
+
+export interface RespuestaAsistente {
+    texto: string;
+    propuesta: Propuesta | null;
+    viabilidad: Viabilidad | null;
+    graficos: EspecificacionGrafico[];
+}

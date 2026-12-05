@@ -1,0 +1,150 @@
+from typing import Annotated, Literal, Optional, Union
+
+from pydantic import BaseModel, Field, model_validator
+
+Variable = Literal["mercado", "participacion", "evacuacion", "cobertura"]
+Periodo = Literal["T1", "T2", "T3", "T4", "resto", "ano"]
+Mes = Annotated[int, Field(ge=1, le=12)]
+Nombre = Annotated[str, Field(min_length=1, max_length=80)]
+Cifra = Annotated[float, Field(ge=0, le=1e12)]
+
+
+class Contexto(BaseModel):
+    pais: Nombre
+    linea: Nombre
+    tipo_venta: Nombre
+    ano: Annotated[int, Field(ge=2000, le=2100)]
+
+
+class FijarCeldas(BaseModel):
+    tipo: Literal["fijar_celdas"]
+    variable: Variable
+    entidad: Nombre
+    valores: dict[Mes, Optional[Cifra]] = Field(min_length=1, description="null libera la celda")
+    justificacion: Optional[Annotated[str, Field(max_length=300)]] = None
+
+
+class FijarRestriccion(BaseModel):
+    tipo: Literal["fijar_restriccion"]
+    variable: Variable
+    entidad: Nombre
+    periodo: Periodo
+    valor: Cifra
+    metodo: Literal["estacionalidad", "forecast", "iguales", "curva"] = "estacionalidad"
+    curva: Optional[Annotated[list[Cifra], Field(min_length=12, max_length=12)]] = None
+
+    @model_validator(mode="after")
+    def curva_si_el_metodo_la_pide(self):
+        if (self.metodo == "curva") != (self.curva is not None):
+            raise ValueError("La curva se envía solo con el método «curva»")
+        return self
+
+
+class RedistribuirMarcas(BaseModel):
+    tipo: Literal["redistribuir_marcas"]
+    periodo: Periodo
+    focos: dict[Nombre, Cifra] = Field(min_length=1, max_length=50)
+    total_linea: Cifra
+    metodo: Literal["peso_historico", "forecast"] = "peso_historico"
+
+
+class CambiarModo(BaseModel):
+    tipo: Literal["cambiar_modo"]
+    entidad: Nombre
+    deriva: Literal["participacion", "evacuacion"]
+    meses: list[Mes] = Field(default_factory=list, max_length=12, description="vacío = todos los meses abiertos")
+
+
+class RegistrarEvento(BaseModel):
+    tipo: Literal["registrar_evento"]
+    entidad: Nombre
+    mes: Mes
+    nombre: Nombre
+    monto: Cifra
+
+
+Operacion = Annotated[
+    Union[FijarCeldas, FijarRestriccion, RedistribuirMarcas, CambiarModo, RegistrarEvento],
+    Field(discriminator="tipo"),
+]
+Operaciones = Annotated[list[Operacion], Field(max_length=500)]
+
+
+class SolicitudCalculo(BaseModel):
+    contexto: Contexto
+    operaciones: Operaciones = Field(default_factory=list)
+
+
+class SolicitudSimulacion(SolicitudCalculo):
+    propuesta: Annotated[list[Operacion], Field(min_length=1, max_length=50)]
+
+
+class SolicitudTablero(SolicitudCalculo):
+    vista: Literal["mercado", "competidores", "plan_vs_forecast", "puente_colocacion", "inventario"]
+    entidad: Optional[Nombre] = None
+
+
+class Fila(BaseModel):
+    clave: str
+    tipo: Literal["mercado", "marca", "linea"]
+    entidad: str
+    variable: str
+    valores: list[Optional[float]]
+    estados: list[str]
+    totales: dict[str, Optional[float]]
+
+
+class Alerta(BaseModel):
+    marca: str
+    mes: int
+    dias: float
+    minimo: float
+    maximo: float
+
+
+class Bloque(BaseModel):
+    meses: list[str]
+    cerrados: list[bool]
+    marcas: dict[str, str]
+    modos: dict[str, list[str]]
+    filas: list[Fila]
+    alertas: list[Alerta]
+
+
+class Contextos(BaseModel):
+    paises: list[str]
+    lineas: list[str]
+    tipos_venta: list[str]
+    anos: list[int]
+
+
+class Impacto(BaseModel):
+    entidad: str
+    variable: str
+    antes: list[Optional[float]]
+    despues: list[Optional[float]]
+    total_antes: Optional[float]
+    total_despues: Optional[float]
+
+
+class Simulacion(BaseModel):
+    valida: bool
+    errores: list[str]
+    impactos: list[Impacto]
+
+
+class Serie(BaseModel):
+    nombre: str
+    valores: list[Optional[float]]
+    tipo: Literal["linea", "barra"] = "linea"
+    eje: Literal["izquierdo", "derecho"] = "izquierdo"
+
+
+class EspecificacionGrafico(BaseModel):
+    vista: str
+    titulo: str
+    tipo: Literal["lineas", "barras", "cascada", "combinado"]
+    categorias: list[str]
+    series: list[Serie]
+    formato: Literal["unidades", "porcentaje", "indice"] = "unidades"
+    fuente: str

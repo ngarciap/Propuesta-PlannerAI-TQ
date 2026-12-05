@@ -9,6 +9,7 @@ import { AuthCallback } from './pages/AuthCallback';
 import { LoggedOut } from './pages/LoggedOut';
 
 import HealthCheckPage from './modules/healthcheck/pages/HealthCheckPage';
+import PlaneacionPage from './modules/planeacion/pages/PlaneacionPage';
 
 function App() {
   return (
@@ -28,6 +29,7 @@ function App() {
               </div>
             } />
 
+            <Route path="planeacion" element={<RequireRol roles={[ROLES.PLANNER]}><PlaneacionPage /></RequireRol>} />
             <Route path="healthcheck" element={<RequireRol roles={[ROLES.ADMIN]}><HealthCheckPage /></RequireRol>} />
 
 

@@ -16,6 +16,12 @@ export const menuItems: SidebarItem[] = [
         path: '/'
     },
     {
+        title: 'Planeación',
+        icon: <Icon name="table_chart" size={20} />,
+        path: '/planeacion',
+        roles: [ROLES.PLANNER]
+    },
+    {
         title: 'HealthCheck',
         icon: <Icon name="monitor_heart" size={20} />,
         path: '/healthcheck',

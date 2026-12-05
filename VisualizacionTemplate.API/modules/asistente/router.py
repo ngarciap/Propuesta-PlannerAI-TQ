@@ -1,0 +1,28 @@
+from fastapi import APIRouter, Depends, HTTPException
+
+from auth import roles
+from auth.jwt_bearer import exige_rol
+from core.config import settings
+from core.response import ApiResponse
+from modules.asistente import schemas as a
+from modules.asistente import service
+from modules.parquet_upload.router import solo_en_mock
+from modules.planeacion import service as plan
+
+router = APIRouter(
+    prefix="/Asistente", tags=["Asistente"],
+    dependencies=[Depends(solo_en_mock), Depends(exige_rol(roles.PLANNER))],
+)
+
+
+@router.post("/mensaje", response_model=ApiResponse[a.RespuestaAsistente])
+def mensaje(solicitud: a.SolicitudMensaje):
+    try:
+        respuesta = service.responder(plan.leer_base(settings.BE_PARQUET_DIR), solicitud)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except plan.ContextoInvalido as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except plan.ContradiccionError as e:
+        raise HTTPException(status_code=422, detail=" ".join(e.errores))
+    return ApiResponse.ok(data=respuesta)

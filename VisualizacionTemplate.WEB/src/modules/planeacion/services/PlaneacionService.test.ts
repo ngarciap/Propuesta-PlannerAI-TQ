@@ -1,0 +1,49 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Contexto } from '../types/planeacion.types';
+import { planeacionService } from './PlaneacionService';
+
+const CONTEXTO: Contexto = { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 };
+
+describe('planeacionService', () => {
+    let fetchMock: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+        fetchMock = vi.fn().mockImplementation(() => Promise.resolve(Response.json({ success: true, data: {}, message: 'ok' })));
+        vi.stubGlobal('fetch', fetchMock);
+    });
+
+    const llamada = (i = 0) => {
+        const [url, init] = fetchMock.mock.calls[i] as [string, RequestInit];
+        return { url, metodo: init.method ?? 'GET', cuerpo: init.body ? JSON.parse(init.body as string) : undefined };
+    };
+
+    it('consulta los contextos', async () => {
+        await planeacionService.contextos();
+
+        expect(llamada()).toEqual({ url: '/api/Planeacion/contextos', metodo: 'GET', cuerpo: undefined });
+    });
+
+    it('envía el contexto y las operaciones a calcular, simular y tablero', async () => {
+        const op = { tipo: 'registrar_evento' as const, entidad: 'Marca A', mes: 2, nombre: 'Llenado', monto: 50 };
+
+        await planeacionService.calcular(CONTEXTO, [op]);
+        await planeacionService.simular(CONTEXTO, [], [op]);
+        await planeacionService.tablero(CONTEXTO, [op], 'inventario', 'Marca A');
+
+        expect(llamada(0)).toEqual({ url: '/api/Planeacion/calcular', metodo: 'POST', cuerpo: { contexto: CONTEXTO, operaciones: [op] } });
+        expect(llamada(1).cuerpo).toEqual({ contexto: CONTEXTO, operaciones: [], propuesta: [op] });
+        expect(llamada(2).cuerpo).toEqual({ contexto: CONTEXTO, operaciones: [op], vista: 'inventario', entidad: 'Marca A' });
+    });
+
+    it('envía el mensaje al asistente', async () => {
+        await planeacionService.mensaje(CONTEXTO, [], 'hola');
+
+        expect(llamada()).toEqual({ url: '/api/Asistente/mensaje', metodo: 'POST', cuerpo: { contexto: CONTEXTO, operaciones: [], mensaje: 'hola' } });
+    });
+
+    it('una contradicción del motor llega como error con su mensaje', async () => {
+        fetchMock.mockResolvedValue(Response.json({ success: false, data: null, message: 'Las marcas foco superan el total línea.' }, { status: 422 }));
+
+        await expect(planeacionService.calcular(CONTEXTO, [])).rejects.toThrow('superan el total línea');
+    });
+});
