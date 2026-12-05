@@ -13,7 +13,7 @@ def test_cubre_cada_mes_marca_pais_y_tipo_venta():
     marcas = sum(len(m) + COMPETIDORES_POR_MERCADO for mercados in LINEAS.values() for m in mercados.values())
 
     assert datos["periodo"].iloc[0] == "2026-08"
-    assert datos["periodo"].max() == "2027-12"
+    assert datos["periodo"].max() == "2028-12"
     assert len(datos) == datos["periodo"].nunique() * marcas * len(PAISES) * len(TIPOS_VENTA)
 
 
@@ -56,3 +56,16 @@ def test_escribe_el_parquet_que_lee_el_api(tmp_path):
     assert main(["--destino", str(destino)]) == 0
 
     pd.testing.assert_frame_equal(pd.read_parquet(destino), generar())
+
+
+def test_ppto_y_revisiones_solo_en_sus_anos():
+    datos = generar()
+    ano = int(ULTIMO_MES[:4])
+    anos = datos["periodo"].str[:4].astype(int)
+    revisiones = ["mercado_rev1", "mercado_rev2", "mercado_rev3", "mercado_rev4"]
+
+    assert datos.loc[anos >= ano, "mercado_ppto"].notna().all()
+    assert datos.loc[anos < ano, "mercado_ppto"].isna().all()
+    assert datos.loc[anos.between(ano, ano + 1), revisiones].notna().all().all()
+    assert datos.loc[(anos < ano) | (anos > ano + 1), revisiones].isna().all().all()
+    assert (datos.groupby(["periodo", "pais", "mercado", "tipo_venta"])["mercado_ppto"].nunique(dropna=False) == 1).all()

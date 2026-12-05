@@ -148,3 +148,44 @@ class EspecificacionGrafico(BaseModel):
     series: list[Serie]
     formato: Literal["unidades", "porcentaje", "indice"] = "unidades"
     fuente: str
+
+
+Escenario = Literal["PPTO", "1RA. REV.", "2DA. REV.", "3RA. REV.", "4TA. REV."]
+
+
+class PlanDeContexto(BaseModel):
+    contexto: Contexto
+    operaciones: Operaciones
+
+
+class SolicitudSoMovil(BaseModel):
+    escenario: Escenario = "PPTO"
+    pais: Nombre
+    tipo_venta: Nombre
+    linea: Optional[Nombre] = Field(None, description="null = todas las líneas")
+    mercado: Optional[Nombre] = Field(None, description="null = todos los mercados de la línea")
+    planes: Annotated[list[PlanDeContexto], Field(max_length=50)] = Field(default_factory=list)
+
+
+class ColumnaSoMovil(BaseModel):
+    clave: str
+    tipo: Literal["cifra", "cumplimiento", "variacion"]
+    grupo: str
+    titulo: str
+    subtitulo: str
+    valores: list[Optional[float]] = Field(default_factory=list, description="12 meses; solo en las de tipo cifra")
+    comparar_con: Optional[str] = None
+    base: Optional[str] = None
+    referencia: Optional[str] = None
+    editable: bool = False
+    historica: bool = False
+
+
+class SoMovil(BaseModel):
+    ano: int
+    mes_corte: int
+    escenario: Escenario
+    linea_del_mercado: Optional[str]
+    mercados: list[str]
+    editable: bool
+    columnas: list[ColumnaSoMovil]
