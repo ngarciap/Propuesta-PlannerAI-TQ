@@ -4,7 +4,7 @@ Especificación: PAN-01, PAN-02, PAN-03 y MOD-01, MOD-02 en `especificaciones/`.
 
 ## Qué hace hoy
 
-- Una sola pantalla con el contexto (país, línea, tipo venta, año), la cuadrícula, el asistente y los dashboards. Solo la ve el rol
+- Una sola pantalla con el contexto (país, línea, tipo venta y año: el año en curso o el siguiente), la cuadrícula, el asistente y los dashboards. Solo la ve el rol
   Planner (`ERPTQ.Propuesta-PlannerAI-TQ.Planner`).
 - **Cuadrícula.** Muestra por mes y por total (T1 a T4, resto de año y año) el mercado de cada mercado de la línea; la participación,
   evacuación, cobertura, colocación, inventario y días de inventario de cada marca TQ; y el total línea. El Planner escribe en una
@@ -22,7 +22,7 @@ Especificación: PAN-01, PAN-02, PAN-03 y MOD-01, MOD-02 en `especificaciones/`.
 
 ## Cómo funciona
 
-- El navegador guarda, por contexto, la lista de operaciones del Planner. Cada cambio envía el contexto y la lista completa a
+- El navegador guarda, por contexto, la lista de operaciones del Planner, compartida con [SO Móvil](so-movil.md) mientras no se recargue la página. Cada cambio envía el contexto y la lista completa a
   `POST /api/Planeacion/calcular`; el servidor reconstruye el plan sobre la base plana y devuelve el bloque calculado. No hay estado en
   el servidor.
 - El motor (`modules/planeacion/service.py`) aplica, en este orden: mercado (fijados y restricciones), participación o evacuación según
@@ -40,7 +40,8 @@ Especificación: PAN-01, PAN-02, PAN-03 y MOD-01, MOD-02 en `especificaciones/`.
 ## Datos
 
 `scripts/datos_demo.py` genera la base plana sintética (2 países, 3 líneas, 4 mercados, 6 marcas TQ y 8 competidores, 2 tipos venta;
-reales hasta 2026-10 y forecast hasta 2027-12, más el total de Oracle EPM simulado).
+reales de 2021-01 a 2026-10 y forecast hasta 2028-12, más el total de Oracle EPM simulado y, para el mercado, el PPTO de 2026 a 2028
+y cuatro revisiones de 2026 y 2027).
 
 ## Dudas
 

@@ -1,0 +1,117 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { planeacionService } from '../services/PlaneacionService';
+import type { ColumnaSoMovil, SoMovil, SolicitudSoMovil } from '../types/planeacion.types';
+import SoMovilPage from './SoMovilPage';
+
+const cifra = (clave: string, valor: number, extra: Partial<ColumnaSoMovil> = {}): ColumnaSoMovil => ({
+    clave, tipo: 'cifra', titulo: clave.toUpperCase(), subtitulo: '', valores: Array(12).fill(valor),
+    comparar_con: null, base: null, referencia: null, editable: false, historica: false, ...extra,
+});
+
+function informe(solicitud: SolicitudSoMovil): SoMovil {
+    const editable = solicitud.mercado !== null;
+    return {
+        ano: 2026, mes_corte: 10, escenario: solicitud.escenario, revision_visible: 4, linea_del_mercado: editable ? 'Analgésicos' : null,
+        mercados: ['Dolor y fiebre', 'Antigripales'], editable,
+        columnas: [
+            cifra('real_1', 100, { historica: true }),
+            cifra('nueva_0', 110, { comparar_con: 'real_1' }),
+            cifra('nueva_1', 200, { comparar_con: 'nueva_0', editable }),
+        ],
+    };
+}
+
+const ultimaSolicitud = () => vi.mocked(planeacionService.soMovil).mock.lastCall![0];
+
+async function filtrarMercado() {
+    render(<SoMovilPage />);
+    await userEvent.selectOptions(await screen.findByTestId('somovil-mercado'), 'Dolor y fiebre');
+    await waitFor(() => expect(ultimaSolicitud().mercado).toBe('Dolor y fiebre'));
+}
+
+async function digitarEnero(texto: string) {
+    await userEvent.click(await screen.findByTestId('somovil-nueva_1-m1'));
+    const input = screen.getByTestId('somovil-nueva_1-m1-input');
+    await userEvent.clear(input);
+    if (texto) await userEvent.type(input, texto);
+    await userEvent.keyboard('{Enter}');
+}
+
+describe('SoMovilPage', () => {
+    beforeEach(() => {
+        vi.restoreAllMocks();
+        vi.spyOn(planeacionService, 'contextos').mockResolvedValue({
+            paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial', 'Institucional'], anos: [2026, 2027],
+        });
+        vi.spyOn(planeacionService, 'soMovil').mockImplementation((s) => Promise.resolve(informe(s)));
+    });
+
+    it('carga el informe con escenario PPTO, la primera línea y todos los mercados', async () => {
+        render(<SoMovilPage />);
+
+        expect(await screen.findByTestId('planeacion-somovil-informe')).toBeInTheDocument();
+        expect(planeacionService.soMovil).toHaveBeenCalledWith({
+            escenario: 'PPTO', pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: null, planes: [],
+        });
+        expect(screen.getByTestId('somovil-real_1-ano')).toHaveTextContent('1.200');
+        expect(screen.getByTestId('somovil-nueva_0-var_ano')).toHaveTextContent('10% ∆');
+        expect(screen.getByTestId('planeacion-somovil-ritmos')).toBeInTheDocument();
+    });
+
+    it('CA-09-01 en un nivel agregado la Nueva Proyección no se edita', async () => {
+        render(<SoMovilPage />);
+
+        expect(await screen.findByTestId('somovil-estado-edicion')).toHaveTextContent('Filtre un mercado para planear.');
+        await userEvent.click(screen.getByTestId('somovil-nueva_1-m1'));
+        expect(screen.queryByTestId('somovil-nueva_1-m1-input')).not.toBeInTheDocument();
+    });
+
+    it('CA-09-03 digitar un mes del año siguiente lo fija en el plan de mercado de PAN-01', async () => {
+        await filtrarMercado();
+        await digitarEnero('999');
+
+        await waitFor(() => expect(ultimaSolicitud().planes).toEqual([{
+            contexto: { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 },
+            operaciones: [{ tipo: 'fijar_celdas', variable: 'mercado', entidad: 'Dolor y fiebre', valores: { 1: 999 } }],
+        }]));
+        expect(screen.getByTestId('somovil-estado-edicion')).toHaveTextContent('1 mes(es) fijado(s)');
+    });
+
+    it('CA-09-05 una cifra negativa no se guarda', async () => {
+        await filtrarMercado();
+        const llamadas = vi.mocked(planeacionService.soMovil).mock.calls.length;
+        await digitarEnero('-5');
+
+        expect(screen.getByTestId('somovil-nueva_1-m1-input')).toHaveAttribute('aria-invalid', 'true');
+        expect(planeacionService.soMovil).toHaveBeenCalledTimes(llamadas);
+    });
+
+    it('CA-09-06 borrar la cifra libera el mes y vuelve al forecast', async () => {
+        await filtrarMercado();
+        await digitarEnero('999');
+        await waitFor(() => expect(screen.getByTestId('somovil-estado-edicion')).toHaveTextContent('1 mes(es)'));
+        await digitarEnero('');
+
+        await waitFor(() => expect(ultimaSolicitud().planes[0].operaciones.at(-1))
+            .toEqual({ tipo: 'fijar_celdas', variable: 'mercado', entidad: 'Dolor y fiebre', valores: { 1: null } }));
+        expect(screen.getByTestId('somovil-estado-edicion')).toHaveTextContent('0 mes(es) fijado(s)');
+    });
+
+    it('CA-09-04 cambiar el escenario vuelve a consultar el informe', async () => {
+        render(<SoMovilPage />);
+        await userEvent.selectOptions(await screen.findByTestId('somovil-escenario'), '2DA. REV.');
+
+        await waitFor(() => expect(ultimaSolicitud().escenario).toBe('2DA. REV.'));
+    });
+
+    it('si el motor rechaza la cifra muestra el motivo y no la guarda', async () => {
+        await filtrarMercado();
+        vi.mocked(planeacionService.soMovil).mockRejectedValueOnce(new Error('Diciembre está cerrado.'));
+        await digitarEnero('999');
+
+        expect(await screen.findByTestId('somovil-error')).toHaveTextContent('Diciembre está cerrado.');
+        expect(screen.getByTestId('somovil-estado-edicion')).toHaveTextContent('0 mes(es) fijado(s)');
+    });
+});

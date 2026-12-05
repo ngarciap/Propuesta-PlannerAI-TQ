@@ -1,0 +1,51 @@
+# SO Móvil (`/so-movil`)
+
+Especificación: PAN-09 y MOD-01 (IND-01, IND-14 a IND-17) en `especificaciones/`.
+
+## Qué hace hoy
+
+- Pantalla propia en el menú «SO Móvil», solo para el rol Planner. Dibuja la hoja «SO Movil» del libro de presupuesto de mercados con
+  su formato: colores, bordes, anchos y altos al 100 % y la columna de meses en el medio. Las columnas espaciadoras vacías entre bloques
+  miden 16 px para no abrir huecos; las cifras, porcentajes y ritmos van a la derecha y los encabezados centrados. La fuente es la de la
+  aplicación.
+- **Encabezado y filtros:** título con la moneda del país y el escenario (PPTO o 1RA. a 4TA. REV.); recuadros PAÍS, ENTIDAD, MERCADO
+  (línea › mercado; «(Todas)» y «(Todos)» suman), EVACUACIÓN y TIPO VENTA, con las listas en el lugar del valor. ENTIDAD y EVACUACIÓN
+  dicen «(Todas)».
+- **Columnas visibles:** cinco años de real, PPTO del año, la revisión que corresponde al corte con su Cump. % y su aproximación del año
+  siguiente, REAL con Cump. % contra el PPTO, % ∆ y Cump. % contra la revisión vigente, PPTO del año siguiente, Nueva Proyección de dos
+  años y Proyección Pronóstico de tres. Filas: meses, trimestres, acumulados de 6 y 9 meses y total año, cada resumen con su % ∆. Lo que
+  el libro tiene oculto (otras revisiones, año+2 del PPTO y de la Nueva Proyección, año móvil, tendencias) no se muestra.
+- **Nueva Proyección:** el año en curso es real en los meses cerrados y el escenario en los abiertos; el año+1 es el plan de mercado del
+  motor de PAN-01 y arranca en el forecast. Solo el año+1 se edita, y solo con un mercado filtrado: escribir una cifra fija ese mes;
+  dejarla vacía la libera.
+- **Ritmos históricos:** bajo cada columna, el ritmo de cada trimestre frente al anterior; en la columna de meses, el PROM 5 AÑOS de los
+  históricos sin atípicos.
+- No muestra el bloque SOM del libro.
+
+## Cómo funciona
+
+- `POST /api/Planeacion/so-movil` recibe los filtros y los planes del navegador (`contexto` y `operaciones`, como en
+  `/calcular`). Devuelve el año en curso, el mes de corte, los mercados de la línea, si se puede editar y, por columna, sus 12 meses
+  (`cifra`) o qué columnas compara (`cumplimiento`, `variacion`), con la columna contra la que se calculan el % ∆ y el ritmo del primer trimestre.
+- Las cifras de un nivel agregado son la suma de los mercados (el mercado se repite en cada marca de la base y se toma una vez). Para el
+  año+1 el servidor parte del forecast de cada mercado y, por cada plan del navegador de ese año, país y tipo venta, corre el motor de
+  PAN-01 (`calcular`) y reemplaza los mercados de esa línea.
+- El navegador (`services/soMovil.ts`) arma las filas: sumas, cumplimiento y variación sobre los meses en que la cifra existe, ritmos y
+  promedio sin atípicos; decide qué celda tiene contenido (cada revisión desde su trimestre) y la escribe con el formato numérico del
+  libro.
+- `pages/plantillaSoMovil.ts` guarda el formato del libro extraído celda por celda (clases de Tailwind por celda, anchos, altos, textos
+  fijos y celdas combinadas), sin cifras. Si el libro cambia de formato, ese archivo se vuelve a extraer.
+- El API entrega todas las revisiones y `revision_visible`, la que se dibuja en el bloque de revisión del libro.
+- El plan es el mismo de la cuadrícula: un proveedor de React (`PlanesProvider`, alrededor del layout) lo guarda por contexto, de modo
+  que lo digitado aquí aparece en `/planeacion` y viceversa. Se pierde al recargar la página.
+- El endpoint exige el rol Planner y solo existe con `BE_USE_MOCK=BACK_MOCK`. Un mercado que no es de la línea responde 400.
+
+## Datos
+
+Usa las columnas `mercado_real`, `mercado_fcst`, `mercado_ppto` y `mercado_rev1` a `mercado_rev4` de la base plana de
+`scripts/datos_demo.py`.
+
+## Dudas
+
+- RN-87 (contra qué columna se compara cada una), RN-88 (Cump. % contra la revisión vigente) y RN-89 (qué revisión se ve según el corte)
+  son supuestos por validar con el negocio.

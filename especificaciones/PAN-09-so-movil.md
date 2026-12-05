@@ -1,0 +1,100 @@
+---
+id: PAN-09
+nombre: SO Móvil
+tipo: proceso
+ruta: /so-movil
+roles: [Planner]
+modelo: MOD-01
+codigo: [VisualizacionTemplate.API/modules/planeacion, VisualizacionTemplate.WEB/src/modules/planeacion]
+estado: mock
+ado: pendiente
+---
+
+# PAN-09 · SO Móvil
+
+**Objetivo:** ver el mercado de un nivel de producto y geografía con cinco años de historia, el año en curso, las revisiones y los presupuestos siguientes en el formato del informe «SO MOVIL», y digitar la Nueva Proyección del año siguiente de un mercado con sus ritmos trimestrales históricos al lado.
+**Fuera de alcance:** el bloque «SOM» (participación) del mismo libro; las columnas y filas que el libro tiene ocultas; editar en niveles agregados (línea o total); crear, copiar o congelar versiones (PAN-05).
+**Quién lo usa:** el Planner, durante el ciclo de presupuesto y en cada revisión trimestral.
+
+- **RN-79** 🟩 Lo que el Planner digita en la Nueva Proyección es el plan de mercado del mismo motor de PAN-01: la cuadrícula y los dashboards lo muestran sin pasos adicionales.
+- **RN-80** 🟩 La Nueva Proyección solo se edita cuando el filtro llega a un único mercado (país × tipo venta × mercado), el grano donde se guarda el mercado (IND-01); en niveles agregados el informe es de solo lectura — porque repartir entre mercados exigiría una regla que el negocio no ha definido.
+- **RN-81** 🟩 Los meses de la Nueva Proyección del año siguiente arrancan con el forecast vigente.
+- **RN-86** 🟩 Solo se digita el año siguiente; la Nueva Proyección del año en curso y la del año+2 son de lectura.
+
+## Filtros
+
+**Qué ve:** el encabezado del libro: el título «MERCADO POSICIÓN UN (MILLONES DE PESOS) - <escenario>» y los recuadros PAÍS, ENTIDAD, MERCADO, EVACUACIÓN y TIPO VENTA, con cada lista desplegable en el lugar del valor. ENTIDAD y EVACUACIÓN muestran «(Todas)»; MERCADO lleva la línea y el mercado.
+**Filtros:**
+- Escenario: selección simple entre PPTO, 1RA. REV., 2DA. REV., 3RA. REV. y 4TA. REV.; predeterminado PPTO. Afecta la Nueva Proyección del año en curso (RN-84).
+- País: selección simple; predeterminado el primero de la lista.
+- Tipo venta: selección simple; predeterminado Comercial.
+- Línea: selección simple con «(Todas)»; predeterminado la primera línea.
+- Mercado: selección simple con «(Todos)», limitada a la línea; predeterminado «(Todos)». Cambiar país o línea lo devuelve a «(Todos)».
+**Captura:** `planeacion-somovil-filtros`
+
+**Insumo:** datos sintéticos con real hasta octubre del año en curso.
+- **CA-09-07** Línea «(Todas)» → cada cifra suma todos los mercados de todas las líneas del país y tipo venta.
+
+## Informe
+
+**Qué ve:** la hoja «SO Movil» del libro con su formato: colores, bordes, anchos y altos al 100 % (salvo los espaciadores vacíos, angostos) y la columna de meses entre los históricos y el PPTO. En filas, los meses, cada trimestre con su % ∆, los acumulados de 6 y 9 meses y el total año con su % ∆; debajo, los ritmos.
+Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del año; la revisión visible (PTE. AÑO) con su Cump. % contra el PPTO y su APROX. (PROX. AÑO); REAL del año con Cump. % contra el PPTO, % ∆ contra el año anterior y Cump. % contra la revisión vigente; PPTO año+1; Nueva Proyección (año, año+1); Proyección Pronóstico (año, año+1, año+2).
+**Indicadores:** IND-01 en las cifras, IND-14 en Cump. %, IND-15 en % ∆, en tabla.
+**Captura:** `planeacion-somovil-informe`
+
+- **RN-82** retirado
+- **RN-83** 🟩 Lo que el libro tiene oculto no se muestra: las otras revisiones, el PPTO año+2, la Nueva Proyección año+2, el año móvil, las tendencias y los límites de los ritmos.
+- **RN-84** 🟩 La Nueva Proyección del año en curso muestra el real en los meses cerrados y, en los abiertos, la cifra del escenario elegido (PPTO o la revisión). La del año+1 es el plan de mercado (RN-79, RN-81).
+- **RN-89** 🟨 Supuesto: se ve una sola revisión, la siguiente al último trimestre cerrado (corte hasta febrero la 1RA., de marzo a mayo la 2DA., de junio a agosto la 3RA., desde septiembre la 4TA.), en el bloque fijo del libro — porque cada revisión trae cifras desde el trimestre siguiente a su elaboración y con corte en septiembre el libro muestra la 4TA.
+- **RN-90** 🟩 Formatos del libro: una cifra sin dato se muestra 0; un Cump. % o un ritmo sin dato queda en blanco; el % ∆ se escribe «10,5% ∆» con un decimal como máximo; el Cump. % sin decimales y el ritmo con un decimal; toda cifra va alineada a la derecha. Las columnas espaciadoras vacías entre bloques se angostan para no abrir huecos. La fuente es la de la aplicación.
+- **RN-91** 🟩 Los títulos de la Nueva Proyección y el Pronóstico siguen el escenario como en el libro: con PPTO, «REAL» del año y «PPTO» de los siguientes; con una revisión, «PTE. AÑO» de esa revisión y su «PROX. AÑO».
+- **RN-85** 🟩 En el MOCK las revisiones 1RA. a 4TA. y sus APROX. son datos sintéticos de solo lectura, hasta que PAN-05 cree versiones reales.
+- **RN-87** 🟨 Supuesto: cada columna se compara (% ∆ y año móvil) así: los años y las revisiones del año contra el año anterior; cada APROX. contra su revisión; el PPTO año+1 contra la Nueva Proyección del año; el PPTO año+2 contra el PPTO año+1; la Nueva Proyección y el Pronóstico contra la columna anterior de su bloque — porque el libro compara el PPTO año+1 contra el real del año, que aún no tiene noviembre ni diciembre.
+- **RN-88** 🟨 Supuesto: el Cump. % (Rev.N) del REAL compara contra la revisión vigente según el mes de corte (hasta marzo la 1RA., hasta junio la 2DA., hasta septiembre la 3RA., después la 4TA.) — porque el libro rotula la revisión vigente pero su fórmula siempre usa la 1RA. REV.
+
+**Insumo:** datos sintéticos con real hasta octubre de 2026.
+- **CA-09-04** Escenario «2DA. REV.» → la Nueva Proyección 2026 muestra el real de enero a octubre y la 2DA. REV. en noviembre y diciembre.
+- **CA-09-08** Corte en octubre → el Cump. % del REAL se rotula «(Rev.4)» y compara contra la 4TA. REV.
+- **CA-09-09** Corte en octubre → el bloque de revisión muestra «4TA. REV.» con cifras de octubre a diciembre y su Cump. % solo en 4 TRIM y TOTAL AÑO.
+- **CA-09-10** Escenario «2DA. REV.» → la Nueva Proyección se titula «2DA. REV. / PTE. AÑO» y «2DA. APROX. / PROX. AÑO».
+
+## Nueva Proyección
+
+**Qué ve:** la Nueva Proyección del año siguiente editable cuando hay un mercado filtrado, con los meses fijados resaltados, cuántos meses están fijados y el mes de corte; los trimestres, totales, % ∆ y ritmos se recalculan al instante.
+**Qué puede hacer:**
+1. Filtra hasta un mercado.
+2. Digita la cifra de un mes del año siguiente y confirma con Enter.
+3. Borra una cifra para volver al forecast.
+**Escribe:** el plan de mercado del mes en el motor de PAN-01 (RN-79). El plan vive en el navegador como el de PAN-01: se pierde al recargar la página.
+**Si falla:**
+- Cifra negativa o que no es un número → la celda queda en rojo y no se guarda; no deja rastro.
+- El motor rechaza la cifra → se muestra su motivo y el plan queda como estaba; no deja rastro.
+**Captura:** `planeacion-somovil-proyeccion`
+
+**Insumo:** mercado «Dolor y fiebre» de Analgésicos, Colombia, Comercial.
+- **CA-09-01** Mercado «(Todos)» → las celdas no se editan y se lee «Filtre un mercado para planear.»
+- **CA-09-02** Sin cifras digitadas → la Nueva Proyección del año siguiente es igual al forecast.
+- **CA-09-03** Digita 99.999 en enero del año siguiente → la celda muestra 99.999, el total año cambia y la cuadrícula de PAN-01 de ese año muestra 99.999 en el mercado.
+- **CA-09-05** Digita «-5» → la celda queda en rojo y el plan no cambia.
+- **CA-09-06** Borra la cifra de enero → enero vuelve al forecast y se lee «0 mes(es) fijado(s)».
+
+## Ritmos históricos
+
+**Qué ve:** las filas «RITMOS HISTORICOS TRIMESTRALES» del libro: el ritmo de cada trimestre (IND-16) bajo cada columna de cifras y el PROM 5 AÑOS sin atípicos (IND-17) en la columna de meses.
+**Indicadores:** IND-16 e IND-17 en tabla.
+**Captura:** `planeacion-somovil-ritmos`
+
+## Lo que no hace
+
+- No muestra el bloque «SOM» ni la participación.
+- No reparte una cifra entre mercados ni marcas.
+- No convierte moneda: el título dice millones de pesos para Colombia y miles de dólares para los demás países, como el libro, pero las cifras sintéticas no cambian.
+
+## Historial
+
+| Versión | Fecha | Cambio | Justificación | PR o ADO | Aprobó |
+|---|---|---|---|---|---|
+| 0.1 | 2026-12-04 | Versión inicial desde el informe «SO MOVIL» del libro de presupuesto de mercados | Viabilidad con el Planner | — | Líder del proyecto |
+| 0.2 | 2026-12-05 | RN-82, RN-83, RN-85 y RN-86 🟩; RN-84 con el comportamiento por año; RN-87 y RN-88 supuestos; CA-09-01 a CA-09-08; pasa a mock | Respuestas del Planner y MOCK iteración 1 | — | Líder del proyecto |
+| 0.3 | 2026-12-05 | Formato idéntico al libro; RN-82 retirado; RN-83 y RN-84 con lo oculto en el libro; RN-89 supuesto; RN-90 y RN-91; CA-09-09 y CA-09-10 | Revisión del Planner contra el libro | — | Líder del proyecto |
+| 0.4 | 2026-12-05 | RN-90: cifras a la derecha y espaciadores angostos | Revisión del Planner del formato | — | Líder del proyecto |

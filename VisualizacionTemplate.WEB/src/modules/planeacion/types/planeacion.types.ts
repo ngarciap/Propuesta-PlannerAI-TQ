@@ -140,3 +140,45 @@ export interface RespuestaAsistente {
     viabilidad: Viabilidad | null;
     graficos: EspecificacionGrafico[];
 }
+
+export type Escenario = 'PPTO' | '1RA. REV.' | '2DA. REV.' | '3RA. REV.' | '4TA. REV.';
+
+export interface PlanDeContexto {
+    contexto: Contexto;
+    operaciones: Operacion[];
+}
+
+export interface SolicitudSoMovil {
+    escenario: Escenario;
+    pais: string;
+    tipo_venta: string;
+    linea: string | null;
+    mercado: string | null;
+    planes: PlanDeContexto[];
+}
+
+export interface ColumnaSoMovil {
+    clave: string;
+    tipo: 'cifra' | 'cumplimiento' | 'variacion';
+    titulo: string;
+    subtitulo: string;
+    /** IND-01: 12 meses; vacío en las columnas derivadas. */
+    valores: (number | null)[];
+    comparar_con: string | null;
+    /** IND-14 (cumplimiento) o IND-15 (variación) de base contra referencia; se calcula en el navegador. */
+    base: string | null;
+    referencia: string | null;
+    editable: boolean;
+    historica: boolean;
+}
+
+export interface SoMovil {
+    ano: number;
+    mes_corte: number;
+    escenario: Escenario;
+    revision_visible: number;
+    linea_del_mercado: string | null;
+    mercados: string[];
+    editable: boolean;
+    columnas: ColumnaSoMovil[];
+}

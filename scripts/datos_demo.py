@@ -11,7 +11,7 @@ DESTINO = API / "data" / "parquet" / "data" / "base_plana.parquet"
 MODELO = "parquet"
 SEMILLA = 2026
 ULTIMO_MES = "2026-10"
-ULTIMO_PLAN = "2027-12"
+ULTIMO_PLAN = "2028-12"
 
 PAISES = {"Colombia": 1.0, "Ecuador": 0.35}
 TIPOS_VENTA = {"Comercial": 1.0, "Institucional": 0.3}
@@ -25,6 +25,7 @@ COLUMNAS = [
     "periodo", "pais", "linea", "mercado", "marca", "es_tq", "tipo_venta",
     "mercado_real", "evacuacion_real", "colocacion_real", "inventario_real",
     "mercado_fcst", "evacuacion_fcst", "colocacion_fcst", "epm_colocacion",
+    "mercado_ppto", "mercado_rev1", "mercado_rev2", "mercado_rev3", "mercado_rev4",
 ]
 
 
@@ -33,7 +34,7 @@ def _marcas_del_mercado(mercados: dict, mercado: str, numero_competidor: int) ->
     return [(m, True) for m in mercados[mercado]] + competidores
 
 
-def generar(semilla: int = SEMILLA, meses_historia: int = 24) -> pd.DataFrame:
+def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
     azar = np.random.default_rng(semilla)
     reales = pd.period_range(end=ULTIMO_MES, periods=meses_historia, freq="M")
     futuros = pd.period_range(start=reales[-1] + 1, end=ULTIMO_PLAN, freq="M")
@@ -41,6 +42,9 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 24) -> pd.DataFrame:
     n_real, n_total = len(reales), len(periodos)
     t = np.arange(n_total)
     ventana = slice(max(0, n_real - 6), n_real)
+    ano_real = reales[-1].year
+    anos = periodos.year.to_numpy()
+    con_ppto, con_rev = anos >= ano_real, (anos >= ano_real) & (anos <= ano_real + 1)
     filas = []
     numero_competidor = 1
     for linea, mercados in LINEAS.items():
@@ -59,6 +63,8 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 24) -> pd.DataFrame:
                     ruido = azar.normal(1, 0.03, n_total)
                     mercado_serie = np.round(tendencia * factor_pais * factor_tv * ruido)
                     mercado_fcst = np.round(tendencia * factor_pais * factor_tv)
+                    ppto = np.where(con_ppto, np.round(mercado_fcst * azar.normal(1.03, 0.03, n_total)), np.nan)
+                    revisiones = [np.where(con_rev, np.round(mercado_fcst * azar.normal(1, 0.03, n_total)), np.nan) for _ in range(4)]
                     for marca, es_tq in marcas:
                         cuota = np.clip(cuotas_base[marca] + deriva[marca] * t + azar.normal(0, 0.004, n_total), 0.01, 0.4)
                         evac = np.round(mercado_serie * cuota)
@@ -85,6 +91,7 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 24) -> pd.DataFrame:
                                 np.nan if es_real else evac_fcst[i],
                                 np.nan if es_real else coloc_fcst[i],
                                 epm[i],
+                                ppto[i], *(r[i] for r in revisiones),
                             ))
     return pd.DataFrame(filas, columns=COLUMNAS)
 

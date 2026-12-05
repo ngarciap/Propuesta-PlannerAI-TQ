@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
 import type { Bloque, Contexto, Contextos, Operacion, Propuesta } from '../types/planeacion.types';
+import { claveDePlan as clave, usePlanes } from './usePlanes';
 
 export type EstadoPropuesta = 'pendiente' | 'invalida' | 'aplicada' | 'rechazada' | 'revertida';
 
@@ -12,21 +13,22 @@ export interface PropuestaEnCurso {
 }
 
 const SIN_OPERACIONES: Operacion[] = [];
-const clave = (c: Contexto) => `${c.pais}|${c.linea}|${c.tipo_venta}|${c.ano}`;
 
 export function usePlaneacion() {
     const [contextos, setContextos] = useState<Contextos | null>(null);
     const [contexto, setContexto] = useState<Contexto | null>(null);
     // shortcut: el plan vive en memoria del navegador por contexto; se pierde al recargar hasta tener versiones en SQL Server (DESA).
-    const [planes, setPlanes] = useState<Record<string, Operacion[]>>({});
+    const [planes, setPlanes] = usePlanes();
     const [bloque, setBloque] = useState<Bloque | null>(null);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [propuestas, setPropuestas] = useState<PropuestaEnCurso[]>([]);
     const siguienteId = useRef(1);
     const ultimaSolicitud = useRef(0);
+    const planesActuales = useRef(planes);
+    planesActuales.current = planes;
 
-    const operaciones = useMemo(() => (contexto && planes[clave(contexto)]) || SIN_OPERACIONES, [contexto, planes]);
+    const operaciones = useMemo(() => (contexto && planes[clave(contexto)]?.operaciones) || SIN_OPERACIONES, [contexto, planes]);
 
     const recalcular = useCallback(async (ctx: Contexto, ops: Operacion[]) => {
         const id = ++ultimaSolicitud.current;
@@ -35,7 +37,7 @@ export function usePlaneacion() {
             const nuevo = await planeacionService.calcular(ctx, ops);
             if (id !== ultimaSolicitud.current) return true;
             setBloque(nuevo);
-            setPlanes((p) => ({ ...p, [clave(ctx)]: ops }));
+            setPlanes((p) => ({ ...p, [clave(ctx)]: { contexto: ctx, operaciones: ops } }));
             setError(null);
             return true;
         } catch (e) {
@@ -44,11 +46,11 @@ export function usePlaneacion() {
         } finally {
             if (id === ultimaSolicitud.current) setCargando(false);
         }
-    }, []);
+    }, [setPlanes]);
 
     const cambiarContexto = useCallback((ctx: Contexto) => {
         setContexto(ctx);
-        void recalcular(ctx, planes[clave(ctx)] ?? []);
+        void recalcular(ctx, planes[clave(ctx)]?.operaciones ?? []);
     }, [planes, recalcular]);
 
     useEffect(() => {
@@ -57,7 +59,7 @@ export function usePlaneacion() {
                 setContextos(c);
                 const inicial = { pais: c.paises[0], linea: c.lineas[0], tipo_venta: c.tipos_venta[0], ano: c.anos[c.anos.length - 1] };
                 setContexto(inicial);
-                void recalcular(inicial, []);
+                void recalcular(inicial, planesActuales.current[clave(inicial)]?.operaciones ?? []);
             })
             .catch((e: Error) => { setError(e.message); setCargando(false); });
     }, [recalcular]);

@@ -1,0 +1,34 @@
+import { render, waitFor } from '@testing-library/react';
+import { useEffect } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { planeacionService } from '../services/PlaneacionService';
+import type { Bloque, Contexto, Operacion } from '../types/planeacion.types';
+import PlaneacionPage from './PlaneacionPage';
+import { PlanesProvider } from './PlanesContext';
+import { claveDePlan, usePlanes } from './usePlanes';
+
+const CONTEXTO: Contexto = { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 };
+const OPERACION: Operacion = { tipo: 'fijar_celdas', variable: 'mercado', entidad: 'Dolor y fiebre', valores: { 1: 99999 } };
+const BLOQUE: Bloque = { meses: [], cerrados: [], marcas: {}, modos: {}, filas: [], alertas: [] };
+
+function PlanDeSoMovil() {
+    const [, setPlanes] = usePlanes();
+    useEffect(() => setPlanes({ [claveDePlan(CONTEXTO)]: { contexto: CONTEXTO, operaciones: [OPERACION] } }), [setPlanes]);
+    return null;
+}
+
+describe('plan compartido entre SO Móvil y la cuadrícula', () => {
+    beforeEach(() => {
+        vi.restoreAllMocks();
+        vi.spyOn(planeacionService, 'contextos').mockResolvedValue({ paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027] });
+        vi.spyOn(planeacionService, 'calcular').mockResolvedValue(BLOQUE);
+        vi.spyOn(planeacionService, 'tablero').mockRejectedValue(new Error('sin tablero'));
+    });
+
+    it('rn_79 la cuadrícula abre con el plan que ya existe para su contexto inicial', async () => {
+        render(<PlanesProvider><PlanDeSoMovil /><PlaneacionPage /></PlanesProvider>);
+
+        await waitFor(() => expect(planeacionService.calcular).toHaveBeenCalledWith(CONTEXTO, [OPERACION]));
+        expect(planeacionService.calcular).not.toHaveBeenCalledWith(CONTEXTO, []);
+    });
+});

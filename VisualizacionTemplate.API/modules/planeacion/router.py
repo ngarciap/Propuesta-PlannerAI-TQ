@@ -52,3 +52,8 @@ def simular(solicitud: s.SolicitudSimulacion):
 def tablero(solicitud: s.SolicitudTablero):
     grafico = _ejecutar(service.tablero, solicitud.contexto, solicitud.operaciones, solicitud.vista, solicitud.entidad)
     return ApiResponse.ok(data=grafico)
+
+
+@router.post("/so-movil", response_model=ApiResponse[s.SoMovil])
+def so_movil(solicitud: s.SolicitudSoMovil):
+    return ApiResponse.ok(data=_ejecutar(service.so_movil, solicitud))

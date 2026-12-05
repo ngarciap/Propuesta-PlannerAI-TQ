@@ -149,12 +149,12 @@ describe('MainLayout', () => {
 });
 
 describe('App', () => {
-    it('con sesión válida muestra la bienvenida dentro del layout', async () => {
+    it('con sesión válida muestra el inicio dentro del layout', async () => {
         vi.spyOn(userManager, 'getUser').mockResolvedValue(ANA);
 
         render(<AuthProvider><App /></AuthProvider>);
 
-        expect(await screen.findByText('Bienvenido a la Plantilla de Visualización')).toBeInTheDocument();
+        expect(await screen.findByTestId('inicio-informes')).toBeInTheDocument();
         expect(screen.getByTestId('layout-sidebar-nav')).toBeInTheDocument();
     });
 

@@ -14,6 +14,7 @@ interface ChartProps {
 export function Chart({ option, loading = false, vacio = false, className = 'h-80', 'data-testid': testId }: ChartProps) {
     const firma = JSON.stringify(option);
     const [dibujada, setDibujada] = useState<string | null>(null);
+    const fuente = getComputedStyle(document.body).fontFamily;
     const estado = loading || dibujada !== firma ? 'cargando' : vacio ? 'vacio' : 'listo';
 
     return (
@@ -24,11 +25,11 @@ export function Chart({ option, loading = false, vacio = false, className = 'h-8
             aria-busy={estado === 'cargando'}
         >
             <ReactECharts
-                option={option}
+                option={{ ...option, textStyle: { fontFamily: fuente, ...option.textStyle } }}
                 style={{ height: '100%', width: '100%' }}
                 opts={{ renderer: 'svg' }}
                 showLoading={loading}
-                loadingOption={{ text: 'Cargando…', color: PRIMARY, textColor: GRAY_FORE, maskColor: 'rgba(255,255,255,0.8)' }}
+                loadingOption={{ text: 'Cargando…', color: PRIMARY, textColor: GRAY_FORE, fontFamily: fuente, maskColor: 'rgba(255,255,255,0.8)' }}
                 onEvents={{ finished: () => setDibujada(firma) }}
                 notMerge
                 lazyUpdate

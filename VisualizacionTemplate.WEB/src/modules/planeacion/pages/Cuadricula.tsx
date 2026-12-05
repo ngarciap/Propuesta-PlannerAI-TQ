@@ -34,10 +34,11 @@ interface CeldaProps {
     editable: boolean;
     clase: string;
     titulo?: string;
+    base?: string;
     onCambiar: (valor: number | null) => void;
 }
 
-function Celda({ testId, valor, variable, editable, clase, titulo, onCambiar }: CeldaProps) {
+export function Celda({ testId, valor, variable, editable, clase, titulo, base = 'px-2 py-1 text-right text-sm whitespace-nowrap', onCambiar }: CeldaProps) {
     const [editando, setEditando] = useState(false);
     const [texto, setTexto] = useState('');
     const [invalido, setInvalido] = useState(false);
@@ -83,7 +84,7 @@ function Celda({ testId, valor, variable, editable, clase, titulo, onCambiar }: 
             tabIndex={editable ? 0 : undefined}
             onClick={empezar}
             onKeyDown={(e) => { if (e.key === 'Enter') empezar(); }}
-            className={`px-2 py-1 text-right text-sm whitespace-nowrap ${clase} ${editable ? 'cursor-text hover:ring-1 hover:ring-primary' : ''}`}
+            className={`${base} ${clase} ${editable ? 'cursor-text hover:ring-1 hover:ring-primary' : ''}`}
         >
             {formatear(valor, variable)}
         </td>
