@@ -1,3 +1,9 @@
+import os
+
+# main arma la app al importarse: documentación y CORS no deben depender del .env.local de quien corre las pruebas.
+os.environ["BE_DOCS_PUBLICOS"] = "false"
+os.environ["BE_CORS_ORIGIN"] = "http://localhost:4200"
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -13,7 +19,7 @@ USUARIO_PRUEBA = {
     "sub": "11111111-1111-1111-1111-111111111111",
     "username": "usuario.prueba",
     "email": "usuario.prueba@tq.com.co",
-    "roles": [roles.USUARIO],
+    "roles": [roles.PLANNER],
 }
 
 
