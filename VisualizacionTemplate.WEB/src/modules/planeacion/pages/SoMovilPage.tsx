@@ -11,6 +11,7 @@ import { claveDePlan, usePlanes, type Planes } from './usePlanes';
 const ESCENARIOS: Escenario[] = ['PPTO', '1RA. REV.', '2DA. REV.', '3RA. REV.', '4TA. REV.'];
 const TODOS = '';
 const CELDA = 'px-[3px] whitespace-nowrap overflow-visible';
+const aLaDerecha = (clase: string) => `${clase.replace(/\btext-(center|left)\b/g, '')} text-right`;
 const LISTA = 'bg-transparent font-normal outline-none cursor-pointer';
 
 interface Filtros {
@@ -180,8 +181,11 @@ export default function SoMovilPage() {
                 {COLUMNAS.map(([letra]) => {
                     const id = `${letra}${fila}`;
                     if (cubiertas.has(id)) return null;
-                    const clase = `${CELDA} ${ESTILOS[CELDAS[id]?.[0] ?? 0]}`;
                     const columna = columnaDe(letra);
+                    const numerica = (columna !== undefined && (filaInforme !== undefined || trimestre !== undefined))
+                        || (letra === 'M' && trimestre !== undefined);
+                    const estilo = `${CELDA} ${ESTILOS[CELDAS[id]?.[0] ?? 0]}`;
+                    const clase = numerica ? aLaDerecha(estilo) : estilo;
                     if (columna?.editable && filaInforme?.tipo === 'mes' && informe) {
                         const mes = filaInforme.meses[0] + 1;
                         return (

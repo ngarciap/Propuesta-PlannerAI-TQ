@@ -37,7 +37,7 @@ ado: pendiente
 
 ## Informe
 
-**Qué ve:** la hoja «SO Movil» del libro con su formato: colores, bordes, anchos y altos al 100 %, columnas espaciadoras y la columna de meses entre los históricos y el PPTO. En filas, los meses, cada trimestre con su % ∆, los acumulados de 6 y 9 meses y el total año con su % ∆; debajo, los ritmos.
+**Qué ve:** la hoja «SO Movil» del libro con su formato: colores, bordes, anchos y altos al 100 % (salvo los espaciadores vacíos, angostos) y la columna de meses entre los históricos y el PPTO. En filas, los meses, cada trimestre con su % ∆, los acumulados de 6 y 9 meses y el total año con su % ∆; debajo, los ritmos.
 Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del año; la revisión visible (PTE. AÑO) con su Cump. % contra el PPTO y su APROX. (PROX. AÑO); REAL del año con Cump. % contra el PPTO, % ∆ contra el año anterior y Cump. % contra la revisión vigente; PPTO año+1; Nueva Proyección (año, año+1); Proyección Pronóstico (año, año+1, año+2).
 **Indicadores:** IND-01 en las cifras, IND-14 en Cump. %, IND-15 en % ∆, en tabla.
 **Captura:** `planeacion-somovil-informe`
@@ -46,7 +46,7 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 - **RN-83** 🟩 Lo que el libro tiene oculto no se muestra: las otras revisiones, el PPTO año+2, la Nueva Proyección año+2, el año móvil, las tendencias y los límites de los ritmos.
 - **RN-84** 🟩 La Nueva Proyección del año en curso muestra el real en los meses cerrados y, en los abiertos, la cifra del escenario elegido (PPTO o la revisión). La del año+1 es el plan de mercado (RN-79, RN-81).
 - **RN-89** 🟨 Supuesto: se ve una sola revisión, la siguiente al último trimestre cerrado (corte hasta febrero la 1RA., de marzo a mayo la 2DA., de junio a agosto la 3RA., desde septiembre la 4TA.), en el bloque fijo del libro — porque cada revisión trae cifras desde el trimestre siguiente a su elaboración y con corte en septiembre el libro muestra la 4TA.
-- **RN-90** 🟩 Formatos del libro: una cifra sin dato se muestra 0; un Cump. % o un ritmo sin dato queda en blanco; el % ∆ se escribe «10,5% ∆» con un decimal como máximo; el Cump. % sin decimales y el ritmo con un decimal. La fuente es la de la aplicación.
+- **RN-90** 🟩 Formatos del libro: una cifra sin dato se muestra 0; un Cump. % o un ritmo sin dato queda en blanco; el % ∆ se escribe «10,5% ∆» con un decimal como máximo; el Cump. % sin decimales y el ritmo con un decimal; toda cifra va alineada a la derecha. Las columnas espaciadoras vacías entre bloques se angostan para no abrir huecos. La fuente es la de la aplicación.
 - **RN-91** 🟩 Los títulos de la Nueva Proyección y el Pronóstico siguen el escenario como en el libro: con PPTO, «REAL» del año y «PPTO» de los siguientes; con una revisión, «PTE. AÑO» de esa revisión y su «PROX. AÑO».
 - **RN-85** 🟩 En el MOCK las revisiones 1RA. a 4TA. y sus APROX. son datos sintéticos de solo lectura, hasta que PAN-05 cree versiones reales.
 - **RN-87** 🟨 Supuesto: cada columna se compara (% ∆ y año móvil) así: los años y las revisiones del año contra el año anterior; cada APROX. contra su revisión; el PPTO año+1 contra la Nueva Proyección del año; el PPTO año+2 contra el PPTO año+1; la Nueva Proyección y el Pronóstico contra la columna anterior de su bloque — porque el libro compara el PPTO año+1 contra el real del año, que aún no tiene noviembre ni diciembre.
@@ -97,3 +97,4 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.1 | 2026-12-04 | Versión inicial desde el informe «SO MOVIL» del libro de presupuesto de mercados | Viabilidad con el Planner | — | Líder del proyecto |
 | 0.2 | 2026-12-05 | RN-82, RN-83, RN-85 y RN-86 🟩; RN-84 con el comportamiento por año; RN-87 y RN-88 supuestos; CA-09-01 a CA-09-08; pasa a mock | Respuestas del Planner y MOCK iteración 1 | — | Líder del proyecto |
 | 0.3 | 2026-12-05 | Formato idéntico al libro; RN-82 retirado; RN-83 y RN-84 con lo oculto en el libro; RN-89 supuesto; RN-90 y RN-91; CA-09-09 y CA-09-10 | Revisión del Planner contra el libro | — | Líder del proyecto |
+| 0.4 | 2026-12-05 | RN-90: cifras a la derecha y espaciadores angostos | Revisión del Planner del formato | — | Líder del proyecto |

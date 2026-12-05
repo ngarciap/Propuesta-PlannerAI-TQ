@@ -5,7 +5,8 @@ Especificación: PAN-09 y MOD-01 (IND-01, IND-14 a IND-17) en `especificaciones/
 ## Qué hace hoy
 
 - Pantalla propia en el menú «SO Móvil», solo para el rol Planner. Dibuja la hoja «SO Movil» del libro de presupuesto de mercados con
-  su formato: colores, bordes, anchos y altos al 100 %, columnas espaciadoras y la columna de meses en el medio. La fuente es la de la
+  su formato: colores, bordes, anchos y altos al 100 % y la columna de meses en el medio. Las columnas espaciadoras vacías entre bloques
+  miden 16 px para no abrir huecos; las cifras, porcentajes y ritmos van a la derecha y los encabezados centrados. La fuente es la de la
   aplicación.
 - **Encabezado y filtros:** título con la moneda del país y el escenario (PPTO o 1RA. a 4TA. REV.); recuadros PAÍS, ENTIDAD, MERCADO
   (línea › mercado; «(Todas)» y «(Todos)» suman), EVACUACIÓN y TIPO VENTA, con las listas en el lugar del valor. ENTIDAD y EVACUACIÓN
