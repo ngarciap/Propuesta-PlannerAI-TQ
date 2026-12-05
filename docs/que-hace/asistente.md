@@ -5,7 +5,7 @@ Especificación: PAN-02 (RN-50 a RN-58, RN-97 a RN-100, CA-02-01) en `especifica
 
 ## Qué hace hoy
 
-- El botón del asistente, junto a la campana, abre y cierra un panel a la derecha que empuja el contenido (en móvil ocupa la pantalla).
+- El botón del asistente (un recuadro con «AI» y un destello, `components/Common/IconoAsistente.tsx`), junto a la campana, abre y cierra un panel a la derecha que empuja el contenido (en móvil ocupa la pantalla).
   Solo lo tiene el rol Planner. La aplicación recuerda en el navegador si quedó abierto (`localStorage`, clave `asistente-abierto`).
 - Arriba del chat se lee el plan sobre el que trabaja: el contexto de Planeación, el del mercado filtrado en SO Móvil (año siguiente) o,
   en otras pantallas, el último usado. Sin ninguno, explica que abra Planeación o SO Móvil y no deja escribir.

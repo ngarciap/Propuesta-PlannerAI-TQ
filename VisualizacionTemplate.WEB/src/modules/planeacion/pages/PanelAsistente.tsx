@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Chart } from '../../../components/Common/Chart';
 import { Icon } from '../../../components/Common/Icon';
+import { IconoAsistente } from '../../../components/Common/IconoAsistente';
 import { opcionDesdeEspecificacion } from '../services/chartOptions';
 import { formatear } from '../services/formato';
 import type { Agente, VariableFila } from '../types/planeacion.types';
@@ -87,7 +88,7 @@ export function PanelAsistente({ onCerrar }: { onCerrar: () => void }) {
         <section data-testid="asistente-panel" className="flex h-full flex-col bg-white">
             <div className="flex items-center justify-between border-b border-gray-soft px-4 py-3">
                 <h2 className="flex items-center gap-2 text-base font-bold text-primary-fore">
-                    <Icon name="smart_toy" size={20} /> Asistente
+                    <IconoAsistente size={20} /> Asistente
                 </h2>
                 <button type="button" onClick={onCerrar} aria-label="Cerrar el asistente" data-testid="asistente-cerrar"
                     className="flex h-8 w-8 items-center justify-center rounded-full text-gray hover:bg-gray-soft">

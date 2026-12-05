@@ -1,4 +1,5 @@
 import { Icon } from '../Common/Icon';
+import { IconoAsistente } from '../Common/IconoAsistente';
 import { useAuth } from '../../auth/useAuth';
 import { urlCentroAyuda } from '../../shared/utils/centroAyuda';
 
@@ -55,7 +56,7 @@ export const Header = ({ toggleSidebar, toggleNotifications, title, asistente }:
                             data-testid="layout-header-asistente-button"
                             className={`w-10 h-10 flex-shrink-0 flex items-center justify-center rounded-full transition-colors ${asistente.abierto ? 'bg-primary-pale text-primary' : 'text-gray hover:bg-accent-soft hover:text-accent-fore'}`}
                         >
-                            <Icon name="smart_toy" size={24} />
+                            <IconoAsistente size={22} />
                         </button>
                     )}
                     <div className="md:mr-2">

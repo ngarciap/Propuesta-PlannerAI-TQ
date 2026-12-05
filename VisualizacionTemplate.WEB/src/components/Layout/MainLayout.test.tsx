@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { User } from 'oidc-client-ts';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -173,6 +173,13 @@ describe('App', () => {
         vi.spyOn(userManager, 'getUser').mockResolvedValue(LUIS);
         render(<AuthProvider><App /></AuthProvider>);
         expect(await screen.findByTestId('layout-header-asistente-button')).toBeInTheDocument();
+    });
+
+    it('rn_98 el botón del asistente lleva el ícono «AI» con destello', async () => {
+        vi.spyOn(userManager, 'getUser').mockResolvedValue(LUIS);
+        render(<AuthProvider><App /></AuthProvider>);
+        const boton = await screen.findByTestId('layout-header-asistente-button');
+        expect(within(boton).getByTestId('icono-asistente')).toBeInTheDocument();
     });
 
     it('rn_98 el Administrador no ve el botón del asistente', async () => {
