@@ -44,7 +44,7 @@ def _soltar_bloqueo(conexion) -> None:
 
 def migrar() -> None:
     if engine is None:
-        raise RuntimeError("Las migraciones requieren una base de datos (BE_USE_MOCK distinto de BACK_MOCK).")
+        raise RuntimeError("Las migraciones requieren una base de datos (BE_DB_NAME o BE_USE_MOCK distinto de BACK_MOCK).")
     _cargar_modelos()
     with engine.connect() as conexion:
         _tomar_bloqueo(conexion)

@@ -31,7 +31,12 @@ def cadena_conexion(base: Optional[str] = None) -> str:
     )
 
 
-if settings.BE_USE_MOCK != "BACK_MOCK":
+def hay_base() -> bool:
+    """En FASE MOCK los cálculos leen el Parquet, pero los planes guardados viven en SQL Server si hay una base configurada."""
+    return settings.BE_USE_MOCK != "BACK_MOCK" or bool(settings.BE_DB_NAME)
+
+
+if hay_base():
     # La cadena no pasa por la URL: SQLAlchemy 2.0 y 2.1 decodifican odbc_connect distinto y rompen las contraseñas con «+».
     engine = create_engine(
         "mssql+pyodbc://",
@@ -44,7 +49,7 @@ if settings.BE_USE_MOCK != "BACK_MOCK":
 
 
 def get_db():
-    if settings.BE_USE_MOCK == "BACK_MOCK":
+    if SessionLocal is None:
         yield None
         return
 

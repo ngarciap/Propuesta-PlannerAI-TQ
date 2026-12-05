@@ -1,7 +1,7 @@
 import pytest
 
 from core.config import settings
-from core.database import _valor_odbc, cadena_conexion
+from core.database import _valor_odbc, cadena_conexion, hay_base
 
 
 @pytest.mark.parametrize("valor,esperado", [
@@ -36,3 +36,15 @@ def test_encrypt_false_se_envia_explicito_porque_el_driver_18_cifra_por_defecto(
 
 def test_otra_base_en_el_mismo_servidor(conexion):
     assert "DATABASE={master}" in cadena_conexion("master")
+
+
+@pytest.mark.parametrize("modo,base,esperado", [
+    ("BACK_DB", "", True),
+    ("BACK_MOCK", "planner", True),
+    ("BACK_MOCK", "", False),
+], ids=["desa", "mock_con_base", "mock_sin_base"])
+def test_hay_base_en_desa_o_en_mock_con_base_configurada(monkeypatch, modo, base, esperado):
+    monkeypatch.setattr(settings, "BE_USE_MOCK", modo)
+    monkeypatch.setattr(settings, "BE_DB_NAME", base)
+
+    assert hay_base() is esperado

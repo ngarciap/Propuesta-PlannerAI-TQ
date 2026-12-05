@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
 
 from auth import roles
 from auth.jwt_bearer import exige_rol
 from core.config import settings
+from core.database import get_db
 from core.response import ApiResponse
 from modules.parquet_upload.router import solo_en_mock
 from modules.planeacion import schemas as s
@@ -57,3 +59,23 @@ def tablero(solicitud: s.SolicitudTablero):
 @router.post("/so-movil", response_model=ApiResponse[s.SoMovil])
 def so_movil(solicitud: s.SolicitudSoMovil):
     return ApiResponse.ok(data=_ejecutar(service.so_movil, solicitud))
+
+
+def _sesion(db: Session | None = Depends(get_db)) -> Session:
+    if db is None:
+        raise HTTPException(status_code=503, detail="El guardado de planes no está disponible en este ambiente.")
+    return db
+
+
+@router.get("/planes", response_model=ApiResponse[list[s.PlanGuardado]])
+def planes(db: Session = Depends(_sesion)):
+    return ApiResponse.ok(data=service.planes_guardados(db))
+
+
+@router.put("/planes", response_model=ApiResponse[list[s.PlanGuardado]])
+def guardar_planes(solicitud: s.SolicitudGuardarPlanes, db: Session = Depends(_sesion)):
+    try:
+        guardados = service.guardar_planes(db, solicitud.planes)
+    except service.PlanDesactualizado as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    return ApiResponse.ok(data=guardados, message="Planes guardados.")
