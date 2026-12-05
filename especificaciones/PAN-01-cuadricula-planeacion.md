@@ -25,6 +25,21 @@ ado: pendiente
 - **RN-48** 🟩 Las tareas frecuentes (fijar una cifra, ver plan vs. forecast) se hacen en uno o dos pasos.
 - **RN-49** 🟩 En la fase MOCK la cuadrícula se construye con el componente `Table` de la plantilla con edición de celdas; una librería de cuadrícula solo entra con aprobación de TI si la medición no alcanza RN-36.
 
+## Guardar y deshacer
+
+**Qué ve:** en la barra de la cuadrícula, «Guardar (N)» con los cambios pendientes de todos los planes y «Deshacer»; las celdas mensuales digitadas y sin guardar, en amarillo claro (RN-92).
+**Qué puede hacer:**
+1. Digita una celda mensual: se recalcula y queda en amarillo.
+2. Presiona «Deshacer» para quitar la última operación sin guardar (RN-94).
+3. Presiona «Guardar» para guardar los cambios pendientes, también los digitados en SO Móvil (RN-93).
+**Escribe:** el plan en la base de datos con quién y cuándo (RN-93).
+**Si falla:**
+- Otro Planner guardó el mismo plan antes → se lee que el plan cambió y que debe recargar; no se guarda nada (RN-95).
+**Captura:** `planeacion-cuadricula`
+
+**Insumo:** Marca A de Analgésicos, Colombia, Comercial, año siguiente.
+- **CA-01-01** Digita 12,5 % de participación en marzo → la celda queda en amarillo y se lee «Guardar (1)»; al guardar deja el amarillo y «Deshacer» se deshabilita.
+
 ## Lo que no hace
 
 - No exporta a Oracle EPM; eso se hace al congelar la versión (PAN-05).
@@ -34,3 +49,4 @@ ado: pendiente
 | Versión | Fecha | Cambio | Justificación | PR o ADO | Aprobó |
 |---|---|---|---|---|---|
 | 0.1 | 2026-12-04 | Versión inicial desde el PRD v0.1 | Inventario aprobado | — | Líder del proyecto |
+| 0.2 | 2026-12-05 | Sección Guardar y deshacer (RN-92 a RN-95) y CA-01-01 | Pedido del Planner | — | Líder del proyecto |

@@ -60,15 +60,18 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 
 ## Nueva Proyección
 
-**Qué ve:** la Nueva Proyección del año siguiente editable cuando hay un mercado filtrado, con los meses fijados resaltados, cuántos meses están fijados y el mes de corte; los trimestres, totales, % ∆ y ritmos se recalculan al instante.
+**Qué ve:** la Nueva Proyección del año siguiente editable cuando hay un mercado filtrado, con los meses sin guardar en amarillo claro, cuántos meses están fijados y el mes de corte; los trimestres, totales, % ∆ y ritmos se recalculan al instante. Arriba, «Guardar (N)» con los cambios pendientes y «Deshacer».
 **Qué puede hacer:**
 1. Filtra hasta un mercado.
-2. Digita la cifra de un mes del año siguiente y confirma con Enter.
+2. Digita la cifra de un mes del año siguiente y confirma con Enter (RN-92).
 3. Borra una cifra para volver al forecast.
-**Escribe:** el plan de mercado del mes en el motor de PAN-01 (RN-79). El plan vive en el navegador como el de PAN-01: se pierde al recargar la página.
+4. Presiona «Deshacer» para quitar la última cifra sin guardar (RN-94).
+5. Presiona «Guardar» para guardar los cambios pendientes de todos los planes (RN-93).
+**Escribe:** el plan de mercado del mes en el motor de PAN-01 (RN-79); al guardar, el plan en la base de datos con quién y cuándo (RN-93).
 **Si falla:**
 - Cifra negativa o que no es un número → la celda queda en rojo y no se guarda; no deja rastro.
 - El motor rechaza la cifra → se muestra su motivo y el plan queda como estaba; no deja rastro.
+- Otro Planner guardó el mismo plan antes → se lee que el plan cambió y que debe recargar; no se guarda nada y lo digitado sigue en amarillo (RN-95).
 **Captura:** `planeacion-somovil-proyeccion`
 
 **Insumo:** mercado «Dolor y fiebre» de Analgésicos, Colombia, Comercial.
@@ -77,6 +80,10 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 - **CA-09-03** Digita 99.999 en enero del año siguiente → la celda muestra 99.999, el total año cambia y la cuadrícula de PAN-01 de ese año muestra 99.999 en el mercado.
 - **CA-09-05** Digita «-5» → la celda queda en rojo y el plan no cambia.
 - **CA-09-06** Borra la cifra de enero → enero vuelve al forecast y se lee «0 mes(es) fijado(s)».
+- **CA-09-11** Digita 999 en enero del año siguiente → la celda queda en amarillo claro y se lee «Guardar (1)».
+- **CA-09-12** Digita 999 en enero y guarda → la celda deja el amarillo y, al volver a abrir la aplicación, enero muestra 999.
+- **CA-09-13** Guarda enero, digita febrero y presiona «Deshacer» → febrero vuelve al forecast, enero queda y «Deshacer» se deshabilita.
+- **CA-09-14** Otro Planner guardó el mismo plan antes → «Guardar» muestra que el plan cambió y que debe recargar, y enero sigue en amarillo.
 
 ## Ritmos históricos
 
@@ -98,3 +105,4 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.2 | 2026-12-05 | RN-82, RN-83, RN-85 y RN-86 🟩; RN-84 con el comportamiento por año; RN-87 y RN-88 supuestos; CA-09-01 a CA-09-08; pasa a mock | Respuestas del Planner y MOCK iteración 1 | — | Líder del proyecto |
 | 0.3 | 2026-12-05 | Formato idéntico al libro; RN-82 retirado; RN-83 y RN-84 con lo oculto en el libro; RN-89 supuesto; RN-90 y RN-91; CA-09-09 y CA-09-10 | Revisión del Planner contra el libro | — | Líder del proyecto |
 | 0.4 | 2026-12-05 | RN-90: cifras a la derecha y espaciadores angostos | Revisión del Planner del formato | — | Líder del proyecto |
+| 0.5 | 2026-12-05 | Encabezado sin ENTIDAD ni EVACUACIÓN; Guardar y Deshacer (RN-92 a RN-95) y CA-09-11 a CA-09-14 | Pedido del Planner | — | Líder del proyecto |

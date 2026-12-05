@@ -12,9 +12,14 @@
 - **RN-39** 🟩 Etiquetas y mensajes en lenguaje del Planner, sin jerga técnica.
 - **RN-40** 🟩 [técnica] Los agentes de IA pasan la auditoría `tq-ciber-audit-projectia` (prompt injection incluido) sin hallazgos críticos ni altos antes de cada PR a `pruebas` o `main`.
 - **RN-41** ❓ [técnica] ¿Qué modelo de lenguaje y de voz se usará y bajo qué políticas de datos corporativas? Mientras no se apruebe, el asistente del MOCK responde con guiones fijos sobre datos sintéticos.
+- **RN-92** 🟩 Lo que el Planner digita en el plan (cuadrícula de PAN-01 y Nueva Proyección de PAN-09) se recalcula al instante pero queda pendiente, con la celda en amarillo claro, hasta que presiona «Guardar».
+- **RN-93** 🟩 «Guardar» guarda en la base de datos todos los planes con cambios pendientes, con quién y cuándo; al abrir la aplicación se carga lo guardado, y cerrar la pestaña con cambios pendientes pide confirmación.
+- **RN-94** 🟩 «Deshacer» quita la última edición sin guardar del plan que se ve; se puede repetir y se detiene en lo guardado. Lo guardado se cambia editándolo de nuevo y guardando.
+- **RN-95** 🟩 [técnica] Si otro Planner guardó el mismo plan después de que este lo abrió, el guardado se rechaza con el motivo, no se guarda ningún plan de esa vez y lo digitado sigue pendiente — porque guardar encima borraría en silencio el trabajo del otro.
 
 ## Historial
 
 | Versión | Fecha | Cambio | Justificación | PR o ADO | Aprobó |
 |---|---|---|---|---|---|
 | 0.1 | 2026-12-04 | Versión inicial desde el PRD v0.1 | Inventario aprobado | — | Líder del proyecto |
+| 0.2 | 2026-12-05 | RN-92 a RN-95: cambios pendientes, Guardar y Deshacer | Pedido del Planner | — | Líder del proyecto |

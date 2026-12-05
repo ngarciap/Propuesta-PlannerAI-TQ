@@ -200,7 +200,7 @@ BE_CORS_ORIGIN=http://localhost:4200
 
 Variables clave:
 - `BE_PORT`: Puerto de la API (por defecto 8001).
-- `BE_USE_MOCK`: `BACK_MOCK` para FASE MOCK (Parquet en disco, sin BD), `BACK_DB` para FASE DESA (SQL Server Azure).
+- `BE_USE_MOCK`: `BACK_MOCK` para FASE MOCK (Parquet en disco; con `BE_DB_NAME` configurado también abre la base y migra, para guardar los planes: ADR 0002 del proyecto), `BACK_DB` para FASE DESA (SQL Server Azure).
 - `BE_AUTH_DISABLED`: `true` omite validación JWT (solo desarrollo). `false` en todos los demás entornos.
 - `BE_CORS_ORIGIN`: Origen del frontend permitido por CORS (por defecto `http://localhost:4200`).
 - `BE_PARQUET_DIR`: Directorio raíz donde se almacenan los Parquet de bases planas. En desarrollo: `./data/parquet`. En servidor Linux: `/data/parquet` (permisos 755).

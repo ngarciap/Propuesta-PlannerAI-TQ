@@ -11,8 +11,8 @@ Especificación: PAN-01, PAN-02, PAN-03 y MOD-01, MOD-02 en `especificaciones/`.
   celda mensual (la fija; vacía la libera) o en un total (crea una restricción que se reparte por estacionalidad histórica, forma del
   forecast o partes iguales). Cada celda muestra si está fijada, repartida, calculada o es real cerrado. Por marca elige qué se mantiene
   si cambia el mercado (participación o evacuación). «Marcas foco» fija la evacuación anual de algunas marcas y el total línea, y reparte
-  el resto por peso histórico o forecast. «Deshacer» retira la última operación. Los días de inventario fuera del rango histórico se
-  resaltan.
+  el resto por peso histórico o forecast. Lo digitado queda en amarillo hasta «Guardar»; «Deshacer» retira la última operación sin
+  guardar ([Guardar y deshacer](guardar-planes.md)). Los días de inventario fuera del rango histórico se resaltan.
 - **Asistente.** Chat con guiones fijos: mercado y competencia, explicación del forecast, viabilidad de una participación, fijar una
   participación, sugerir la cobertura histórica, marcas foco y llenado de piscina. Toda escritura llega como propuesta simulada con el
   antes y el después; el Planner la aprueba, la rechaza o, una vez aplicada, la revierte. Si el plan cambió desde la simulación, se vuelve
@@ -22,9 +22,10 @@ Especificación: PAN-01, PAN-02, PAN-03 y MOD-01, MOD-02 en `especificaciones/`.
 
 ## Cómo funciona
 
-- El navegador guarda, por contexto, la lista de operaciones del Planner, compartida con [SO Móvil](so-movil.md) mientras no se recargue la página. Cada cambio envía el contexto y la lista completa a
-  `POST /api/Planeacion/calcular`; el servidor reconstruye el plan sobre la base plana y devuelve el bloque calculado. No hay estado en
-  el servidor.
+- El navegador guarda, por contexto, la lista de operaciones del Planner, compartida con [SO Móvil](so-movil.md) y cargada de lo
+  guardado en SQL Server ([Guardar y deshacer](guardar-planes.md)). Cada cambio envía el contexto y la lista completa a
+  `POST /api/Planeacion/calcular`; el servidor reconstruye el plan sobre la base plana y devuelve el bloque calculado. El cálculo no
+  tiene estado en el servidor.
 - El motor (`modules/planeacion/service.py`) aplica, en este orden: mercado (fijados y restricciones), participación o evacuación según
   el modo de cada celda (fijados, restricciones y marcas foco en el orden en que se dieron), cobertura, eventos e inventario. Una
   restricción reparte solo el residual entre los meses abiertos y no fijados; si otra operación posterior tomó todos sus meses, deja de
