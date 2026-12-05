@@ -64,9 +64,9 @@ def test_el_rechazo_queda_en_el_log_con_su_causa_y_el_cliente_no_la_ve(cliente_a
 
 
 def test_el_403_registra_los_roles_que_si_traia_el_token(cliente_anonimo, validador, caplog, monkeypatch):
-    monkeypatch.setitem(IDENTIDAD, "roles", [roles.USUARIO])
+    monkeypatch.setitem(IDENTIDAD, "roles", [roles.PLANNER])
 
     respuesta = cliente_anonimo.get("/api/HealthCheck/pingauth", headers={"Authorization": "Bearer token-firmado"})
 
     assert respuesta.status_code == 403
-    assert any(f"sin {roles.ADMINISTRADOR} (el token trae: {roles.USUARIO})" in r.getMessage() for r in caplog.records)
+    assert any(f"sin {roles.ADMINISTRADOR} (el token trae: {roles.PLANNER})" in r.getMessage() for r in caplog.records)

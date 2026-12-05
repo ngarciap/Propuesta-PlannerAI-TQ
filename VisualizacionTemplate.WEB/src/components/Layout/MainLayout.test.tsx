@@ -12,7 +12,7 @@ import { MainLayout } from './MainLayout';
 import { menuItems } from './menuItems';
 
 const ANA = { access_token: 't', profile: { preferred_username: 'Ana María Pérez', email: 'ana@tq.com.co', role: ROLES.ADMIN } } as unknown as User;
-const LUIS = { access_token: 't', profile: { preferred_username: 'Luis Gómez', email: 'luis@tq.com.co', role: ROLES.USER } } as unknown as User;
+const LUIS = { access_token: 't', profile: { preferred_username: 'Luis Gómez', email: 'luis@tq.com.co', role: ROLES.PLANNER } } as unknown as User;
 
 const montar = (ruta: string) =>
     render(

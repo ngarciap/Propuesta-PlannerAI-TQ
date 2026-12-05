@@ -56,8 +56,8 @@ export const Sidebar = ({ isCollapsed, isMobile, onClose }: SidebarProps) => {
                     <img src={logo} alt="Logo" className="h-10 w-10 object-contain" />
                     {(!isCollapsed || isMobile) && (
                         <div className="leading-tight overflow-hidden whitespace-nowrap">
-                            <span className="block font-bold text-primary-fore text-lg">Plantilla</span>
-                            <span className="block font-bold text-primary-fore text-lg">Visualización</span>
+                            <span className="block font-bold text-primary-fore text-lg">PlannerAI</span>
+                            <span className="block font-bold text-primary-fore text-lg">TQ</span>
                         </div>
                     )}
                 </div>

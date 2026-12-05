@@ -1,3 +1,3 @@
-ADMINISTRADOR = "ERPTQ.NombreProyecto.Administrador"
-USUARIO = "ERPTQ.NombreProyecto.Usuario"
-ROLES_APP = (ADMINISTRADOR, USUARIO)
+ADMINISTRADOR = "ERPTQ.Propuesta-PlannerAI-TQ.Administrador"
+PLANNER = "ERPTQ.Propuesta-PlannerAI-TQ.Planner"
+ROLES_APP = (ADMINISTRADOR, PLANNER)

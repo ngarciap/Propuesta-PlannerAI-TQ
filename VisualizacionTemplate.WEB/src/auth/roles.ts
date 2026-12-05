@@ -1,10 +1,10 @@
-// Roles del Componente de Seguridad (IdentityServer): reemplazar NombreProyecto por el nombre del proyecto.
+// Roles del Componente de Seguridad (IdentityServer).
 export const ROLES = {
-    ADMIN: 'ERPTQ.NombreProyecto.Administrador',
-    USER: 'ERPTQ.NombreProyecto.Usuario',
+    ADMIN: 'ERPTQ.Propuesta-PlannerAI-TQ.Administrador',
+    PLANNER: 'ERPTQ.Propuesta-PlannerAI-TQ.Planner',
 } as const;
 
-export const ALLOWED_ROLES: string[] = [ROLES.ADMIN, ROLES.USER];
+export const ALLOWED_ROLES: string[] = [ROLES.ADMIN, ROLES.PLANNER];
 
 export function hasRequiredRole(userRoles: string[]): boolean {
     return userRoles.some(r => ALLOWED_ROLES.includes(r));

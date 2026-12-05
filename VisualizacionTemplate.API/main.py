@@ -37,7 +37,7 @@ CABECERAS_SEGURIDAD = {
 }
 
 app = FastAPI(
-    title="VisualizacionTemplate Backend",
+    title="Propuesta-PlannerAI-TQ Backend",
     description="API REST Base para nuevos desarrollos de ERPTQ (FastAPI & Python).",
     version="1.0",
     docs_url=RUTAS_DOCS[0] if settings.BE_DOCS_PUBLICOS else None,

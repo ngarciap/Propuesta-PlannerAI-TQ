@@ -90,11 +90,11 @@ def test_sin_roles_en_el_token_los_lee_de_userinfo_una_vez_por_token(monkeypatch
 
 
 def test_los_claims_del_token_prevalecen_sobre_userinfo(monkeypatch):
-    servir_identidad(monkeypatch, {"sub": "abc", "email": "otro@tq.com.co", "role": roles.USUARIO})
+    servir_identidad(monkeypatch, {"sub": "abc", "email": "otro@tq.com.co", "role": roles.PLANNER})
 
     identidad = verificar(firmar({"sub": "abc", "email": "ana@tq.com.co"}))
 
-    assert (identidad["email"], identidad["roles"]) == ("ana@tq.com.co", [roles.USUARIO])
+    assert (identidad["email"], identidad["roles"]) == ("ana@tq.com.co", [roles.PLANNER])
 
 
 def test_descarta_userinfo_de_otro_sujeto(monkeypatch):
@@ -104,7 +104,7 @@ def test_descarta_userinfo_de_otro_sujeto(monkeypatch):
 
 
 def test_con_roles_en_el_token_no_consulta_userinfo(monkeypatch):
-    solicitudes = servir_identidad(monkeypatch, {"role": roles.USUARIO})
+    solicitudes = servir_identidad(monkeypatch, {"role": roles.PLANNER})
 
     assert verificar(firmar({"sub": "abc", "role": roles.ADMINISTRADOR}))["roles"] == [roles.ADMINISTRADOR]
     assert solicitudes == []
@@ -117,9 +117,9 @@ def test_si_userinfo_falla_el_usuario_queda_sin_roles(monkeypatch):
 
 
 def test_token_valido_entrega_la_identidad():
-    identidad = verificar(firmar({"sub": "abc", "email": "ana@tq.com.co", "role": roles.USUARIO}))
+    identidad = verificar(firmar({"sub": "abc", "email": "ana@tq.com.co", "role": roles.PLANNER}))
 
-    assert identidad == {"sub": "abc", "username": "ana@tq.com.co", "email": "ana@tq.com.co", "roles": [roles.USUARIO]}
+    assert identidad == {"sub": "abc", "username": "ana@tq.com.co", "email": "ana@tq.com.co", "roles": [roles.PLANNER]}
 
 
 def test_sin_email_usa_preferred_username_y_roles_en_lista():

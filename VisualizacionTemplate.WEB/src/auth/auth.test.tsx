@@ -15,7 +15,7 @@ import { guardarTokenAcceso, leerTokenAcceso } from './tokenAcceso';
 const usuario = (perfil: Record<string, unknown>) =>
     ({ access_token: 'token-acceso', id_token: 'token-id', profile: perfil }) as unknown as User;
 
-const ANA = usuario({ preferred_username: 'Ana Pérez', email: 'ana@tq.com.co', role: ROLES.USER });
+const ANA = usuario({ preferred_username: 'Ana Pérez', email: 'ana@tq.com.co', role: ROLES.PLANNER });
 const SIN_ROLES = usuario({ name: 'Luis Gómez', upn: 'luis@tq.com.co', roles: ['ERPTQ.OtraApp.Usuario'] });
 
 const Sonda = () => {
@@ -52,7 +52,7 @@ describe('AuthProvider', () => {
         render(<AuthProvider><Sonda /></AuthProvider>);
 
         expect(await leerSonda()).toEqual({
-            username: 'Ana Pérez', email: 'ana@tq.com.co', roles: [ROLES.USER], accessToken: 'token-acceso', idToken: 'token-id',
+            username: 'Ana Pérez', email: 'ana@tq.com.co', roles: [ROLES.PLANNER], accessToken: 'token-acceso', idToken: 'token-id',
         });
         expect(leerTokenAcceso()).toBe('token-acceso');
         expect(localStorage.getItem('token')).toBeNull();
@@ -79,12 +79,12 @@ describe('AuthProvider', () => {
 
     it('con la autenticación desactivada y un rol simulado lleva el nombre del rol, para las capturas y los videos', async () => {
         vi.stubEnv('VITE_AUTH_DISABLED', 'true');
-        vi.stubEnv('VITE_AUTH_DISABLED_ROLES', ` ${ROLES.USER} , `);
+        vi.stubEnv('VITE_AUTH_DISABLED_ROLES', ` ${ROLES.PLANNER} , `);
         vi.spyOn(userManager, 'getUser').mockResolvedValue(null);
 
         render(<AuthProvider><Sonda /></AuthProvider>);
 
-        expect(await leerSonda()).toMatchObject({ username: 'Usuario (simulado)', email: null, roles: [ROLES.USER] });
+        expect(await leerSonda()).toMatchObject({ username: 'Planner (simulado)', email: null, roles: [ROLES.PLANNER] });
     });
 
     it('sigue los eventos de sesión cargada y cerrada', async () => {
