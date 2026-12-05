@@ -10,6 +10,8 @@ import { LoggedOut } from './pages/LoggedOut';
 
 import HealthCheckPage from './modules/healthcheck/pages/HealthCheckPage';
 import PlaneacionPage from './modules/planeacion/pages/PlaneacionPage';
+import { PlanesProvider } from './modules/planeacion/pages/PlanesContext';
+import SoMovilPage from './modules/planeacion/pages/SoMovilPage';
 
 function App() {
   return (
@@ -19,7 +21,9 @@ function App() {
         <Routes>
           <Route path="/" element={
             <RequireAuth allowedRoles={ALLOWED_ROLES}>
-              <MainLayout />
+              <PlanesProvider>
+                <MainLayout />
+              </PlanesProvider>
             </RequireAuth>
           }>
             <Route index element={
@@ -30,6 +34,7 @@ function App() {
             } />
 
             <Route path="planeacion" element={<RequireRol roles={[ROLES.PLANNER]}><PlaneacionPage /></RequireRol>} />
+            <Route path="so-movil" element={<RequireRol roles={[ROLES.PLANNER]}><SoMovilPage /></RequireRol>} />
             <Route path="healthcheck" element={<RequireRol roles={[ROLES.ADMIN]}><HealthCheckPage /></RequireRol>} />
 
 

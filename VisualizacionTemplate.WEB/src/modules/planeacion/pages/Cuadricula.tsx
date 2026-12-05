@@ -37,7 +37,7 @@ interface CeldaProps {
     onCambiar: (valor: number | null) => void;
 }
 
-function Celda({ testId, valor, variable, editable, clase, titulo, onCambiar }: CeldaProps) {
+export function Celda({ testId, valor, variable, editable, clase, titulo, onCambiar }: CeldaProps) {
     const [editando, setEditando] = useState(false);
     const [texto, setTexto] = useState('');
     const [invalido, setInvalido] = useState(false);

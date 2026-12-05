@@ -22,6 +22,12 @@ export const menuItems: SidebarItem[] = [
         roles: [ROLES.PLANNER]
     },
     {
+        title: 'SO Móvil',
+        icon: <Icon name="calendar_view_month" size={20} />,
+        path: '/so-movil',
+        roles: [ROLES.PLANNER]
+    },
+    {
         title: 'HealthCheck',
         icon: <Icon name="monitor_heart" size={20} />,
         path: '/healthcheck',

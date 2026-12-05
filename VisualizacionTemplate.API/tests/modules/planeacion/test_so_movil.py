@@ -111,7 +111,7 @@ def test_ca_09_01_solo_se_edita_con_un_mercado(datos):
     assert not any(c.editable for c in mercado.columnas if c.clave != "nueva_1")
 
 
-def test_la_revision_vigente_sale_del_mes_de_corte(datos):
+def test_ca_09_08_la_revision_vigente_sale_del_mes_de_corte(datos):
     c = columna(service.so_movil(datos, solicitud()), "cump_real_rev")
 
     assert (c.base, c.referencia, c.subtitulo) == ("real", "rev4", "(Rev.4)")
