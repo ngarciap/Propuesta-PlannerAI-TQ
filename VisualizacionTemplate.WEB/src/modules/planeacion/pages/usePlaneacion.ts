@@ -25,6 +25,8 @@ export function usePlaneacion() {
     const [propuestas, setPropuestas] = useState<PropuestaEnCurso[]>([]);
     const siguienteId = useRef(1);
     const ultimaSolicitud = useRef(0);
+    const planesActuales = useRef(planes);
+    planesActuales.current = planes;
 
     const operaciones = useMemo(() => (contexto && planes[clave(contexto)]?.operaciones) || SIN_OPERACIONES, [contexto, planes]);
 
@@ -57,7 +59,7 @@ export function usePlaneacion() {
                 setContextos(c);
                 const inicial = { pais: c.paises[0], linea: c.lineas[0], tipo_venta: c.tipos_venta[0], ano: c.anos[c.anos.length - 1] };
                 setContexto(inicial);
-                void recalcular(inicial, []);
+                void recalcular(inicial, planesActuales.current[clave(inicial)]?.operaciones ?? []);
             })
             .catch((e: Error) => { setError(e.message); setCargando(false); });
     }, [recalcular]);
