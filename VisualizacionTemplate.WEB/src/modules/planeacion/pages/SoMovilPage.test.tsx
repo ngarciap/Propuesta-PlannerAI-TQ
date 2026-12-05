@@ -114,4 +114,75 @@ describe('SoMovilPage', () => {
         expect(await screen.findByTestId('somovil-error')).toHaveTextContent('Diciembre está cerrado.');
         expect(screen.getByTestId('somovil-estado-edicion')).toHaveTextContent('0 mes(es) fijado(s)');
     });
+
+    describe('Guardar y Deshacer', () => {
+        const CONTEXTO = { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 };
+        const enero = () => screen.getByTestId('somovil-nueva_1-m1');
+
+        beforeEach(() => {
+            vi.spyOn(planeacionService, 'guardarPlanes').mockImplementation((planes) =>
+                Promise.resolve(planes.map((p) => ({ ...p, version: p.version + 1 }))));
+        });
+
+        async function digitarMes(mes: number, texto: string) {
+            await userEvent.click(await screen.findByTestId(`somovil-nueva_1-m${mes}`));
+            const input = screen.getByTestId(`somovil-nueva_1-m${mes}-input`);
+            await userEvent.clear(input);
+            await userEvent.type(input, `${texto}{Enter}`);
+            await waitFor(() => expect(ultimaSolicitud().planes[0]?.operaciones.at(-1)).toMatchObject({ valores: { [mes]: Number(texto) } }));
+        }
+
+        it('CA-09-11 la cifra digitada queda en amarillo hasta guardar', async () => {
+            await filtrarMercado();
+            expect(screen.getByTestId('somovil-guardar')).toBeDisabled();
+
+            await digitarMes(1, '999');
+
+            await waitFor(() => expect(enero()).toHaveClass('bg-pending-soft'));
+            expect(enero()).toHaveAttribute('title', expect.stringContaining('sin guardar'));
+            expect(screen.getByTestId('somovil-guardar')).toHaveTextContent('Guardar (1)');
+        });
+
+        it('CA-09-12 guardar envía el plan con su versión y quita el amarillo', async () => {
+            await filtrarMercado();
+            await digitarMes(1, '999');
+
+            await userEvent.click(await screen.findByTestId('somovil-guardar'));
+
+            expect(planeacionService.guardarPlanes).toHaveBeenCalledWith([{
+                contexto: CONTEXTO, version: 0,
+                operaciones: [{ tipo: 'fijar_celdas', variable: 'mercado', entidad: 'Dolor y fiebre', valores: { 1: 999 } }],
+            }]);
+            await waitFor(() => expect(enero()).not.toHaveClass('bg-pending-soft'));
+            expect(screen.getByTestId('somovil-guardar')).toBeDisabled();
+        });
+
+        it('CA-09-13 deshacer quita la última cifra sin guardar y se detiene en lo guardado', async () => {
+            await filtrarMercado();
+            await digitarMes(1, '999');
+            await userEvent.click(screen.getByTestId('somovil-guardar'));
+            await waitFor(() => expect(screen.getByTestId('somovil-deshacer')).toBeDisabled());
+            await digitarMes(2, '500');
+
+            await userEvent.click(screen.getByTestId('somovil-deshacer'));
+
+            await waitFor(() => expect(ultimaSolicitud().planes[0].operaciones).toEqual([
+                { tipo: 'fijar_celdas', variable: 'mercado', entidad: 'Dolor y fiebre', valores: { 1: 999 } },
+            ]));
+            expect(screen.getByTestId('somovil-deshacer')).toBeDisabled();
+            expect(screen.getByTestId('somovil-nueva_1-m2')).not.toHaveClass('bg-pending-soft');
+        });
+
+        it('CA-09-14 si otro Planner guardó antes, muestra el motivo y lo digitado sigue sin guardar', async () => {
+            vi.mocked(planeacionService.guardarPlanes).mockRejectedValue(new Error('El plan cambió desde que lo abrió: recargue la página.'));
+            await filtrarMercado();
+            await digitarMes(1, '999');
+
+            await userEvent.click(screen.getByTestId('somovil-guardar'));
+
+            expect(await screen.findByTestId('somovil-error')).toHaveTextContent('recargue la página');
+            expect(enero()).toHaveClass('bg-pending-soft');
+            expect(screen.getByTestId('somovil-guardar')).toHaveTextContent('Guardar (1)');
+        });
+    });
 });

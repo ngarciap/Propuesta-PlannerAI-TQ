@@ -1,0 +1,94 @@
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { planeacionService } from '../services/PlaneacionService';
+import type { Contexto, Operacion, PlanGuardado } from '../types/planeacion.types';
+import { PlanesProvider } from './PlanesContext';
+import { cambiosSinGuardar, claveDePlan, puedeDeshacer, sinGuardar, useEstadoPlanes, usePlanes } from './usePlanes';
+
+const CONTEXTO: Contexto = { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 };
+const CLAVE = claveDePlan(CONTEXTO);
+const op = (valor: number): Operacion => ({ tipo: 'fijar_celdas', variable: 'mercado', entidad: 'M1', valores: { 1: valor } });
+
+describe('lo guardado frente a lo pendiente', () => {
+    const a = op(1);
+    const b = op(2);
+    const guardado: PlanGuardado = { contexto: CONTEXTO, operaciones: [a], version: 1 };
+
+    it('una operación igual a una guardada pero digitada de nuevo sigue pendiente', () => {
+        expect(sinGuardar([a, op(1)], guardado)).toHaveLength(1);
+    });
+
+    it('cuenta las operaciones nuevas y las guardadas que se quitaron', () => {
+        expect(cambiosSinGuardar({ [CLAVE]: { contexto: CONTEXTO, operaciones: [a, b] } }, { [CLAVE]: guardado })).toBe(1);
+        expect(cambiosSinGuardar({ [CLAVE]: { contexto: CONTEXTO, operaciones: [b] } }, { [CLAVE]: guardado })).toBe(2);
+        expect(cambiosSinGuardar({}, { [CLAVE]: guardado })).toBe(1);
+    });
+
+    it('deshacer solo alcanza las operaciones sin guardar', () => {
+        expect(puedeDeshacer([a, b], guardado)).toBe(true);
+        expect(puedeDeshacer([a], guardado)).toBe(false);
+        expect(puedeDeshacer([], undefined)).toBe(false);
+    });
+});
+
+describe('useEstadoPlanes', () => {
+    beforeEach(() => vi.restoreAllMocks());
+
+    it('guarda solo los planes con cambios y lo digitado mientras guardaba sigue pendiente', async () => {
+        let responder: (p: PlanGuardado[]) => void = () => {};
+        vi.spyOn(planeacionService, 'guardarPlanes').mockImplementation(() => new Promise((r) => { responder = r; }));
+        const otro = { ...CONTEXTO, linea: 'Antigripales' };
+        const guardadoOtro: PlanGuardado = { contexto: otro, operaciones: [op(5)], version: 3 };
+        const { result } = renderHook(() => useEstadoPlanes());
+        act(() => result.current.cargar([guardadoOtro]));
+        const primera = op(1);
+        act(() => result.current.setPlanes((p) => ({ ...p, [CLAVE]: { contexto: CONTEXTO, operaciones: [primera] } })));
+
+        let guardando: Promise<void> = Promise.resolve();
+        act(() => { guardando = result.current.guardar(); });
+        act(() => result.current.setPlanes((p) => ({ ...p, [CLAVE]: { contexto: CONTEXTO, operaciones: [primera, op(2)] } })));
+        await act(async () => { responder([{ contexto: CONTEXTO, operaciones: [primera], version: 1 }]); await guardando; });
+
+        expect(planeacionService.guardarPlanes).toHaveBeenCalledWith([{ contexto: CONTEXTO, operaciones: [primera], version: 0 }]);
+        expect(result.current.guardados[CLAVE].version).toBe(1);
+        expect(result.current.cambios).toBe(1);
+    });
+
+    it('si el servidor rechaza el guardado los cambios siguen pendientes', async () => {
+        vi.spyOn(planeacionService, 'guardarPlanes').mockRejectedValue(new Error('cambió'));
+        const { result } = renderHook(() => useEstadoPlanes());
+        act(() => result.current.setPlanes({ [CLAVE]: { contexto: CONTEXTO, operaciones: [op(1)] } }));
+
+        await act(async () => { await expect(result.current.guardar()).rejects.toThrow('cambió'); });
+
+        expect(result.current.cambios).toBe(1);
+        expect(result.current.guardando).toBe(false);
+    });
+});
+
+function Plan() {
+    const { planes, cambios } = usePlanes();
+    return <span data-testid="plan">{`${planes[CLAVE]?.operaciones.length ?? 0}|${cambios}`}</span>;
+}
+
+describe('PlanesProvider', () => {
+    beforeEach(() => vi.restoreAllMocks());
+
+    it('CA-09-12 abre la aplicación con los planes guardados y sin cambios pendientes', async () => {
+        vi.spyOn(planeacionService, 'planes').mockResolvedValue([{ contexto: CONTEXTO, operaciones: [op(1)], version: 2 }]);
+
+        render(<PlanesProvider><Plan /></PlanesProvider>);
+
+        expect(await screen.findByTestId('plan')).toHaveTextContent('1|0');
+    });
+
+    it('si no puede cargar lo guardado abre igual con el plan vacío', async () => {
+        vi.spyOn(planeacionService, 'planes').mockRejectedValue(new Error('no disponible'));
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        render(<PlanesProvider><Plan /></PlanesProvider>);
+
+        expect(await screen.findByTestId('plan')).toHaveTextContent('0|0');
+        await waitFor(() => expect(console.warn).toHaveBeenCalled());
+    });
+});

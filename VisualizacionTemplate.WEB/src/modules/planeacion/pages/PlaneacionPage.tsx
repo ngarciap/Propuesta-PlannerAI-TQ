@@ -3,6 +3,7 @@ import { Select } from '../../../components/Common/Input';
 import { planeacionService } from '../services/PlaneacionService';
 import type { EspecificacionGrafico } from '../types/planeacion.types';
 import { Asistente } from './Asistente';
+import { BotonesGuardado } from './BotonesGuardado';
 import { Cuadricula } from './Cuadricula';
 import { Dashboards } from './Dashboards';
 import { MarcasFoco } from './MarcasFoco';
@@ -56,8 +57,10 @@ export default function PlaneacionPage() {
 
             {bloque && contexto && (
                 <>
-                    <Cuadricula bloque={bloque} cargando={plan.cargando} puedeDeshacer={plan.operaciones.length > 0}
-                        onAplicar={(ops) => void plan.aplicar(ops)} onDeshacer={plan.deshacer} onMarcasFoco={() => setFocoAbierto(true)} />
+                    <Cuadricula bloque={bloque} cargando={plan.cargando} pendientes={plan.pendientes}
+                        onAplicar={(ops) => void plan.aplicar(ops)} onMarcasFoco={() => setFocoAbierto(true)}
+                        guardado={<BotonesGuardado prefijo="planeacion" cambios={plan.cambios} guardando={plan.guardando}
+                            puedeDeshacer={plan.puedeDeshacer} onGuardar={() => void plan.guardar()} onDeshacer={plan.deshacer} />} />
                     <div className="grid gap-4 lg:grid-cols-2">
                         <Asistente propuestas={plan.propuestas} onPreguntar={preguntar}
                             onAprobar={(id) => void plan.aprobar(id)} onRechazar={plan.rechazar} onRevertir={(id) => void plan.revertir(id)}

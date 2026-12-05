@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
 import type { Bloque, Contexto, Contextos, Operacion, Propuesta } from '../types/planeacion.types';
-import { claveDePlan as clave, usePlanes } from './usePlanes';
+import { claveDePlan as clave, puedeDeshacer as hayParaDeshacer, sinGuardar, usePlanes } from './usePlanes';
 
 export type EstadoPropuesta = 'pendiente' | 'invalida' | 'aplicada' | 'rechazada' | 'revertida';
 
@@ -17,8 +17,7 @@ const SIN_OPERACIONES: Operacion[] = [];
 export function usePlaneacion() {
     const [contextos, setContextos] = useState<Contextos | null>(null);
     const [contexto, setContexto] = useState<Contexto | null>(null);
-    // shortcut: el plan vive en memoria del navegador por contexto; se pierde al recargar hasta tener versiones en SQL Server (DESA).
-    const [planes, setPlanes] = usePlanes();
+    const { planes, setPlanes, guardados, cambios, guardando, guardar } = usePlanes();
     const [bloque, setBloque] = useState<Bloque | null>(null);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -29,6 +28,9 @@ export function usePlaneacion() {
     planesActuales.current = planes;
 
     const operaciones = useMemo(() => (contexto && planes[clave(contexto)]?.operaciones) || SIN_OPERACIONES, [contexto, planes]);
+    const guardado = contexto ? guardados[clave(contexto)] : undefined;
+    const pendientes = useMemo(() => sinGuardar(operaciones, guardado), [operaciones, guardado]);
+    const puedeDeshacer = hayParaDeshacer(operaciones, guardado);
 
     const recalcular = useCallback(async (ctx: Contexto, ops: Operacion[]) => {
         const id = ++ultimaSolicitud.current;
@@ -70,8 +72,16 @@ export function usePlaneacion() {
     }, [contexto, operaciones, recalcular]);
 
     const deshacer = useCallback(() => {
-        if (contexto && operaciones.length) void recalcular(contexto, operaciones.slice(0, -1));
-    }, [contexto, operaciones, recalcular]);
+        if (contexto && puedeDeshacer) void recalcular(contexto, operaciones.slice(0, -1));
+    }, [contexto, operaciones, puedeDeshacer, recalcular]);
+
+    const guardarPlanes = useCallback(async () => {
+        try {
+            await guardar();
+        } catch (e) {
+            setError((e as Error).message);
+        }
+    }, [guardar]);
 
     const recibirPropuesta = useCallback((propuesta: Propuesta) => {
         const nueva: PropuestaEnCurso = {
@@ -110,6 +120,6 @@ export function usePlaneacion() {
 
     return {
         contextos, contexto, cambiarContexto, bloque, operaciones, cargando, error, setError,
-        aplicar, deshacer, propuestas, recibirPropuesta, aprobar, rechazar, revertir,
+        aplicar, deshacer, puedeDeshacer, pendientes, cambios, guardando, guardar: guardarPlanes, propuestas, recibirPropuesta, aprobar, rechazar, revertir,
     };
 }

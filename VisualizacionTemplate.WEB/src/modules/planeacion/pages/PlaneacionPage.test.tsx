@@ -167,4 +167,21 @@ describe('PlaneacionPage', () => {
         await waitFor(() => expect(planeacionService.calcular).toHaveBeenLastCalledWith(
             { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2026 }, []));
     });
+
+    it('CA-01-01 la celda fijada queda en amarillo hasta guardar y deshacer no pasa de lo guardado', async () => {
+        vi.spyOn(planeacionService, 'guardarPlanes').mockImplementation((planes) =>
+            Promise.resolve(planes.map((p) => ({ ...p, version: p.version + 1 }))));
+        render(<PlaneacionPage />);
+        await userEvent.click(await screen.findByTestId('celda-marca-marca-a-participacion-3'));
+        await userEvent.type(screen.getByTestId('celda-marca-marca-a-participacion-3-input'), '{Control>}a{/Control}12,5{Enter}');
+
+        await waitFor(() => expect(screen.getByTestId('celda-marca-marca-a-participacion-3')).toHaveClass('bg-pending-soft'));
+        expect(screen.getByTestId('planeacion-guardar')).toHaveTextContent('Guardar (1)');
+
+        await userEvent.click(screen.getByTestId('planeacion-guardar'));
+
+        await waitFor(() => expect(screen.getByTestId('celda-marca-marca-a-participacion-3')).not.toHaveClass('bg-pending-soft'));
+        expect(planeacionService.guardarPlanes).toHaveBeenCalledWith([expect.objectContaining({ version: 0 })]);
+        expect(screen.getByTestId('planeacion-deshacer')).toBeDisabled();
+    });
 });

@@ -2,7 +2,7 @@ import { BaseRepository } from '../../../core/repository/BaseRepository';
 import { urlApi } from '../../../core/env';
 import { requestJson } from '../../../shared/services/api.helper';
 import type {
-    Bloque, Contexto, Contextos, EspecificacionGrafico, Operacion, RespuestaAsistente, Simulacion, SoMovil, SolicitudSoMovil, Vista,
+    Bloque, Contexto, Contextos, EspecificacionGrafico, Operacion, PlanGuardado, RespuestaAsistente, Simulacion, SoMovil, SolicitudSoMovil, Vista,
 } from '../types/planeacion.types';
 
 class PlaneacionRepository extends BaseRepository<never> {
@@ -36,6 +36,18 @@ class PlaneacionRepository extends BaseRepository<never> {
 
     soMovil(solicitud: SolicitudSoMovil): Promise<SoMovil> {
         return this.enviar('so-movil', solicitud);
+    }
+
+    planes(): Promise<PlanGuardado[]> {
+        return requestJson<PlanGuardado[]>(`${this.baseUrl}/planes`, { headers: this.getAuthHeaders() });
+    }
+
+    guardarPlanes(planes: PlanGuardado[]): Promise<PlanGuardado[]> {
+        return requestJson<PlanGuardado[]>(`${this.baseUrl}/planes`, {
+            method: 'PUT',
+            headers: this.getAuthHeaders(),
+            body: JSON.stringify({ planes }),
+        });
     }
 
     mensaje(contexto: Contexto, operaciones: Operacion[], mensaje: string): Promise<RespuestaAsistente> {

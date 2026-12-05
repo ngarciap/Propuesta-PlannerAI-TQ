@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '../../../components/Common/Icon';
 import { formatear, interpretar } from '../services/formato';
 import type {
@@ -94,14 +94,18 @@ export function Celda({ testId, valor, variable, editable, clase, titulo, base =
 interface CuadriculaProps {
     bloque: Bloque;
     cargando: boolean;
-    puedeDeshacer: boolean;
+    pendientes: Operacion[];
+    guardado: ReactNode;
     onAplicar: (operaciones: Operacion[]) => void;
-    onDeshacer: () => void;
     onMarcasFoco: () => void;
 }
 
-export function Cuadricula({ bloque, cargando, puedeDeshacer, onAplicar, onDeshacer, onMarcasFoco }: CuadriculaProps) {
+export const PENDIENTE = 'bg-pending-soft';
+
+export function Cuadricula({ bloque, cargando, pendientes, guardado, onAplicar, onMarcasFoco }: CuadriculaProps) {
     const [metodo, setMetodo] = useState<MetodoTiempo>('estacionalidad');
+    const sinGuardar = useMemo(() => new Set(pendientes.flatMap((op) => (op.tipo === 'fijar_celdas'
+        ? Object.keys(op.valores).map((mes) => `${op.variable}|${op.entidad}|${mes}`) : []))), [pendientes]);
     const alertas = new Map(bloque.alertas.map((a) => [`${a.marca}|${a.mes}`, a]));
     const editable = (f: Fila) => f.tipo !== 'linea' && EDITABLES.includes(f.variable);
 
@@ -123,6 +127,7 @@ export function Cuadricula({ bloque, cargando, puedeDeshacer, onAplicar, onDesha
                 </th>
                 {f.valores.map((v, i) => {
                     const alerta = f.variable === 'dias_inventario' ? alertas.get(`${f.entidad}|${i + 1}`) : undefined;
+                    const pendiente = sinGuardar.has(`${f.variable}|${f.entidad}|${i + 1}`);
                     return (
                         <Celda
                             key={i}
@@ -130,10 +135,10 @@ export function Cuadricula({ bloque, cargando, puedeDeshacer, onAplicar, onDesha
                             valor={v}
                             variable={f.variable}
                             editable={editable(f) && f.estados[i] !== 'cerrado'}
-                            clase={alerta ? 'bg-warning-soft text-warning-fore' : ESTILO[f.estados[i]] ?? ''}
+                            clase={alerta ? 'bg-warning-soft text-warning-fore' : pendiente ? PENDIENTE : ESTILO[f.estados[i]] ?? ''}
                             titulo={alerta
                                 ? `Fuera del rango histórico (${alerta.minimo} a ${alerta.maximo} días)`
-                                : `${NOMBRES[f.variable]} ${MESES[i]} · ${f.estados[i]}`}
+                                : `${NOMBRES[f.variable]} ${MESES[i]} · ${pendiente ? 'sin guardar' : f.estados[i]}`}
                             onCambiar={(valor) => fijarMes(f, i + 1, valor)}
                         />
                     );
@@ -175,11 +180,9 @@ export function Cuadricula({ bloque, cargando, puedeDeshacer, onAplicar, onDesha
                     className="flex items-center gap-1 rounded-md border border-primary px-3 py-1 text-sm text-primary hover:bg-primary-pale">
                     <Icon name="star" size={16} /> Marcas foco
                 </button>
-                <button type="button" data-testid="planeacion-deshacer" onClick={onDeshacer} disabled={!puedeDeshacer}
-                    className="flex items-center gap-1 rounded-md border border-gray-soft px-3 py-1 text-sm text-gray-fore disabled:opacity-40">
-                    <Icon name="undo" size={16} /> Deshacer
-                </button>
+                {guardado}
                 <span className="ml-auto flex items-center gap-3 text-xs text-gray">
+                    <span className={`rounded ${PENDIENTE} px-2 py-0.5 text-gray-fore`}>Sin guardar</span>
                     <span className="rounded bg-primary-pale px-2 py-0.5 text-primary-fore">Fijado</span>
                     <span className="rounded bg-accent-pale px-2 py-0.5 text-accent-fore">Repartido</span>
                     <span className="rounded bg-gray-soft px-2 py-0.5">Real cerrado</span>

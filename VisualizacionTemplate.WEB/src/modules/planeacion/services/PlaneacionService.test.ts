@@ -46,4 +46,14 @@ describe('planeacionService', () => {
 
         await expect(planeacionService.calcular(CONTEXTO, [])).rejects.toThrow('superan el total línea');
     });
+
+    it('carga y guarda los planes', async () => {
+        const plan = { contexto: CONTEXTO, operaciones: [], version: 1 };
+
+        await planeacionService.planes();
+        await planeacionService.guardarPlanes([plan]);
+
+        expect(llamada(0)).toEqual({ url: '/api/Planeacion/planes', metodo: 'GET', cuerpo: undefined });
+        expect(llamada(1)).toEqual({ url: '/api/Planeacion/planes', metodo: 'PUT', cuerpo: { planes: [plan] } });
+    });
 });

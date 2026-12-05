@@ -148,6 +148,10 @@ export interface PlanDeContexto {
     operaciones: Operacion[];
 }
 
+export interface PlanGuardado extends PlanDeContexto {
+    version: number;
+}
+
 export interface SolicitudSoMovil {
     escenario: Escenario;
     pais: string;

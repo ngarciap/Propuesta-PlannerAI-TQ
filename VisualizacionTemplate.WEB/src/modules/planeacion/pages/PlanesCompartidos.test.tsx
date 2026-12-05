@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { planeacionService } from '../services/PlaneacionService';
@@ -12,7 +12,7 @@ const OPERACION: Operacion = { tipo: 'fijar_celdas', variable: 'mercado', entida
 const BLOQUE: Bloque = { meses: [], cerrados: [], marcas: {}, modos: {}, filas: [], alertas: [] };
 
 function PlanDeSoMovil() {
-    const [, setPlanes] = usePlanes();
+    const { setPlanes } = usePlanes();
     useEffect(() => setPlanes({ [claveDePlan(CONTEXTO)]: { contexto: CONTEXTO, operaciones: [OPERACION] } }), [setPlanes]);
     return null;
 }
@@ -22,11 +22,12 @@ describe('plan compartido entre SO Móvil y la cuadrícula', () => {
         vi.restoreAllMocks();
         vi.spyOn(planeacionService, 'contextos').mockResolvedValue({ paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027] });
         vi.spyOn(planeacionService, 'calcular').mockResolvedValue(BLOQUE);
+        vi.spyOn(planeacionService, 'planes').mockResolvedValue([]);
         vi.spyOn(planeacionService, 'tablero').mockRejectedValue(new Error('sin tablero'));
     });
 
     it('rn_79 la cuadrícula abre con el plan que ya existe para su contexto inicial', async () => {
-        render(<PlanesProvider><PlanDeSoMovil /><PlaneacionPage /></PlanesProvider>);
+        await act(async () => { render(<PlanesProvider><PlanDeSoMovil /><PlaneacionPage /></PlanesProvider>); });
 
         await waitFor(() => expect(planeacionService.calcular).toHaveBeenCalledWith(CONTEXTO, [OPERACION]));
         expect(planeacionService.calcular).not.toHaveBeenCalledWith(CONTEXTO, []);
