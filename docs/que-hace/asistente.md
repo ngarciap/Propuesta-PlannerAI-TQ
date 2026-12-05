@@ -13,7 +13,8 @@ Especificación: PAN-02 (RN-50 a RN-58, RN-97 a RN-100, CA-02-01) en `especifica
   sugerir la cobertura histórica, marcas foco y llenado de piscina. Cada respuesta dice qué agente la dio. Toda escritura llega como
   propuesta simulada con el antes y el después; el Planner la aprueba, la rechaza o, una vez aplicada, la revierte. Si el plan cambió
   desde la simulación, se vuelve a simular antes de aprobar. Lo aprobado entra al plan como pendiente, en amarillo, hasta «Guardar»
-  ([Guardar y deshacer](guardar-planes.md)), y la pantalla abierta se recalcula.
+  ([Guardar y deshacer](guardar-planes.md)), y la pantalla abierta se recalcula. Solo se aprueba o revierte una propuesta del plan que
+  se ve.
 - La conversación, las propuestas y los gráficos fijados se conservan al cambiar de pantalla; se pierden al recargar la página.
 - Voz: el micrófono dicta en español (es-CO) en la caja de texto y el Planner revisa y envía; con «leer en voz alta» activo, las
   respuestas se leen. Usa la Web Speech API del navegador: solo Chrome y Edge, y el audio lo procesa el proveedor del navegador. En otros

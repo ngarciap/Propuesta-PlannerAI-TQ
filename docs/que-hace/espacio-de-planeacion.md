@@ -11,8 +11,8 @@ Especificación: PAN-01, PAN-03 y MOD-01, MOD-02 en `especificaciones/`. Decisi�
   celda mensual (la fija; vacía la libera) o en un total (crea una restricción que se reparte por estacionalidad histórica, forma del
   forecast o partes iguales). Cada celda muestra si está fijada, repartida, calculada o es real cerrado. Por marca elige qué se mantiene
   si cambia el mercado (participación o evacuación). «Marcas foco» fija la evacuación anual de algunas marcas y el total línea, y reparte
-  el resto por peso histórico o forecast. Lo digitado queda en amarillo hasta «Guardar»; «Deshacer» retira la última operación sin
-  guardar ([Guardar y deshacer](guardar-planes.md)). Los días de inventario fuera del rango histórico se resaltan.
+  el resto por peso histórico o forecast. Lo digitado queda en amarillo hasta «Guardar»; «Deshacer» vuelve a lo guardado de una vez y
+  cambiar el contexto con cambios sin guardar pide confirmación ([Guardar y deshacer](guardar-planes.md)). Los días de inventario fuera del rango histórico se resaltan.
 - **Dashboards.** Catálogo de cinco vistas (plan vs. forecast, puente de colocación, evolución del mercado, participación por competidor,
   inventario y días). Los gráficos que entrega el [asistente](asistente.md) se pueden fijar y quitar. «Ver en la cuadrícula» lleva a la marca.
 

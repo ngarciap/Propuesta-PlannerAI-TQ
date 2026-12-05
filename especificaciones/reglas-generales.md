@@ -13,9 +13,10 @@
 - **RN-40** 🟩 [técnica] Los agentes de IA pasan la auditoría `tq-ciber-audit-projectia` (prompt injection incluido) sin hallazgos críticos ni altos antes de cada PR a `pruebas` o `main`.
 - **RN-41** ❓ [técnica] ¿Qué modelo de lenguaje y de voz se usará y bajo qué políticas de datos corporativas? Mientras no se apruebe, el asistente del MOCK responde con guiones fijos sobre datos sintéticos (el enrutador del orquestador es por reglas, RN-97) y la voz usa la del navegador como supuesto (RN-100).
 - **RN-92** 🟩 Lo que el Planner digita en el plan (cuadrícula de PAN-01 y Nueva Proyección de PAN-09) se recalcula al instante pero queda pendiente, con la celda en amarillo claro, hasta que presiona «Guardar».
-- **RN-93** 🟩 «Guardar» guarda en la base de datos todos los planes con cambios pendientes, con quién y cuándo; al abrir la aplicación se carga lo guardado, y cerrar la pestaña con cambios pendientes pide confirmación.
-- **RN-94** 🟩 «Deshacer» quita la última edición sin guardar del plan que se ve; se puede repetir y se detiene en lo guardado. Lo guardado se cambia editándolo de nuevo y guardando.
+- **RN-93** 🟩 «Guardar» guarda en la base de datos el plan que se ve, con quién y cuándo; al abrir la aplicación se carga lo guardado, y cerrar la pestaña con cambios pendientes pide confirmación.
+- **RN-94** 🟩 «Deshacer» descarta de una vez todo lo digitado sin guardar del plan que se ve y lo deja como está guardado en la base, con los mismos filtros. No hay historial de ediciones: lo guardado se cambia editándolo de nuevo y guardando.
 - **RN-95** 🟩 [técnica] Si otro Planner guardó el mismo plan después de que este lo abrió, el guardado se rechaza con el motivo, no se guarda ningún plan de esa vez y lo digitado sigue pendiente — porque guardar encima borraría en silencio el trabajo del otro.
+- **RN-101** 🟩 Solo se edita el plan que se ve. Cambiar un filtro o ir a otra pantalla con cambios sin guardar avisa «Si no guarda, lo que hizo en esta pantalla se perderá»: con «Continuar sin guardar» lo no guardado se descarta; con «Seguir editando» todo queda como estaba. Lo no guardado no se conserva en ningún otro lado.
 
 ## Historial
 
@@ -24,3 +25,4 @@
 | 0.1 | 2026-12-04 | Versión inicial desde el PRD v0.1 | Inventario aprobado | — | Líder del proyecto |
 | 0.2 | 2026-12-05 | RN-92 a RN-95: cambios pendientes, Guardar y Deshacer | Pedido del Planner | — | Líder del proyecto |
 | 0.3 | 2026-12-05 | RN-41 anota el enrutador por reglas y la voz del navegador | Pedido del Planner | — | Líder del proyecto |
+| 0.4 | 2026-12-05 | RN-93 guarda solo el plan que se ve; RN-94 «Deshacer» vuelve a lo guardado de una vez; RN-101 aviso al cambiar de filtro o de pantalla sin guardar | Pedido del Planner | — | Líder del proyecto |

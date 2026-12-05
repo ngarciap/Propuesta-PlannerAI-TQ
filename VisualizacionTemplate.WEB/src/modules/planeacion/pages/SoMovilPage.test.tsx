@@ -157,12 +157,13 @@ describe('SoMovilPage', () => {
             expect(screen.getByTestId('somovil-guardar')).toBeDisabled();
         });
 
-        it('CA-09-13 deshacer quita la última cifra sin guardar y se detiene en lo guardado', async () => {
+        it('CA-09-13 deshacer descarta de una vez las cifras sin guardar y deja lo guardado', async () => {
             await filtrarMercado();
             await digitarMes(1, '999');
             await userEvent.click(screen.getByTestId('somovil-guardar'));
             await waitFor(() => expect(screen.getByTestId('somovil-deshacer')).toBeDisabled());
             await digitarMes(2, '500');
+            await digitarMes(3, '600');
 
             await userEvent.click(screen.getByTestId('somovil-deshacer'));
 
@@ -171,6 +172,25 @@ describe('SoMovilPage', () => {
             ]));
             expect(screen.getByTestId('somovil-deshacer')).toBeDisabled();
             expect(screen.getByTestId('somovil-nueva_1-m2')).not.toHaveClass('bg-pending-soft');
+            expect(screen.getByTestId('somovil-nueva_1-m3')).not.toHaveClass('bg-pending-soft');
+            expect(screen.getByTestId('somovil-mercado')).toHaveValue('Dolor y fiebre');
+        });
+
+        it('CA-09-15 cambiar el mercado con cifras sin guardar avisa y solo cambia si el Planner las descarta', async () => {
+            await filtrarMercado();
+            await digitarMes(1, '999');
+
+            await userEvent.selectOptions(screen.getByTestId('somovil-mercado'), 'Antigripales');
+            expect(screen.getByTestId('sin-guardar')).toHaveTextContent('Si no guarda, lo que hizo en esta pantalla se perderá.');
+            await userEvent.click(screen.getByTestId('sin-guardar-cancel-button'));
+            expect(screen.getByTestId('somovil-mercado')).toHaveValue('Dolor y fiebre');
+            expect(enero()).toHaveClass('bg-pending-soft');
+
+            await userEvent.selectOptions(screen.getByTestId('somovil-mercado'), 'Antigripales');
+            await userEvent.click(screen.getByTestId('sin-guardar-confirm-button'));
+
+            await waitFor(() => expect(ultimaSolicitud()).toMatchObject({ mercado: 'Antigripales', planes: [] }));
+            expect(screen.getByTestId('somovil-guardar')).toBeDisabled();
         });
 
         it('CA-09-14 si otro Planner guardó antes, muestra el motivo y lo digitado sigue sin guardar', async () => {

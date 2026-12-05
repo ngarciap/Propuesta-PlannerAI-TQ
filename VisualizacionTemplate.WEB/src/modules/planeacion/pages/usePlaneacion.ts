@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
 import type { Bloque, Contexto, Contextos, Operacion } from '../types/planeacion.types';
 import { usePublicarContexto } from './useAsistente';
-import { claveDePlan as clave, puedeDeshacer as hayParaDeshacer, sinGuardar, usePlanes } from './usePlanes';
+import { claveDePlan as clave, sinGuardar, usePlanes } from './usePlanes';
 
 const SIN_OPERACIONES: Operacion[] = [];
 
 export function usePlaneacion() {
     const [contextos, setContextos] = useState<Contextos | null>(null);
     const [contexto, setContexto] = useState<Contexto | null>(null);
-    const { planes, setPlanes, guardados, cambios, guardando, guardar } = usePlanes();
+    const { planes, setPlanes, guardados, cambios, guardando, guardar, descartar } = usePlanes();
     const [bloque, setBloque] = useState<Bloque | null>(null);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -21,7 +21,6 @@ export function usePlaneacion() {
     const operaciones = useMemo(() => (contexto && planes[clave(contexto)]?.operaciones) || SIN_OPERACIONES, [contexto, planes]);
     const guardado = contexto ? guardados[clave(contexto)] : undefined;
     const pendientes = useMemo(() => sinGuardar(operaciones, guardado), [operaciones, guardado]);
-    const puedeDeshacer = hayParaDeshacer(operaciones, guardado);
 
     usePublicarContexto(contexto);
 
@@ -65,10 +64,6 @@ export function usePlaneacion() {
         return recalcular(contexto, [...operaciones, ...nuevas]);
     }, [contexto, operaciones, recalcular]);
 
-    const deshacer = useCallback(() => {
-        if (contexto && puedeDeshacer) void recalcular(contexto, operaciones.slice(0, -1));
-    }, [contexto, operaciones, puedeDeshacer, recalcular]);
-
     const guardarPlanes = useCallback(async () => {
         try {
             await guardar();
@@ -83,6 +78,6 @@ export function usePlaneacion() {
 
     return {
         contextos, contexto, cambiarContexto, bloque, operaciones, cargando, error, setError,
-        aplicar, deshacer, puedeDeshacer, pendientes, cambios, guardando, guardar: guardarPlanes,
+        aplicar, deshacer: descartar, pendientes, cambios, guardando, guardar: guardarPlanes,
     };
 }

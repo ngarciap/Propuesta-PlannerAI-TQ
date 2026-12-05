@@ -8,7 +8,8 @@ import { BotonesGuardado } from './BotonesGuardado';
 import { usePublicarContexto } from './useAsistente';
 import { Celda, PENDIENTE } from './Cuadricula';
 import { ANCHO_TABLA, CELDAS, COLUMNAS, COMBINADAS, ESTILOS, FILAS } from './plantillaSoMovil';
-import { claveDePlan, puedeDeshacer, sinGuardar, usePlanes, type Planes } from './usePlanes';
+import { useConfirmarSinGuardar } from './useConfirmarSinGuardar';
+import { claveDePlan, sinGuardar, usePlanes, type Planes } from './usePlanes';
 
 const ESCENARIOS: Escenario[] = ['PPTO', '1RA. REV.', '2DA. REV.', '3RA. REV.', '4TA. REV.'];
 const TODOS = '';
@@ -59,7 +60,8 @@ const mesesTocados = (operaciones: Operacion[], mercado: string) =>
     new Set(delMercado(operaciones, mercado).flatMap((op) => Object.keys(op.valores).map(Number)));
 
 export default function SoMovilPage() {
-    const { planes, setPlanes, guardados, cambios, guardando, guardar } = usePlanes();
+    const { planes, setPlanes, guardados, cambios, guardando, guardar, descartar } = usePlanes();
+    const { confirmar, aviso } = useConfirmarSinGuardar(cambios, descartar);
     const [contextos, setContextos] = useState<Contextos | null>(null);
     const [filtros, setFiltros] = useState<Filtros | null>(null);
     const [informe, setInforme] = useState<SoMovil | null>(null);
@@ -76,7 +78,9 @@ export default function SoMovilPage() {
         setCargando(true);
         try {
             const nuevo = await planeacionService.soMovil({ ...f, planes: Object.values(p) });
-            if (id === ultimaSolicitud.current) { setInforme(nuevo); setError(null); }
+            if (id !== ultimaSolicitud.current) return false;
+            setInforme(nuevo);
+            setError(null);
             return true;
         } catch (e) {
             if (id === ultimaSolicitud.current) setError((e as Error).message);
@@ -126,10 +130,6 @@ export default function SoMovilPage() {
         await recalcularPlan(contextoPlan, [...operaciones, op]);
     };
 
-    const deshacer = () => {
-        if (contextoPlan && puedeDeshacer(operaciones, guardado)) void recalcularPlan(contextoPlan, operaciones.slice(0, -1));
-    };
-
     const guardarPlanes = async () => {
         try {
             await guardar();
@@ -138,7 +138,7 @@ export default function SoMovilPage() {
         }
     };
 
-    const cambiar = (cambios: Partial<Filtros>) => filtros && setFiltros({ ...filtros, ...cambios });
+    const cambiar = (cambios: Partial<Filtros>) => confirmar(() => setFiltros((f) => f && { ...f, ...cambios }));
 
     const columnaDe = (letra: string): ColumnaSoMovil | undefined => {
         const clave = informe && claveDeColumna(letra, informe.revision_visible);
@@ -263,7 +263,7 @@ export default function SoMovilPage() {
                 <>
                     <section data-testid="planeacion-somovil-proyeccion" className="flex flex-wrap items-center gap-3 text-sm text-gray">
                         <BotonesGuardado prefijo="somovil" cambios={cambios} guardando={guardando}
-                            puedeDeshacer={puedeDeshacer(operaciones, guardado)} onGuardar={() => void guardarPlanes()} onDeshacer={deshacer} />
+                            puedeDeshacer={cambios > 0} onGuardar={() => void guardarPlanes()} onDeshacer={descartar} />
                         <span data-testid="somovil-estado-edicion">
                             {informe.editable
                                 ? `${fijados.size} mes(es) fijado(s) en ${filtros?.mercado}; borre una cifra para volver al forecast.`
@@ -282,6 +282,7 @@ export default function SoMovilPage() {
                     </section>
                 </>
             )}
+            {aviso}
         </div>
     );
 }

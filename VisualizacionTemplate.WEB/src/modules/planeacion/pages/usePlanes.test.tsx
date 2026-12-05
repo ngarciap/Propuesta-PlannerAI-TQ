@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { planeacionService } from '../services/PlaneacionService';
 import type { Contexto, Operacion, PlanGuardado } from '../types/planeacion.types';
 import { ConPlanesCargados, PlanesProvider } from './PlanesContext';
-import { cambiosSinGuardar, claveDePlan, puedeDeshacer, sinGuardar, useEstadoPlanes, usePlanes } from './usePlanes';
+import { cambiosSinGuardar, claveDePlan, sinGuardar, useEstadoPlanes, usePlanes } from './usePlanes';
 
 const CONTEXTO: Contexto = { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 };
 const CLAVE = claveDePlan(CONTEXTO);
@@ -22,12 +22,6 @@ describe('lo guardado frente a lo pendiente', () => {
         expect(cambiosSinGuardar({ [CLAVE]: { contexto: CONTEXTO, operaciones: [a, b] } }, { [CLAVE]: guardado })).toBe(1);
         expect(cambiosSinGuardar({ [CLAVE]: { contexto: CONTEXTO, operaciones: [b] } }, { [CLAVE]: guardado })).toBe(2);
         expect(cambiosSinGuardar({}, { [CLAVE]: guardado })).toBe(1);
-    });
-
-    it('deshacer solo alcanza las operaciones sin guardar', () => {
-        expect(puedeDeshacer([a, b], guardado)).toBe(true);
-        expect(puedeDeshacer([a], guardado)).toBe(false);
-        expect(puedeDeshacer([], undefined)).toBe(false);
     });
 });
 
@@ -52,6 +46,23 @@ describe('useEstadoPlanes', () => {
         expect(planeacionService.guardarPlanes).toHaveBeenCalledWith([{ contexto: CONTEXTO, operaciones: [primera], version: 0 }]);
         expect(result.current.guardados[CLAVE].version).toBe(1);
         expect(result.current.cambios).toBe(1);
+    });
+
+    it('RN-94 descartar vuelve a lo guardado y olvida los planes que nunca se guardaron', () => {
+        const otro = { ...CONTEXTO, linea: 'Antigripales' };
+        const guardada = op(1);
+        const { result } = renderHook(() => useEstadoPlanes());
+        act(() => result.current.cargar([{ contexto: CONTEXTO, operaciones: [guardada], version: 1 }]));
+        act(() => result.current.setPlanes({
+            [CLAVE]: { contexto: CONTEXTO, operaciones: [guardada, op(2), op(3)] },
+            [claveDePlan(otro)]: { contexto: otro, operaciones: [op(4)] },
+        }));
+        expect(result.current.cambios).toBe(3);
+
+        act(() => result.current.descartar());
+
+        expect(result.current.planes).toEqual({ [CLAVE]: { contexto: CONTEXTO, operaciones: [guardada] } });
+        expect(result.current.cambios).toBe(0);
     });
 
     it('si el servidor rechaza el guardado los cambios siguen pendientes', async () => {

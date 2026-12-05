@@ -66,8 +66,9 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 1. Filtra hasta un mercado.
 2. Digita la cifra de un mes del año siguiente y confirma con Enter (RN-92).
 3. Borra una cifra para volver al forecast.
-4. Presiona «Deshacer» para quitar la última cifra sin guardar (RN-94).
-5. Presiona «Guardar» para guardar los cambios pendientes de todos los planes (RN-93).
+4. Presiona «Deshacer» para descartar todas las cifras sin guardar y volver a lo guardado, con los mismos filtros (RN-94).
+5. Presiona «Guardar» para guardar los cambios pendientes del plan (RN-93).
+6. Cambia de filtro o de pantalla con cambios sin guardar: confirma si los descarta (RN-101).
 **Escribe:** el plan de mercado del mes en el motor de PAN-01 (RN-79); al guardar, el plan en la base de datos con quién y cuándo (RN-93).
 **Si falla:**
 - Cifra negativa o que no es un número → la celda queda en rojo y no se guarda; no deja rastro.
@@ -78,13 +79,15 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 **Insumo:** mercado «Dolor y fiebre» de Analgésicos, Colombia, Comercial.
 - **CA-09-01** Mercado «(Todos)» → las celdas no se editan y se lee «Filtre un mercado para planear.»
 - **CA-09-02** Sin cifras digitadas → la Nueva Proyección del año siguiente es igual al forecast.
-- **CA-09-03** Digita 99.999 en enero del año siguiente → la celda muestra 99.999, el total año cambia y la cuadrícula de PAN-01 de ese año muestra 99.999 en el mercado.
+- **CA-09-03** Digita 99.999 en enero del año siguiente → la celda muestra 99.999 y el total año cambia; al guardar, la cuadrícula de PAN-01 de ese año muestra 99.999 en el mercado.
 - **CA-09-05** Digita «-5» → la celda queda en rojo y el plan no cambia.
 - **CA-09-06** Borra la cifra de enero → enero vuelve al forecast y se lee «0 mes(es) fijado(s)».
 - **CA-09-11** Digita 999 en enero del año siguiente → la celda queda en amarillo claro y se lee «Guardar (1)».
 - **CA-09-12** Digita 999 en enero y guarda → la celda deja el amarillo y, al volver a abrir la aplicación, enero muestra 999.
-- **CA-09-13** Guarda enero, digita febrero y presiona «Deshacer» → febrero vuelve al forecast, enero queda y «Deshacer» se deshabilita.
+- **CA-09-13** Guarda enero, digita febrero y marzo y presiona «Deshacer» una vez → febrero y marzo vuelven al forecast, enero queda y «Deshacer» se deshabilita.
 - **CA-09-14** Otro Planner guardó el mismo plan antes → «Guardar» muestra que el plan cambió y que debe recargar, y enero sigue en amarillo.
+- **CA-09-15** Digita enero y cambia el mercado → se lee «Si no guarda, lo que hizo en esta pantalla se perderá»; con «Seguir editando» el mercado no cambia y enero sigue en amarillo, y con «Continuar sin guardar» cambia el mercado sin cambios pendientes.
+- **CA-09-16** Digita enero y va a Planeación desde el menú → se lee el mismo aviso; con «Continuar sin guardar» abre Planeación sin la cifra de enero.
 
 ## Ritmos históricos
 
@@ -108,3 +111,4 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.4 | 2026-12-05 | RN-90: cifras a la derecha y espaciadores angostos | Revisión del Planner del formato | — | Líder del proyecto |
 | 0.5 | 2026-12-05 | Encabezado sin ENTIDAD ni EVACUACIÓN; Guardar y Deshacer (RN-92 a RN-95) y CA-09-11 a CA-09-14 | Pedido del Planner | — | Líder del proyecto |
 | 0.6 | 2026-12-05 | RN-96: sin año+2 en el Pronóstico ni en los datos sintéticos | Pedido del Planner | — | Líder del proyecto |
+| 0.7 | 2026-12-05 | «Deshacer» vuelve a lo guardado de una vez (RN-94); aviso al cambiar de filtro o pantalla (RN-101); CA-09-03 y CA-09-13 ajustados; CA-09-15 y CA-09-16 | Pedido del Planner | — | Líder del proyecto |

@@ -96,4 +96,46 @@ describe('PlaneacionPage', () => {
         expect(planeacionService.guardarPlanes).toHaveBeenCalledWith([expect.objectContaining({ version: 0 })]);
         expect(screen.getByTestId('planeacion-deshacer')).toBeDisabled();
     });
+
+    async function digitarParticipacion(mes: number, texto: string) {
+        await userEvent.click(await screen.findByTestId(`celda-marca-marca-a-participacion-${mes}`));
+        await userEvent.type(screen.getByTestId(`celda-marca-marca-a-participacion-${mes}-input`), `{Control>}a{/Control}${texto}{Enter}`);
+        await waitFor(() => expect(screen.getByTestId(`celda-marca-marca-a-participacion-${mes}`)).toHaveClass('bg-pending-soft'));
+    }
+
+    it('CA-01-02 deshacer descarta de una vez todas las celdas sin guardar y deja los filtros', async () => {
+        render(<PlaneacionPage />);
+        await digitarParticipacion(3, '12,5');
+        await digitarParticipacion(4, '13');
+        expect(screen.getByTestId('planeacion-guardar')).toHaveTextContent('Guardar (2)');
+
+        await userEvent.click(screen.getByTestId('planeacion-deshacer'));
+
+        await waitFor(() => expect(planeacionService.calcular).toHaveBeenLastCalledWith(
+            { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 }, []));
+        expect(screen.getByTestId('celda-marca-marca-a-participacion-3')).not.toHaveClass('bg-pending-soft');
+        expect(screen.getByTestId('celda-marca-marca-a-participacion-4')).not.toHaveClass('bg-pending-soft');
+        expect(screen.getByTestId('planeacion-guardar')).toBeDisabled();
+        expect(screen.getByTestId('planeacion-deshacer')).toBeDisabled();
+        expect(screen.getByTestId('contexto-ano')).toHaveValue('2027');
+    });
+
+    it('CA-01-03 cambiar el año con cambios sin guardar avisa y solo cambia si el Planner los descarta', async () => {
+        render(<PlaneacionPage />);
+        await digitarParticipacion(3, '12,5');
+
+        await userEvent.selectOptions(screen.getByTestId('contexto-ano'), '2026');
+        expect(screen.getByTestId('sin-guardar')).toHaveTextContent('Si no guarda, lo que hizo en esta pantalla se perderá.');
+        await userEvent.click(screen.getByTestId('sin-guardar-cancel-button'));
+        expect(screen.queryByTestId('sin-guardar')).not.toBeInTheDocument();
+        expect(screen.getByTestId('contexto-ano')).toHaveValue('2027');
+        expect(screen.getByTestId('celda-marca-marca-a-participacion-3')).toHaveClass('bg-pending-soft');
+
+        await userEvent.selectOptions(screen.getByTestId('contexto-ano'), '2026');
+        await userEvent.click(screen.getByTestId('sin-guardar-confirm-button'));
+
+        await waitFor(() => expect(planeacionService.calcular).toHaveBeenLastCalledWith(
+            { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2026 }, []));
+        expect(screen.getByTestId('planeacion-guardar')).toBeDisabled();
+    });
 });

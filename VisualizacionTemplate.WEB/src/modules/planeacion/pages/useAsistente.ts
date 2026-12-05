@@ -52,6 +52,12 @@ export function useEstadoAsistente(): EstadoAsistente {
     actual.current = { planes, contexto, propuestas };
 
     const operacionesDe = (ctx: Contexto) => actual.current.planes[claveDePlan(ctx)]?.operaciones ?? [];
+    const delPlanVisible = (item: PropuestaEnCurso) => {
+        const visible = actual.current.contexto;
+        if (visible && claveDePlan(visible) === claveDePlan(item.contexto)) return true;
+        setError('Esta propuesta es de otro plan: vuelva a ese filtro para aplicarla o revertirla.');
+        return false;
+    };
     const cambiarEstado = (id: number, estado: EstadoPropuesta, cambios: Partial<PropuestaEnCurso> = {}) =>
         setPropuestas((p) => p.map((x) => (x.id === id ? { ...x, ...cambios, estado } : x)));
 
@@ -88,7 +94,7 @@ export function useEstadoAsistente(): EstadoAsistente {
 
     const aprobar = useCallback(async (id: number) => {
         const item = actual.current.propuestas.find((p) => p.id === id);
-        if (!item) return;
+        if (!item || !delPlanVisible(item)) return;
         const operaciones = operacionesDe(item.contexto);
         if (item.version !== operaciones.length) {
             try {
@@ -110,7 +116,7 @@ export function useEstadoAsistente(): EstadoAsistente {
 
     const revertir = useCallback((id: number) => {
         const item = actual.current.propuestas.find((p) => p.id === id);
-        if (!item) return;
+        if (!item || !delPlanVisible(item)) return;
         const suyas = new Set(item.propuesta.operaciones);
         const restantes = operacionesDe(item.contexto).filter((op) => !suyas.has(op));
         setPlanes((p) => ({ ...p, [claveDePlan(item.contexto)]: { contexto: item.contexto, operaciones: restantes } }));

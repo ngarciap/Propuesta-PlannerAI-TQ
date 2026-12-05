@@ -42,6 +42,7 @@ ado: pendiente
 **Si falla:**
 - No hay un plan abierto → se lee «Abra Planeación o SO Móvil…» y no deja escribir.
 - El plan cambió desde la simulación → se vuelve a simular y se muestra el motivo; la propuesta sigue pendiente (RN-26).
+- La propuesta es de otro plan que el de la pantalla → se lee que vuelva a ese filtro para aplicarla o revertirla y el plan no cambia (RN-101).
 - El navegador no permite dictar → el micrófono queda deshabilitado y explica que use Chrome o Edge.
 **Captura:** `asistente-panel`
 
@@ -59,3 +60,4 @@ ado: pendiente
 | 0.1 | 2026-12-04 | Versión inicial desde el PRD v0.1 | Inventario aprobado | — | Líder del proyecto |
 | 0.2 | 2026-12-04 | Respuestas del negocio: RN-20 aplicada | Ronda de preguntas de la Viabilidad | — | Líder del proyecto |
 | 0.3 | 2026-12-05 | Panel lateral global con voz y orquestador: RN-97 a RN-100, sección Panel del asistente y CA-02-01 | Pedido del Planner | — | Líder del proyecto |
+| 0.4 | 2026-12-05 | Aprobar o revertir solo sobre el plan de la pantalla (RN-101) | Pedido del Planner | — | Líder del proyecto |

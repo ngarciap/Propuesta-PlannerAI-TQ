@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Select } from '../../../components/Common/Input';
+import type { Contexto } from '../types/planeacion.types';
 import { BotonesGuardado } from './BotonesGuardado';
 import { Cuadricula } from './Cuadricula';
 import { Dashboards } from './Dashboards';
 import { MarcasFoco } from './MarcasFoco';
+import { useConfirmarSinGuardar } from './useConfirmarSinGuardar';
 import { useAsistente } from './useAsistente';
 import { usePlaneacion } from './usePlaneacion';
 
@@ -14,6 +16,8 @@ export default function PlaneacionPage() {
     const [focoAbierto, setFocoAbierto] = useState(false);
     const { fijados, quitar } = useAsistente();
     const { contextos, contexto, bloque } = plan;
+    const { confirmar, aviso } = useConfirmarSinGuardar(plan.cambios, plan.deshacer);
+    const cambiarContexto = (cambios: Partial<Contexto>) => contexto && confirmar(() => plan.cambiarContexto({ ...contexto, ...cambios }));
 
     const verEnCuadricula = (marca?: string) => {
         const destino = marca ? `marca-${marca.replace(/\s+/g, '-').toLowerCase()}` : 'planeacion-cuadricula';
@@ -27,13 +31,13 @@ export default function PlaneacionPage() {
                 {contextos && contexto && (
                     <>
                         <Select label="País" data-testid="contexto-pais" value={contexto.pais} options={opciones(contextos.paises)}
-                            onChange={(e) => plan.cambiarContexto({ ...contexto, pais: e.target.value })} />
+                            onChange={(e) => cambiarContexto({ pais: e.target.value })} />
                         <Select label="Línea" data-testid="contexto-linea" value={contexto.linea} options={opciones(contextos.lineas)}
-                            onChange={(e) => plan.cambiarContexto({ ...contexto, linea: e.target.value })} />
+                            onChange={(e) => cambiarContexto({ linea: e.target.value })} />
                         <Select label="Tipo venta" data-testid="contexto-tipo-venta" value={contexto.tipo_venta} options={opciones(contextos.tipos_venta)}
-                            onChange={(e) => plan.cambiarContexto({ ...contexto, tipo_venta: e.target.value })} />
+                            onChange={(e) => cambiarContexto({ tipo_venta: e.target.value })} />
                         <Select label="Año" data-testid="contexto-ano" value={contexto.ano} options={opciones(contextos.anos)}
-                            onChange={(e) => plan.cambiarContexto({ ...contexto, ano: Number(e.target.value) })} />
+                            onChange={(e) => cambiarContexto({ ano: Number(e.target.value) })} />
                     </>
                 )}
                 <span data-testid="planeacion-cambios" className="ml-auto text-sm text-gray">
@@ -53,13 +57,14 @@ export default function PlaneacionPage() {
                     <Cuadricula bloque={bloque} cargando={plan.cargando} pendientes={plan.pendientes}
                         onAplicar={(ops) => void plan.aplicar(ops)} onMarcasFoco={() => setFocoAbierto(true)}
                         guardado={<BotonesGuardado prefijo="planeacion" cambios={plan.cambios} guardando={plan.guardando}
-                            puedeDeshacer={plan.puedeDeshacer} onGuardar={() => void plan.guardar()} onDeshacer={plan.deshacer} />} />
+                            puedeDeshacer={plan.cambios > 0} onGuardar={() => void plan.guardar()} onDeshacer={plan.deshacer} />} />
                     <Dashboards contexto={contexto} operaciones={plan.operaciones} bloque={bloque} fijados={fijados}
                         onQuitar={quitar} onVerEnCuadricula={verEnCuadricula} />
                     <MarcasFoco abierto={focoAbierto} marcas={Object.keys(bloque.marcas)} onCerrar={() => setFocoAbierto(false)}
                         onAplicar={(op) => void plan.aplicar([op])} />
                 </>
             )}
+            {aviso}
         </div>
     );
 }

@@ -64,6 +64,22 @@ describe('PanelAsistente', () => {
         expect(screen.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'pendiente');
     });
 
+    it('RN-101 una propuesta de otro plan no se aprueba desde el plan de la pantalla', async () => {
+        vi.spyOn(planeacionService, 'mensaje').mockResolvedValue(RESPUESTA);
+        await montar();
+        await userEvent.type(await screen.findByTestId('asistente-entrada'), 'propuesta');
+        await userEvent.click(screen.getByTestId('asistente-enviar'));
+        await screen.findByTestId('propuesta-1');
+
+        await userEvent.selectOptions(screen.getByTestId('contexto-ano'), '2026');
+        await waitFor(() => expect(screen.getByTestId('asistente-contexto')).toHaveTextContent('2026'));
+        await userEvent.click(screen.getByTestId('propuesta-1-aprobar'));
+
+        expect(await screen.findByTestId('asistente-error')).toHaveTextContent('Esta propuesta es de otro plan');
+        expect(screen.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'pendiente');
+        expect(screen.getByTestId('planeacion-guardar')).toBeDisabled();
+    });
+
     it('rn_59 y rn_60 cambia de vista, elige la marca y fija un gráfico del asistente', async () => {
         vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({ ...RESPUESTA, propuesta: null, viabilidad: null, graficos: [GRAFICO] });
         await montar();

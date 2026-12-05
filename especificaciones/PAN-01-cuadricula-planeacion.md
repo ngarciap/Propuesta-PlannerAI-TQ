@@ -27,11 +27,12 @@ ado: pendiente
 
 ## Guardar y deshacer
 
-**Qué ve:** en la barra de la cuadrícula, «Guardar (N)» con los cambios pendientes de todos los planes y «Deshacer»; las celdas mensuales digitadas y sin guardar, en amarillo claro (RN-92).
+**Qué ve:** en la barra de la cuadrícula, «Guardar (N)» con los cambios pendientes del plan y «Deshacer»; las celdas mensuales digitadas y sin guardar, en amarillo claro (RN-92).
 **Qué puede hacer:**
 1. Digita una celda mensual: se recalcula y queda en amarillo.
-2. Presiona «Deshacer» para quitar la última operación sin guardar (RN-94).
-3. Presiona «Guardar» para guardar los cambios pendientes, también los digitados en SO Móvil (RN-93).
+2. Presiona «Deshacer» para descartar todo lo digitado sin guardar y volver a lo guardado, con los mismos filtros (RN-94).
+3. Presiona «Guardar» para guardar los cambios pendientes del plan (RN-93).
+4. Cambia de filtro o de pantalla con cambios sin guardar: confirma si los descarta (RN-101).
 **Escribe:** el plan en la base de datos con quién y cuándo (RN-93).
 **Si falla:**
 - Otro Planner guardó el mismo plan antes → se lee que el plan cambió y que debe recargar; no se guarda nada (RN-95).
@@ -39,6 +40,8 @@ ado: pendiente
 
 **Insumo:** Marca A de Analgésicos, Colombia, Comercial, año siguiente.
 - **CA-01-01** Digita 12,5 % de participación en marzo → la celda queda en amarillo y se lee «Guardar (1)»; al guardar deja el amarillo y «Deshacer» se deshabilita.
+- **CA-01-02** Digita marzo y abril y presiona «Deshacer» una vez → las dos celdas vuelven a lo guardado, «Guardar» y «Deshacer» se deshabilitan y los filtros siguen iguales.
+- **CA-01-03** Digita marzo y cambia el año → se lee «Si no guarda, lo que hizo en esta pantalla se perderá»; con «Seguir editando» sigue en el mismo año con marzo en amarillo, y con «Continuar sin guardar» abre el otro año sin cambios pendientes.
 
 ## Lo que no hace
 
@@ -50,3 +53,4 @@ ado: pendiente
 |---|---|---|---|---|---|
 | 0.1 | 2026-12-04 | Versión inicial desde el PRD v0.1 | Inventario aprobado | — | Líder del proyecto |
 | 0.2 | 2026-12-05 | Sección Guardar y deshacer (RN-92 a RN-95) y CA-01-01 | Pedido del Planner | — | Líder del proyecto |
+| 0.3 | 2026-12-05 | «Deshacer» vuelve a lo guardado de una vez (RN-94); aviso al cambiar de filtro o pantalla (RN-101); CA-01-02 y CA-01-03 | Pedido del Planner | — | Líder del proyecto |

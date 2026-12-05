@@ -14,6 +14,7 @@ export interface EstadoPlanes {
     cambios: number;
     guardando: boolean;
     guardar: () => Promise<void>;
+    descartar: () => void;
 }
 
 export const PlanesContext = createContext<EstadoPlanes | null>(null);
@@ -36,9 +37,8 @@ export function cambiosSinGuardar(planes: Planes, guardados: Guardados): number 
     return [...claves].reduce((total, clave) => total + cambiosDe(planes[clave]?.operaciones ?? [], guardados[clave]), 0);
 }
 
-export function puedeDeshacer(operaciones: Operacion[], guardado?: PlanGuardado): boolean {
-    return operaciones.length > 0 && sinGuardar(operaciones.slice(-1), guardado).length > 0;
-}
+const comoPlanes = (guardados: Guardados): Planes =>
+    Object.fromEntries(Object.entries(guardados).map(([clave, p]) => [clave, { contexto: p.contexto, operaciones: p.operaciones }]));
 
 export function useEstadoPlanes(): EstadoPlanes {
     const [planes, setPlanes] = useState<Planes>({});
@@ -50,9 +50,10 @@ export function useEstadoPlanes(): EstadoPlanes {
     const cargar = useCallback((lista: PlanGuardado[]) => {
         const porClave = Object.fromEntries(lista.map((p) => [claveDePlan(p.contexto), p]));
         setGuardados(porClave);
-        const guardadosComoPlanes = Object.fromEntries(Object.entries(porClave).map(([clave, p]) => [clave, { contexto: p.contexto, operaciones: p.operaciones }]));
-        setPlanes((actuales) => ({ ...guardadosComoPlanes, ...actuales }));
+        setPlanes((actuales) => ({ ...comoPlanes(porClave), ...actuales }));
     }, []);
+
+    const descartar = useCallback(() => setPlanes(comoPlanes(actuales.current.guardados)), []);
 
     const guardar = useCallback(async () => {
         const { planes: p, guardados: g } = actuales.current;
@@ -74,7 +75,7 @@ export function useEstadoPlanes(): EstadoPlanes {
     }, []);
 
     const cambios = useMemo(() => cambiosSinGuardar(planes, guardados), [planes, guardados]);
-    return { planes, setPlanes, guardados, listo: true, cargar, cambios, guardando, guardar };
+    return { planes, setPlanes, guardados, listo: true, cargar, cambios, guardando, guardar, descartar };
 }
 
 export function usePlanes(): EstadoPlanes {
