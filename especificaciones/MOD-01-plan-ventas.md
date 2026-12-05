@@ -9,7 +9,7 @@ ado: pendiente
 
 **Objetivo:** construir el presupuesto de ventas por mercados con el modelo de cuatro variables (mercado, participación, evacuación y colocación) y entregarlo mensualizado al grano base, listo para concretarse en Oracle EPM.
 **Fuera de alcance:** planeación a nivel SKU; un modelo estadístico formal entre inventario y cobertura (solo se guardan los datos para construirlo después).
-**Cómo se hace hoy:** la cifra final se registra en Oracle EPM; el análisis y la definición de cifras ocurren en archivos dispersos por fuera de la herramienta. El reporte de referencia es el total línea de Oracle EPM (RN-14); en el demo se simula.
+**Cómo se hace hoy:** la cifra final se registra en Oracle EPM; el análisis y la definición de cifras ocurren en archivos dispersos por fuera de la herramienta. El reporte de referencia es el total línea de Oracle EPM (RN-14); en el demo se simula. El mercado se proyecta hoy en el informe «SO MOVIL» del libro de presupuesto de mercados: años en columnas (cinco históricos, PPTO, cuatro revisiones con su aproximación, real, PPTO de los dos años siguientes, Nueva Proyección y Pronóstico) y, en filas, meses, trimestres, acumulados de 6 y 9 meses, total año y año móvil, con los ritmos trimestrales históricos debajo (PAN-09).
 **Granularidad:** mes × país × mercado × tipo venta para el mercado; mes × país × marca × tipo venta para participación, evacuación, cobertura, colocación e inventario. Año, trimestre, resto de año, línea y total país son vistas derivadas.
 **Volumen:** unas 800 combinaciones país × marca, por tipo venta y 12 meses por año; hasta 7 Planners concurrentes (RN-15).
 **Origen:** INT-01 (reales, inventarios y maestras); el plan lo escriben el Planner (PAN-01, PAN-06) y las propuestas aprobadas (PAN-02).
@@ -105,6 +105,39 @@ ado: pendiente
 - **RN-75** 🟩 En trimestre y año se muestra la foto del último mes: el total año es diciembre y el primer trimestre es marzo.
 - **RN-77** ❓ En el total línea y el total país, ¿qué inventario se muestra si no se suman las marcas?
 
+### IND-14 Cumplimiento
+- **Definición:** qué proporción del presupuesto o de la revisión alcanzó el real.
+- **Fórmula:** cifra ÷ referencia (el real o una revisión contra el PPTO, el real contra la revisión vigente), sumando solo los meses en que la cifra existe; sin cifra o con referencia 0 → vacío.
+- **Tipo:** derivado · no aditivo: en trimestres y totales se divide la suma de la cifra entre la suma de la referencia en esos meses.
+- **Formato:** porcentaje con un decimal.
+- **Cómo leerlo:** 100 % es cumplir exacto; arriba de 100 % el mercado superó lo presupuestado.
+- **CV-14-01** (muestra) Real del primer trimestre 1.050 y PPTO 1.000 → 105,0 %.
+- **CV-14-02** (muestra) Cuarto trimestre con real solo en octubre, 110, y PPTO de 100 cada mes → 110,0 %, no 36,7 %.
+
+### IND-15 Variación
+- **Definición:** crecimiento de una cifra frente a la misma cifra del período de comparación.
+- **Fórmula:** actual ÷ comparación − 1, sumando solo los meses en que el actual existe y solo si ambas sumas son mayores que 0; si no, vacío. La columna con la que se compara cada una está en RN-87.
+- **Tipo:** derivado · no aditivo: en trimestres y totales se usa la suma de cada lado.
+- **Formato:** porcentaje con un decimal y el signo «∆».
+- **CV-15-01** (muestra) Total año 1.100 contra 1.000 el año anterior → 10,0 % ∆.
+- **CV-15-02** (muestra) Total año 1.100 contra 0 el año anterior → vacío.
+
+### IND-16 Ritmo trimestral
+- **Definición:** cuánto pesa un trimestre frente al trimestre inmediatamente anterior.
+- **Fórmula:** T1 ÷ T4 de la columna con la que se compara; T2 ÷ T1; T3 ÷ T2; T4 ÷ T3. Con denominador 0 o un trimestre incompleto → vacío.
+- **Tipo:** derivado · no aditivo.
+- **Formato:** índice con dos decimales.
+- **Cómo leerlo:** 1,05 = el trimestre vende 5 % más que el anterior.
+- **CV-16-01** (muestra) T4 del año anterior 1.000 y T1 900 → 0,90.
+
+### IND-17 Ritmo promedio sin atípicos
+- **Definición:** ritmo típico de cada trimestre en los cinco años históricos, sin los años atípicos.
+- **Fórmula:** se toman los ritmos IND-16 del trimestre en los cinco años; los que caen fuera de promedio ± una desviación estándar muestral se descartan, con los límites incluidos; el resultado es el promedio de los que quedan. Un ritmo vacío no entra; con menos de dos ritmos → vacío.
+- **Tipo:** derivado · no aditivo.
+- **Formato:** índice con dos decimales; se muestran también el límite superior y el inferior.
+- **Cómo leerlo:** es la referencia para juzgar si el ritmo de la Nueva Proyección es razonable.
+- **CV-17-01** (muestra) Ritmos 1,00; 1,02; 0,98; 1,01 y 1,30 → promedio 1,062, desviación 0,134, límites 0,928 y 1,196; se descarta 1,30 → 1,0025.
+
 ## Lo que no hace
 
 - No planea por SKU ni por cliente individual.
@@ -118,3 +151,4 @@ ado: pendiente
 | 0.2 | 2026-12-04 | Respuestas del negocio: RN-04, RN-14, RN-15, RN-16 y RN-17 (inventario como foto) 🟩; RN-74 y RN-75 abiertas | Ronda de preguntas de la Viabilidad | — | Líder del proyecto |
 | 0.3 | 2026-12-04 | Respuestas del negocio: RN-14, RN-74 y RN-75 🟩; RN-78 supuesto; RN-77 abierta; pasa a mock | Ronda de preguntas de la Viabilidad | — | Líder del proyecto |
 | 0.4 | 2026-12-04 | CV-01-01 sobre el total línea: el tipo venta es parte del contexto y no se agrega | MOCK iteración 1 | — | Líder del proyecto |
+| 0.5 | 2026-12-04 | IND-14 a IND-17 y estructura del informe «SO MOVIL» en Cómo se hace hoy | Viabilidad de PAN-09 | — | Líder del proyecto |

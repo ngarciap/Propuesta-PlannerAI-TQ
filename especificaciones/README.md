@@ -29,6 +29,7 @@ Qué ve y qué hace el usuario en cada pantalla o proceso, y qué se verifica. E
 | [PAN-06-eventos-comerciales.md](PAN-06-eventos-comerciales.md) | Eventos comerciales |
 | [PAN-07-administracion.md](PAN-07-administracion.md) | Administración |
 | [PAN-08-auditoria.md](PAN-08-auditoria.md) | Auditoría de cambios |
+| [PAN-09-so-movil.md](PAN-09-so-movil.md) | SO Móvil: informe de mercado con Nueva Proyección y ritmos |
 | [reglas-generales.md](reglas-generales.md) | Reglas que aplican a todo el producto |
 | [integraciones.md](integraciones.md) | DWH, forecast, Oracle EPM y servicio de lenguaje y voz |
 
@@ -45,5 +46,8 @@ Qué ve y qué hace el usuario en cada pantalla o proceso, y qué se verifica. E
 - **Resto de año:** los meses abiertos del año en curso.
 - **Marca foco:** marca cuya cifra fija el Planner; las demás reciben el residual del total línea.
 - **Propuesta:** cambio de cifras que arma el asistente y que solo se aplica si el Planner lo aprueba.
+- **SO Móvil:** informe del mercado por años y meses con la Nueva Proyección; se escribe siempre «SO Móvil».
+- **Ritmo trimestral:** cuánto pesa un trimestre frente al anterior.
+- **Nueva Proyección:** cifras de mercado que el Planner digita para el año en curso y los siguientes.
 - **Versión congelada:** la aprobada que se exporta a Oracle EPM y al DWH; ya no se edita.
 - Se escriben siempre completos: «Oracle EPM», «Tecnoquímicas».
