@@ -87,6 +87,17 @@ la API arranca sin base de datos, sin pedir token y con Swagger. Contra un SQL S
 uvicorn main:app --port 8001 --reload
 ```
 
+**SQL Server local (para `BACK_DB` y `scripts/entorno_demo.py`).** `docker-compose.yml` levanta SQL Server 2022 en
+`127.0.0.1:1433` con la contraseña `BE_DB_PASS` del `.env.local` del API. En Apple Silicon corre con Colima (`vz` + Rosetta):
+
+```bash
+colima start --vm-type vz --vz-rosetta --memory 4
+docker compose --env-file <Proyecto>.API/.env.local up -d --wait
+docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "CREATE DATABASE PlannerAI"'
+```
+
+La base `PlannerAI` debe coincidir con `BE_DB_NAME`. Con `BE_USE_MOCK=BACK_DB` la API le aplica las migraciones al arrancar.
+
 * Swagger: [http://localhost:8001/api/docs](http://localhost:8001/api/docs)
 * Salud: [http://localhost:8001/health](http://localhost:8001/health)
 
