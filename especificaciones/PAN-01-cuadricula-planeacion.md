@@ -1,0 +1,36 @@
+---
+id: PAN-01
+nombre: Cuadrícula de planeación
+tipo: proceso
+ruta: /planeacion
+roles: [Planner]
+modelo: MOD-01
+codigo: [VisualizacionTemplate.API/modules/planeacion, VisualizacionTemplate.API/modules/asistente, VisualizacionTemplate.WEB/src/modules/planeacion]
+estado: mock
+ado: pendiente
+---
+
+# PAN-01 · Cuadrícula de planeación
+
+**Objetivo:** definir las cifras del plan de una marca–país (mercado, participación, evacuación, cobertura y colocación) a cualquier nivel de agregación y obtenerlas mensualizadas al instante.
+**Fuera de alcance:** la conversación con el asistente (PAN-02) y los dashboards (PAN-03), que comparten la misma pantalla; planeación por SKU.
+**Quién lo usa:** el Planner, a diario durante el ciclo de planeación.
+
+- **RN-42** 🟩 El contexto de planeación (país, marca o mercado, tipo venta, versión o escenario) está siempre visible y se cambia desde la búsqueda universal.
+- **RN-43** 🟩 El Planner fija una celda mensual o una cifra a total año, trimestre o resto de año, y elige el método de distribución (RN-08 a RN-10).
+- **RN-44** 🟩 Cada celda muestra si está fijada o calculada; los meses cerrados se ven como reales bloqueados.
+- **RN-45** 🟩 El Planner fija marcas foco y el total línea y elige el método para repartir el residual (RN-11); las contradicciones se muestran antes de aplicar (RN-12).
+- **RN-46** 🟩 El Planner ajusta la cobertura por mes con justificación opcional y ve al lado el inventario proyectado y los días de inventario, con la alerta de RN-17.
+- **RN-47** 🟩 El Planner cambia el modo de cálculo (qué variable se deriva) por celda, grupo de celdas o escenario (RN-02).
+- **RN-48** 🟩 Las tareas frecuentes (fijar una cifra, ver plan vs. forecast) se hacen en uno o dos pasos.
+- **RN-49** 🟩 En la fase MOCK la cuadrícula se construye con el componente `Table` de la plantilla con edición de celdas; una librería de cuadrícula solo entra con aprobación de TI si la medición no alcanza RN-36.
+
+## Lo que no hace
+
+- No exporta a Oracle EPM; eso se hace al congelar la versión (PAN-05).
+
+## Historial
+
+| Versión | Fecha | Cambio | Justificación | PR o ADO | Aprobó |
+|---|---|---|---|---|---|
+| 0.1 | 2026-12-04 | Versión inicial desde el PRD v0.1 | Inventario aprobado | — | Líder del proyecto |
