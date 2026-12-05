@@ -6,9 +6,10 @@ interface HeaderProps {
     toggleSidebar: () => void;
     toggleNotifications: () => void;
     title: string;
+    asistente?: { abierto: boolean; alternar: () => void };
 }
 
-export const Header = ({ toggleSidebar, toggleNotifications, title }: HeaderProps) => {
+export const Header = ({ toggleSidebar, toggleNotifications, title, asistente }: HeaderProps) => {
     const { authData, signout } = useAuth();
     const initials = (authData.username || '')
         .split(' ')
@@ -45,6 +46,18 @@ export const Header = ({ toggleSidebar, toggleNotifications, title }: HeaderProp
                     >
                         <Icon name="help" size={24} />
                     </a>
+                    {asistente && (
+                        <button
+                            onClick={asistente.alternar}
+                            aria-label={asistente.abierto ? 'Cerrar el asistente' : 'Abrir el asistente'}
+                            aria-pressed={asistente.abierto}
+                            title="Asistente de planeación"
+                            data-testid="layout-header-asistente-button"
+                            className={`w-10 h-10 flex-shrink-0 flex items-center justify-center rounded-full transition-colors ${asistente.abierto ? 'bg-primary-pale text-primary' : 'text-gray hover:bg-accent-soft hover:text-accent-fore'}`}
+                        >
+                            <Icon name="smart_toy" size={24} />
+                        </button>
+                    )}
                     <div className="md:mr-2">
                         <button
                             onClick={toggleNotifications}

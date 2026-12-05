@@ -1,0 +1,140 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { planeacionService } from '../services/PlaneacionService';
+import type { Contexto, EspecificacionGrafico, Propuesta, RespuestaAsistente } from '../types/planeacion.types';
+import { claveDePlan, usePlanes } from './usePlanes';
+
+export type EstadoPropuesta = 'pendiente' | 'invalida' | 'aplicada' | 'rechazada' | 'revertida';
+
+export interface PropuestaEnCurso {
+    id: number;
+    contexto: Contexto;
+    propuesta: Propuesta;
+    estado: EstadoPropuesta;
+    version: number;
+}
+
+export interface Mensaje {
+    autor: 'planner' | 'asistente';
+    texto: string;
+    respuesta?: RespuestaAsistente;
+    propuestaId?: number;
+}
+
+export interface EstadoAsistente {
+    contexto: Contexto | null;
+    publicarContexto: (contexto: Contexto) => void;
+    mensajes: Mensaje[];
+    pensando: boolean;
+    enviar: (mensaje: string) => Promise<RespuestaAsistente | null>;
+    propuestas: PropuestaEnCurso[];
+    aprobar: (id: number) => Promise<void>;
+    rechazar: (id: number) => void;
+    revertir: (id: number) => void;
+    fijados: EspecificacionGrafico[];
+    fijar: (grafico: EspecificacionGrafico) => void;
+    quitar: (indice: number) => void;
+    error: string | null;
+    setError: (error: string | null) => void;
+}
+
+export const AsistenteContext = createContext<EstadoAsistente | null>(null);
+
+export function useEstadoAsistente(): EstadoAsistente {
+    const { planes, setPlanes } = usePlanes();
+    const [contexto, setContexto] = useState<Contexto | null>(null);
+    const [mensajes, setMensajes] = useState<Mensaje[]>([]);
+    const [pensando, setPensando] = useState(false);
+    const [propuestas, setPropuestas] = useState<PropuestaEnCurso[]>([]);
+    const [fijados, setFijados] = useState<EspecificacionGrafico[]>([]);
+    const [error, setError] = useState<string | null>(null);
+    const siguienteId = useRef(1);
+    const actual = useRef({ planes, contexto, propuestas });
+    actual.current = { planes, contexto, propuestas };
+
+    const operacionesDe = (ctx: Contexto) => actual.current.planes[claveDePlan(ctx)]?.operaciones ?? [];
+    const cambiarEstado = (id: number, estado: EstadoPropuesta, cambios: Partial<PropuestaEnCurso> = {}) =>
+        setPropuestas((p) => p.map((x) => (x.id === id ? { ...x, ...cambios, estado } : x)));
+
+    const publicarContexto = useCallback((ctx: Contexto) => {
+        setContexto((previo) => (previo && claveDePlan(previo) === claveDePlan(ctx) ? previo : ctx));
+    }, []);
+
+    const enviar = useCallback(async (mensaje: string) => {
+        const ctx = actual.current.contexto;
+        if (!mensaje.trim() || !ctx) return null;
+        setMensajes((m) => [...m, { autor: 'planner', texto: mensaje }]);
+        setPensando(true);
+        try {
+            const operaciones = operacionesDe(ctx);
+            const respuesta = await planeacionService.mensaje(ctx, operaciones, mensaje);
+            let propuestaId: number | undefined;
+            if (respuesta.propuesta) {
+                propuestaId = siguienteId.current++;
+                const nueva: PropuestaEnCurso = {
+                    id: propuestaId, contexto: ctx, propuesta: respuesta.propuesta, version: operaciones.length,
+                    estado: respuesta.propuesta.simulacion.valida ? 'pendiente' : 'invalida',
+                };
+                setPropuestas((p) => [nueva, ...p]);
+            }
+            setMensajes((m) => [...m, { autor: 'asistente', texto: respuesta.texto, respuesta, propuestaId }]);
+            return respuesta;
+        } catch (e) {
+            setMensajes((m) => [...m, { autor: 'asistente', texto: `No pude responder: ${(e as Error).message}` }]);
+            return null;
+        } finally {
+            setPensando(false);
+        }
+    }, []);
+
+    const aprobar = useCallback(async (id: number) => {
+        const item = actual.current.propuestas.find((p) => p.id === id);
+        if (!item) return;
+        const operaciones = operacionesDe(item.contexto);
+        if (item.version !== operaciones.length) {
+            try {
+                const simulacion = await planeacionService.simular(item.contexto, operaciones, item.propuesta.operaciones);
+                cambiarEstado(id, simulacion.valida ? 'pendiente' : 'invalida', {
+                    version: operaciones.length, propuesta: { ...item.propuesta, simulacion },
+                });
+                setError('El plan cambió desde que se simuló la propuesta: revise el impacto actualizado antes de aprobar.');
+            } catch (e) {
+                setError((e as Error).message);
+            }
+            return;
+        }
+        setPlanes((p) => ({ ...p, [claveDePlan(item.contexto)]: { contexto: item.contexto, operaciones: [...operaciones, ...item.propuesta.operaciones] } }));
+        cambiarEstado(id, 'aplicada');
+    }, [setPlanes]);
+
+    const rechazar = useCallback((id: number) => cambiarEstado(id, 'rechazada'), []);
+
+    const revertir = useCallback((id: number) => {
+        const item = actual.current.propuestas.find((p) => p.id === id);
+        if (!item) return;
+        const suyas = new Set(item.propuesta.operaciones);
+        const restantes = operacionesDe(item.contexto).filter((op) => !suyas.has(op));
+        setPlanes((p) => ({ ...p, [claveDePlan(item.contexto)]: { contexto: item.contexto, operaciones: restantes } }));
+        cambiarEstado(id, 'revertida');
+    }, [setPlanes]);
+
+    const fijar = useCallback((grafico: EspecificacionGrafico) => setFijados((f) => [...f, grafico]), []);
+    const quitar = useCallback((indice: number) => setFijados((f) => f.filter((_, i) => i !== indice)), []);
+
+    return {
+        contexto, publicarContexto, mensajes, pensando, enviar, propuestas, aprobar, rechazar, revertir,
+        fijados, fijar, quitar, error, setError,
+    };
+}
+
+export function useAsistente(): EstadoAsistente {
+    const compartido = useContext(AsistenteContext);
+    const local = useEstadoAsistente();
+    return compartido ?? local;
+}
+
+export function usePublicarContexto(contexto: Contexto | null) {
+    const { publicarContexto } = useAsistente();
+    useEffect(() => {
+        if (contexto) publicarContexto(contexto);
+    }, [contexto, publicarContexto]);
+}

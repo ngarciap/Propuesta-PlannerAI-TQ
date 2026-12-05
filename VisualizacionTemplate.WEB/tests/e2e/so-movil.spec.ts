@@ -68,4 +68,22 @@ test.describe('SO Móvil', () => {
         await expect(enero).not.toHaveClass(/bg-pending-soft/);
         await expect(page.getByTestId('somovil-estado-edicion')).toContainText('1 mes(es) fijado(s)');
     });
+
+    test('CA-02-01 el asistente trabaja sobre el mercado filtrado y lo aprobado queda pendiente en amarillo', async ({ page }) => {
+        await page.goto('/so-movil');
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-tipo-venta').selectOption('Institucional');
+        await page.getByTestId('somovil-mercado').selectOption('Antigripales');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 mes(es) fijado(s)');
+
+        await page.getByTestId('layout-header-asistente-button').click();
+        await expect(page.getByTestId('asistente-contexto')).toHaveText('Plan: Colombia · Analgésicos · Institucional · 2027');
+        await page.getByTestId('asistente-entrada').fill('Llenado de piscina de Marca C en marzo por 500');
+        await page.getByTestId('asistente-enviar').click();
+        await expect(page.getByTestId('asistente-mensaje-1-agente')).toHaveText('Agente: Eventos');
+
+        await page.getByTestId('propuesta-1-aprobar').click();
+        await expect(page.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
+    });
 });

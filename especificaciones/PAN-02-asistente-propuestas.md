@@ -2,7 +2,7 @@
 id: PAN-02
 nombre: Asistente y propuestas
 tipo: proceso
-ruta: /planeacion#asistente
+ruta: /
 roles: [Planner]
 modelo: MOD-03
 codigo: [VisualizacionTemplate.API/modules/planeacion, VisualizacionTemplate.API/modules/asistente, VisualizacionTemplate.WEB/src/modules/planeacion]
@@ -14,7 +14,7 @@ ado: pendiente
 
 **Objetivo:** que el Planner pregunte, pida análisis y dé instrucciones de modelo por chat o voz, y apruebe, ajuste o rechace las propuestas de cifras que arma el asistente, sin ingresar dato a dato.
 **Fuera de alcance:** que el asistente escriba en el plan sin aprobación (RN-32).
-**Quién lo usa:** el Planner, junto a la cuadrícula de PAN-01 en la misma pantalla.
+**Quién lo usa:** el Planner, desde cualquier pantalla, en el panel lateral del asistente.
 
 - **RN-50** 🟩 La conversación es en español, por chat y por voz, con la transcripción visible.
 - **RN-51** 🟩 El asistente responde preguntas sobre las variables con conclusiones escritas y, si aplica, un dashboard (PAN-03).
@@ -25,6 +25,28 @@ ado: pendiente
 - **RN-56** 🟩 El asistente explica el forecast en lenguaje no técnico y señala qué supuesto tendría que cambiar para llegar a la cifra del Planner.
 - **RN-57** 🟩 Al proponer una participación, el asistente muestra la viabilidad (IND-13) y alerta si luce poco alcanzable.
 - **RN-58** 🟩 Una propuesta aplicada se puede revertir y restaura los valores anteriores.
+- **RN-97** 🟩 Un orquestador pasa cada mensaje al agente que corresponde (mercado y competencia, forecast, viabilidad, participación, cobertura, marcas foco o eventos) y el chat muestra qué agente respondió.
+- **RN-98** 🟩 El asistente vive en un panel lateral derecho que el Planner abre y cierra con el botón junto a la campana, en cualquier pantalla; la conversación, las propuestas y los gráficos fijados se conservan al cambiar de pantalla y la aplicación recuerda si el panel quedó abierto.
+- **RN-99** 🟩 El asistente trabaja sobre el plan de la pantalla: en Planeación el contexto elegido, en SO Móvil el del mercado filtrado (año siguiente) y en las demás el último usado, siempre visible arriba del chat. Lo aprobado entra al plan como pendiente hasta Guardar (RN-92).
+- **RN-100** 🟨 Supuesto: la voz usa el reconocimiento y la síntesis del navegador (Chrome o Edge); lo dictado queda escrito para que el Planner lo revise y lo envíe (RN-34), y las respuestas se leen en voz alta si activa la lectura — porque RN-41 no ha aprobado un servicio de voz corporativo. El audio lo procesa el proveedor del navegador (Google o Microsoft), fuera de TQ: con datos reales necesita el visto bueno de seguridad.
+
+## Panel del asistente
+
+**Qué ve:** el plan sobre el que trabaja, la conversación con el agente que respondió cada mensaje, las propuestas con su antes y después, la viabilidad y los gráficos; abajo, el micrófono, la lectura en voz alta y la caja de texto.
+**Qué puede hacer:**
+1. Abre el panel con el botón del asistente junto a la campana (RN-98).
+2. Escribe o dicta una pregunta o instrucción y la envía (RN-100).
+3. Aprueba, rechaza o revierte una propuesta (RN-32, RN-54, RN-58).
+4. Fija un gráfico en los dashboards de Planeación.
+**Escribe:** las operaciones aprobadas en el plan de la pantalla, como pendientes hasta Guardar (RN-99).
+**Si falla:**
+- No hay un plan abierto → se lee «Abra Planeación o SO Móvil…» y no deja escribir.
+- El plan cambió desde la simulación → se vuelve a simular y se muestra el motivo; la propuesta sigue pendiente (RN-26).
+- El navegador no permite dictar → el micrófono queda deshabilitado y explica que use Chrome o Edge.
+**Captura:** `asistente-panel`
+
+**Insumo:** mercado «Antigripales» de Analgésicos, Colombia, Institucional.
+- **CA-02-01** Desde SO Móvil pide «llenado de piscina de Marca C en marzo por 500» y aprueba → el chat dice «Agente: Eventos», la propuesta queda aplicada y se lee «Guardar (1)».
 
 ## Lo que no hace
 
@@ -36,3 +58,4 @@ ado: pendiente
 |---|---|---|---|---|---|
 | 0.1 | 2026-12-04 | Versión inicial desde el PRD v0.1 | Inventario aprobado | — | Líder del proyecto |
 | 0.2 | 2026-12-04 | Respuestas del negocio: RN-20 aplicada | Ronda de preguntas de la Viabilidad | — | Líder del proyecto |
+| 0.3 | 2026-12-05 | Panel lateral global con voz y orquestador: RN-97 a RN-100, sección Panel del asistente y CA-02-01 | Pedido del Planner | — | Líder del proyecto |

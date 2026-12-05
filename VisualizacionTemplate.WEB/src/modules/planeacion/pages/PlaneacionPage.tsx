@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { Select } from '../../../components/Common/Input';
-import { planeacionService } from '../services/PlaneacionService';
-import type { EspecificacionGrafico } from '../types/planeacion.types';
-import { Asistente } from './Asistente';
 import { BotonesGuardado } from './BotonesGuardado';
 import { Cuadricula } from './Cuadricula';
 import { Dashboards } from './Dashboards';
 import { MarcasFoco } from './MarcasFoco';
+import { useAsistente } from './useAsistente';
 import { usePlaneacion } from './usePlaneacion';
 
 const opciones = (valores: (string | number)[]) => valores.map((v) => ({ value: v, label: String(v) }));
@@ -14,14 +12,9 @@ const opciones = (valores: (string | number)[]) => valores.map((v) => ({ value: 
 export default function PlaneacionPage() {
     const plan = usePlaneacion();
     const [focoAbierto, setFocoAbierto] = useState(false);
-    const [fijados, setFijados] = useState<EspecificacionGrafico[]>([]);
+    const { fijados, quitar } = useAsistente();
     const { contextos, contexto, bloque } = plan;
 
-    const preguntar = async (mensaje: string) => {
-        if (!contexto) throw new Error('Elija primero el contexto de planeación.');
-        const respuesta = await planeacionService.mensaje(contexto, plan.operaciones, mensaje);
-        return { respuesta, propuestaId: respuesta.propuesta ? plan.recibirPropuesta(respuesta.propuesta) : undefined };
-    };
     const verEnCuadricula = (marca?: string) => {
         const destino = marca ? `marca-${marca.replace(/\s+/g, '-').toLowerCase()}` : 'planeacion-cuadricula';
         document.querySelector(`[data-testid="${destino}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -61,13 +54,8 @@ export default function PlaneacionPage() {
                         onAplicar={(ops) => void plan.aplicar(ops)} onMarcasFoco={() => setFocoAbierto(true)}
                         guardado={<BotonesGuardado prefijo="planeacion" cambios={plan.cambios} guardando={plan.guardando}
                             puedeDeshacer={plan.puedeDeshacer} onGuardar={() => void plan.guardar()} onDeshacer={plan.deshacer} />} />
-                    <div className="grid gap-4 lg:grid-cols-2">
-                        <Asistente propuestas={plan.propuestas} onPreguntar={preguntar}
-                            onAprobar={(id) => void plan.aprobar(id)} onRechazar={plan.rechazar} onRevertir={(id) => void plan.revertir(id)}
-                            onFijarGrafico={(g) => setFijados((f) => [...f, g])} />
-                        <Dashboards contexto={contexto} operaciones={plan.operaciones} bloque={bloque} fijados={fijados}
-                            onQuitar={(i) => setFijados((f) => f.filter((_, j) => j !== i))} onVerEnCuadricula={verEnCuadricula} />
-                    </div>
+                    <Dashboards contexto={contexto} operaciones={plan.operaciones} bloque={bloque} fijados={fijados}
+                        onQuitar={quitar} onVerEnCuadricula={verEnCuadricula} />
                     <MarcasFoco abierto={focoAbierto} marcas={Object.keys(bloque.marcas)} onCerrar={() => setFocoAbierto(false)}
                         onAplicar={(op) => void plan.aplicar([op])} />
                 </>

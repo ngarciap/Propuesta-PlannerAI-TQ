@@ -13,7 +13,7 @@ ado: pendiente
 # PAN-01 · Cuadrícula de planeación
 
 **Objetivo:** definir las cifras del plan de una marca–país (mercado, participación, evacuación, cobertura y colocación) a cualquier nivel de agregación y obtenerlas mensualizadas al instante.
-**Fuera de alcance:** la conversación con el asistente (PAN-02) y los dashboards (PAN-03), que comparten la misma pantalla; planeación por SKU.
+**Fuera de alcance:** la conversación con el asistente (PAN-02, en el panel lateral) y los dashboards (PAN-03), que comparten la misma pantalla; planeación por SKU.
 **Quién lo usa:** el Planner, a diario durante el ciclo de planeación.
 
 - **RN-42** 🟩 El contexto de planeación (país, marca o mercado, tipo venta, versión o escenario) está siempre visible y se cambia desde la búsqueda universal.

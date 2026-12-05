@@ -5,6 +5,7 @@ import {
 } from '../services/soMovil';
 import type { ColumnaSoMovil, Contextos, Escenario, FijarCeldas, Operacion, SoMovil } from '../types/planeacion.types';
 import { BotonesGuardado } from './BotonesGuardado';
+import { usePublicarContexto } from './useAsistente';
 import { Celda, PENDIENTE } from './Cuadricula';
 import { ANCHO_TABLA, CELDAS, COLUMNAS, COMBINADAS, ESTILOS, FILAS } from './plantillaSoMovil';
 import { claveDePlan, puedeDeshacer, sinGuardar, usePlanes, type Planes } from './usePlanes';
@@ -67,9 +68,11 @@ export default function SoMovilPage() {
     const ultimaSolicitud = useRef(0);
     const planesActuales = useRef(planes);
     planesActuales.current = planes;
+    const consultados = useRef<Planes | null>(null);
 
     const consultar = useCallback(async (f: Filtros, p: Planes) => {
         const id = ++ultimaSolicitud.current;
+        consultados.current = p;
         setCargando(true);
         try {
             const nuevo = await planeacionService.soMovil({ ...f, planes: Object.values(p) });
@@ -97,12 +100,17 @@ export default function SoMovilPage() {
         if (filtros) void consultar(filtros, planesActuales.current);
     }, [filtros, consultar]);
 
+    useEffect(() => {
+        if (filtros && consultados.current !== null && planes !== consultados.current) void consultar(filtros, planes);
+    }, [planes, filtros, consultar]);
+
     const porClave = useMemo(() => Object.fromEntries((informe?.columnas ?? []).map((c) => [c.clave, c])), [informe]);
     const contextoPlan = informe && filtros && informe.linea_del_mercado
         ? { pais: filtros.pais, linea: informe.linea_del_mercado, tipo_venta: filtros.tipo_venta, ano: informe.ano + 1 }
         : null;
     const operaciones = (contextoPlan && planes[claveDePlan(contextoPlan)]?.operaciones) || [];
     const guardado = contextoPlan ? guardados[claveDePlan(contextoPlan)] : undefined;
+    usePublicarContexto(contextoPlan);
     const fijados = filtros?.mercado ? mesesFijados(operaciones, filtros.mercado) : new Set<number>();
     const pendientes = filtros?.mercado ? mesesTocados(sinGuardar(operaciones, guardado), filtros.mercado) : new Set<number>();
 

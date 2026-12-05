@@ -3,16 +3,31 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { MainLayout } from './components/Layout/MainLayout';
 import { RequireAuth } from './auth/RequireAuth';
 import { RequireRol } from './auth/RequireRol';
-import { ALLOWED_ROLES, ROLES } from './auth/roles';
+import { ALLOWED_ROLES, ROLES, puedeVer } from './auth/roles';
+import { useAuth } from './auth/useAuth';
 
 import { AuthCallback } from './pages/AuthCallback';
 import { Inicio } from './pages/Inicio';
 import { LoggedOut } from './pages/LoggedOut';
 
 import HealthCheckPage from './modules/healthcheck/pages/HealthCheckPage';
+import { AsistenteProvider } from './modules/planeacion/pages/AsistenteContext';
+import { PanelAsistente } from './modules/planeacion/pages/PanelAsistente';
 import PlaneacionPage from './modules/planeacion/pages/PlaneacionPage';
 import { ConPlanesCargados, PlanesProvider } from './modules/planeacion/pages/PlanesContext';
 import SoMovilPage from './modules/planeacion/pages/SoMovilPage';
+
+function Layout() {
+  const { authData } = useAuth();
+  const planner = puedeVer(authData.roles, [ROLES.PLANNER]);
+  return (
+    <PlanesProvider>
+      <AsistenteProvider>
+        <MainLayout asistente={planner ? (cerrar) => <PanelAsistente onCerrar={cerrar} /> : undefined} />
+      </AsistenteProvider>
+    </PlanesProvider>
+  );
+}
 
 function App() {
   return (
@@ -22,9 +37,7 @@ function App() {
         <Routes>
           <Route path="/" element={
             <RequireAuth allowedRoles={ALLOWED_ROLES}>
-              <PlanesProvider>
-                <MainLayout />
-              </PlanesProvider>
+              <Layout />
             </RequireAuth>
           }>
             <Route index element={<Inicio />} />

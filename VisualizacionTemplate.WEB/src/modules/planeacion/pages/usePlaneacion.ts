@@ -1,16 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
-import type { Bloque, Contexto, Contextos, Operacion, Propuesta } from '../types/planeacion.types';
+import type { Bloque, Contexto, Contextos, Operacion } from '../types/planeacion.types';
+import { usePublicarContexto } from './useAsistente';
 import { claveDePlan as clave, puedeDeshacer as hayParaDeshacer, sinGuardar, usePlanes } from './usePlanes';
-
-export type EstadoPropuesta = 'pendiente' | 'invalida' | 'aplicada' | 'rechazada' | 'revertida';
-
-export interface PropuestaEnCurso {
-    id: number;
-    propuesta: Propuesta;
-    estado: EstadoPropuesta;
-    version: number;
-}
 
 const SIN_OPERACIONES: Operacion[] = [];
 
@@ -21,9 +13,8 @@ export function usePlaneacion() {
     const [bloque, setBloque] = useState<Bloque | null>(null);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [propuestas, setPropuestas] = useState<PropuestaEnCurso[]>([]);
-    const siguienteId = useRef(1);
     const ultimaSolicitud = useRef(0);
+    const calculadas = useRef<Operacion[] | null>(null);
     const planesActuales = useRef(planes);
     planesActuales.current = planes;
 
@@ -32,8 +23,11 @@ export function usePlaneacion() {
     const pendientes = useMemo(() => sinGuardar(operaciones, guardado), [operaciones, guardado]);
     const puedeDeshacer = hayParaDeshacer(operaciones, guardado);
 
+    usePublicarContexto(contexto);
+
     const recalcular = useCallback(async (ctx: Contexto, ops: Operacion[]) => {
         const id = ++ultimaSolicitud.current;
+        calculadas.current = ops;
         setCargando(true);
         try {
             const nuevo = await planeacionService.calcular(ctx, ops);
@@ -83,43 +77,12 @@ export function usePlaneacion() {
         }
     }, [guardar]);
 
-    const recibirPropuesta = useCallback((propuesta: Propuesta) => {
-        const nueva: PropuestaEnCurso = {
-            id: siguienteId.current++, propuesta, version: operaciones.length,
-            estado: propuesta.simulacion.valida ? 'pendiente' : 'invalida',
-        };
-        setPropuestas((p) => [nueva, ...p]);
-        return nueva.id;
-    }, [operaciones.length]);
-
-    const cambiarEstado = (id: number, estado: EstadoPropuesta, cambios: Partial<PropuestaEnCurso> = {}) =>
-        setPropuestas((p) => p.map((x) => (x.id === id ? { ...x, ...cambios, estado } : x)));
-
-    const aprobar = useCallback(async (id: number) => {
-        const item = propuestas.find((p) => p.id === id);
-        if (!item || !contexto) return;
-        if (item.version !== operaciones.length) {
-            const simulacion = await planeacionService.simular(contexto, operaciones, item.propuesta.operaciones);
-            cambiarEstado(id, simulacion.valida ? 'pendiente' : 'invalida', {
-                version: operaciones.length, propuesta: { ...item.propuesta, simulacion },
-            });
-            setError('El plan cambió desde que se simuló la propuesta: revise el impacto actualizado antes de aprobar.');
-            return;
-        }
-        if (await aplicar(item.propuesta.operaciones)) cambiarEstado(id, 'aplicada');
-    }, [propuestas, contexto, operaciones, aplicar]);
-
-    const rechazar = useCallback((id: number) => cambiarEstado(id, 'rechazada'), []);
-
-    const revertir = useCallback(async (id: number) => {
-        const item = propuestas.find((p) => p.id === id);
-        if (!item || !contexto) return;
-        const suyas = new Set(item.propuesta.operaciones);
-        if (await recalcular(contexto, operaciones.filter((op) => !suyas.has(op)))) cambiarEstado(id, 'revertida');
-    }, [propuestas, contexto, operaciones, recalcular]);
+    useEffect(() => {
+        if (contexto && calculadas.current !== null && operaciones !== calculadas.current) void recalcular(contexto, operaciones);
+    }, [contexto, operaciones, recalcular]);
 
     return {
         contextos, contexto, cambiarContexto, bloque, operaciones, cargando, error, setError,
-        aplicar, deshacer, puedeDeshacer, pendientes, cambios, guardando, guardar: guardarPlanes, propuestas, recibirPropuesta, aprobar, rechazar, revertir,
+        aplicar, deshacer, puedeDeshacer, pendientes, cambios, guardando, guardar: guardarPlanes,
     };
 }

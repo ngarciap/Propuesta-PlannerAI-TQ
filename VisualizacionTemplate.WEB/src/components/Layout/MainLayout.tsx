@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { nombreApp } from '../../core/env';
 import { Icon } from '../Common/Icon';
@@ -8,9 +8,15 @@ import { Sidebar } from './Sidebar';
 
 const ANCHO_MOVIL = 768;
 const esMovil = () => window.innerWidth < ANCHO_MOVIL;
+const ASISTENTE_ABIERTO = 'asistente-abierto';
 
-export const MainLayout = () => {
+interface MainLayoutProps {
+    asistente?: (cerrar: () => void) => ReactNode;
+}
+
+export const MainLayout = ({ asistente }: MainLayoutProps) => {
     const [isMobile, setIsMobile] = useState(esMovil);
+    const [asistenteAbierto, setAsistenteAbierto] = useState(() => localStorage.getItem(ASISTENTE_ABIERTO) === 'true');
     const [sidebarCollapsed, setSidebarCollapsed] = useState(esMovil);
     const [isNotificationOpen, setNotificationOpen] = useState(false);
     const titulo = tituloDeRuta(useLocation().pathname);
@@ -24,6 +30,10 @@ export const MainLayout = () => {
         window.addEventListener('resize', alCambiarTamano);
         return () => window.removeEventListener('resize', alCambiarTamano);
     }, []);
+
+    useEffect(() => {
+        localStorage.setItem(ASISTENTE_ABIERTO, String(asistenteAbierto));
+    }, [asistenteAbierto]);
 
     useEffect(() => {
         document.title = [titulo, nombreApp].filter(Boolean).join(' | ');
@@ -50,6 +60,7 @@ export const MainLayout = () => {
                     toggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
                     toggleNotifications={() => setNotificationOpen(!isNotificationOpen)}
                     title={titulo ?? nombreApp}
+                    asistente={asistente && { abierto: asistenteAbierto, alternar: () => setAsistenteAbierto((a) => !a) }}
                 />
                 <main className="flex-1 p-2 md:p-4 scroll-smooth">
                     <div className="w-full md:w-[99%] mx-auto h-full">
@@ -93,6 +104,18 @@ export const MainLayout = () => {
                     </div>
                 </div>
             </div>
+
+            {asistente && asistenteAbierto && (
+                <aside
+                    data-testid="layout-asistente"
+                    aria-label="Asistente"
+                    className={isMobile
+                        ? 'fixed inset-0 z-40 bg-white'
+                        : 'sticky top-0 h-screen w-96 flex-shrink-0 border-l border-gray-soft bg-white shadow-sm'}
+                >
+                    {asistente(() => setAsistenteAbierto(false))}
+                </aside>
+            )}
         </div>
     );
 };
