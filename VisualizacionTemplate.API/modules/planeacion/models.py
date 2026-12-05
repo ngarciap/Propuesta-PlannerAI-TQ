@@ -4,7 +4,7 @@ from common.base_model import AuditableBase
 
 
 class Plan(AuditableBase):
-    __tablename__ = "PLAN"
+    __tablename__ = "PLANES"
     __table_args__ = (UniqueConstraint("PAIS", "LINEA", "TIPO_VENTA", "ANO"),)
 
     id = Column("ID", BigInteger, Identity(), primary_key=True)

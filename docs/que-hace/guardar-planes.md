@@ -25,8 +25,8 @@ arquitectura: [ADR 0002](../adr/0002-planes-guardados-en-sql-server-desde-mock.m
 - `GET /api/Planeacion/planes` devuelve todos los planes guardados. `PUT /api/Planeacion/planes` recibe hasta 50 planes con la versión
   que el navegador conoce (0 si nunca se guardó), reemplaza sus operaciones y sube la versión, todo en una transacción. Una versión
   distinta de la guardada responde 409; el mismo plan dos veces en una solicitud, 400. Sin base configurada, ambos responden 503.
-- Tabla `PLAN`: una fila por país · línea · tipo venta · año (única), `OPERACIONES` en JSON, `VERSION` y las columnas de auditoría
-  (quién y cuándo creó y actualizó). Revisión `20261205_a92ae4485c18_crear_plan`.
+- Tabla `PLANES`: una fila por país · línea · tipo venta · año (única), `OPERACIONES` en JSON, `VERSION` y las columnas de auditoría
+  (quién y cuándo creó y actualizó). Revisión `20261205_d0c62ed755fb_crear_planes`.
 - Los endpoints exigen el rol Planner y, como el resto de la planeación, solo existen con `BE_USE_MOCK=BACK_MOCK`. La base se usa cuando
   `BE_DB_NAME` está configurado (`core/database.hay_base()`).
 

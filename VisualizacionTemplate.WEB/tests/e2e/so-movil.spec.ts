@@ -26,4 +26,46 @@ test.describe('SO Móvil', () => {
         await expect(page.getByTestId('planeacion-cuadricula')).toHaveAttribute('data-estado', 'listo');
         await expect(page.getByTestId('celda-mercado-dolor-y-fiebre-1')).toHaveText('99.999');
     });
+
+    test('CA-09-11 CA-09-12 CA-09-13 lo digitado queda en amarillo, se guarda en la base y deshacer no pasa de lo guardado', async ({ page }) => {
+        await page.goto('/');
+        await page.getByTestId('layout-sidebar-nav-link-so-movil').click();
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-pais').selectOption('Ecuador');
+        await page.getByTestId('somovil-linea').selectOption('Vitaminas');
+        await page.getByTestId('somovil-mercado').selectOption('Multivitamínicos');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 mes(es) fijado(s)');
+        const enero = page.getByTestId('somovil-nueva_1-m1');
+        const febrero = page.getByTestId('somovil-nueva_1-m2');
+        const febreroForecast = await febrero.textContent();
+
+        await enero.click();
+        await page.getByTestId('somovil-nueva_1-m1-input').fill('77777');
+        await page.getByTestId('somovil-nueva_1-m1-input').press('Enter');
+
+        await expect(enero).toHaveText('77.777');
+        await expect(enero).toHaveClass(/bg-pending-soft/);
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
+
+        await page.getByTestId('somovil-guardar').click();
+        await expect(enero).not.toHaveClass(/bg-pending-soft/);
+        await expect(page.getByTestId('somovil-deshacer')).toBeDisabled();
+
+        await febrero.click();
+        await page.getByTestId('somovil-nueva_1-m2-input').fill('55555');
+        await page.getByTestId('somovil-nueva_1-m2-input').press('Enter');
+        await expect(febrero).toHaveClass(/bg-pending-soft/);
+        await page.getByTestId('somovil-deshacer').click();
+        await expect(febrero).toHaveText(febreroForecast ?? '');
+        await expect(page.getByTestId('somovil-deshacer')).toBeDisabled();
+
+        await page.reload();
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-pais').selectOption('Ecuador');
+        await page.getByTestId('somovil-linea').selectOption('Vitaminas');
+        await page.getByTestId('somovil-mercado').selectOption('Multivitamínicos');
+        await expect(enero).toHaveText('77.777');
+        await expect(enero).not.toHaveClass(/bg-pending-soft/);
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('1 mes(es) fijado(s)');
+    });
 });

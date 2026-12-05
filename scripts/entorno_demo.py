@@ -57,11 +57,9 @@ def sembrar(resembrar: bool) -> None:
 
     migrar()
     tablas = getattr(datos_demo, "TABLAS", [])
-    if not tablas:
-        return
     conexion = database.engine.raw_connection()
     try:
-        sembrada = conexion.cursor().execute(f"SELECT TOP 1 1 FROM {tablas[-1]}").fetchone() is not None
+        sembrada = not tablas or conexion.cursor().execute(f"SELECT TOP 1 1 FROM {tablas[-1]}").fetchone() is not None
         if sembrada and not resembrar:
             if hasattr(datos_demo, "reiniciar"):
                 datos_demo.reiniciar(conexion)
@@ -94,7 +92,10 @@ def entorno(trabajo: Path, resembrar: bool) -> dict[str, str]:
         return {**SIN_LIMITE_GENERAL, "BE_USE_MOCK": "BACK_DB", "BE_DB_NAME": base_de_pruebas(resembrar)}
     parquet = trabajo.resolve() / "parquet"
     datos_demo.main(["--destino", str(parquet / "data" / "base_plana.parquet")])
-    return {**SIN_LIMITE_GENERAL, "BE_USE_MOCK": "BACK_MOCK", "BE_PARQUET_DIR": str(parquet)}
+    mock = {**SIN_LIMITE_GENERAL, "BE_USE_MOCK": "BACK_MOCK", "BE_PARQUET_DIR": str(parquet)}
+    if hasattr(datos_demo, "reiniciar") and importar_api()[0].BE_DB_NAME:
+        mock["BE_DB_NAME"] = base_de_pruebas()
+    return mock
 
 
 def main(argumentos: list[str] | None = None) -> int:

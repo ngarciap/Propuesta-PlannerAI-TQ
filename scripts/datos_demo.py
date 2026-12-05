@@ -96,6 +96,10 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
     return pd.DataFrame(filas, columns=COLUMNAS)
 
 
+def reiniciar(conexion) -> None:
+    conexion.cursor().execute("DELETE FROM PLANES")
+
+
 def main(argumentos: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Deja los datos sintéticos de demostración donde los lee el API en BACK_MOCK")

@@ -22,7 +22,7 @@ migra ni abre conexión, y los módulos de planeación solo existen en `BACK_MOC
 
 ## Decisión
 
-Opción 2, con una fila por plan (país · línea · tipo venta · año) en la tabla `PLAN`: las operaciones en JSON, validadas con los esquemas
+Opción 2, con una fila por plan (país · línea · tipo venta · año) en la tabla `PLANES` (no `PLAN`, palabra reservada de T-SQL): las operaciones en JSON, validadas con los esquemas
 Pydantic al guardar y al leer, y una columna `VERSION` que sube en cada guardado. Un guardado sobre una versión anterior se rechaza
 (concurrencia optimista).
 
