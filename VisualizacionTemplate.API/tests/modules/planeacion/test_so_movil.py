@@ -60,7 +60,7 @@ def test_informe_tiene_las_columnas_del_libro_en_orden(datos):
         "rev1", "cump_rev1", "aprox1", "rev2", "cump_rev2", "aprox2",
         "rev3", "cump_rev3", "aprox3", "rev4", "cump_rev4", "aprox4",
         "real", "cump_real", "var_real", "cump_real_rev",
-        "ppto_1", "nueva_0", "nueva_1", "pron_0", "pron_1", "pron_2",
+        "ppto_1", "nueva_0", "nueva_1", "pron_0", "pron_1",
     ]
     assert [columna(r, f"real_{k}").subtitulo for k in range(5, 0, -1)] == ["2021", "2022", "2023", "2024", "2025"]
 
@@ -151,7 +151,14 @@ def test_ca_09_10_los_titulos_de_la_nueva_proyeccion_siguen_el_escenario(datos):
     ppto = service.so_movil(datos, solicitud())
     rev2 = service.so_movil(datos, solicitud(escenario="2DA. REV."))
 
-    assert [(columna(ppto, k).titulo, columna(ppto, k).subtitulo) for k in ("nueva_0", "nueva_1", "pron_2")] == [
-        ("REAL", "2026"), ("PPTO", "2027"), ("PPTO", "2028")]
+    assert [(columna(ppto, k).titulo, columna(ppto, k).subtitulo) for k in ("nueva_0", "nueva_1", "pron_1")] == [
+        ("REAL", "2026"), ("PPTO", "2027"), ("PPTO", "2027")]
     assert [(columna(rev2, k).titulo, columna(rev2, k).subtitulo) for k in ("nueva_0", "nueva_1")] == [
         ("2DA. REV.", "PTE. AÑO"), ("2DA. APROX.", "PROX. AÑO")]
+
+
+def test_rn_96_el_informe_no_muestra_el_ano_2028(datos):
+    for escenario in ("PPTO", "2DA. REV."):
+        r = service.so_movil(datos, solicitud(escenario=escenario))
+
+        assert all("2028" not in f"{c.titulo} {c.subtitulo}" for c in r.columnas)

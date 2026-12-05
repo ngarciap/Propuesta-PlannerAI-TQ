@@ -38,12 +38,13 @@ ado: pendiente
 ## Informe
 
 **Qué ve:** la hoja «SO Movil» del libro con su formato: colores, bordes, anchos y altos al 100 % (salvo los espaciadores vacíos, angostos) y la columna de meses entre los históricos y el PPTO. En filas, los meses, cada trimestre con su % ∆, los acumulados de 6 y 9 meses y el total año con su % ∆; debajo, los ritmos.
-Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del año; la revisión visible (PTE. AÑO) con su Cump. % contra el PPTO y su APROX. (PROX. AÑO); REAL del año con Cump. % contra el PPTO, % ∆ contra el año anterior y Cump. % contra la revisión vigente; PPTO año+1; Nueva Proyección (año, año+1); Proyección Pronóstico (año, año+1, año+2).
+Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del año; la revisión visible (PTE. AÑO) con su Cump. % contra el PPTO y su APROX. (PROX. AÑO); REAL del año con Cump. % contra el PPTO, % ∆ contra el año anterior y Cump. % contra la revisión vigente; PPTO año+1; Nueva Proyección (año, año+1); Proyección Pronóstico (año, año+1).
 **Indicadores:** IND-01 en las cifras, IND-14 en Cump. %, IND-15 en % ∆, en tabla.
 **Captura:** `planeacion-somovil-informe`
 
 - **RN-82** retirado
 - **RN-83** 🟩 Lo que el libro tiene oculto no se muestra: las otras revisiones, el PPTO año+2, la Nueva Proyección año+2, el año móvil, las tendencias y los límites de los ritmos.
+- **RN-96** 🟩 El MOCK planea el presupuesto del año siguiente (2027): la Proyección Pronóstico no muestra el año+2 y los datos sintéticos llegan hasta diciembre del año siguiente — porque 2028 no se planea en este ciclo.
 - **RN-84** 🟩 La Nueva Proyección del año en curso muestra el real en los meses cerrados y, en los abiertos, la cifra del escenario elegido (PPTO o la revisión). La del año+1 es el plan de mercado (RN-79, RN-81).
 - **RN-89** 🟨 Supuesto: se ve una sola revisión, la siguiente al último trimestre cerrado (corte hasta febrero la 1RA., de marzo a mayo la 2DA., de junio a agosto la 3RA., desde septiembre la 4TA.), en el bloque fijo del libro — porque cada revisión trae cifras desde el trimestre siguiente a su elaboración y con corte en septiembre el libro muestra la 4TA.
 - **RN-90** 🟩 Formatos del libro: una cifra sin dato se muestra 0; un Cump. % o un ritmo sin dato queda en blanco; el % ∆ se escribe «10,5% ∆» con un decimal como máximo; el Cump. % sin decimales y el ritmo con un decimal; toda cifra va alineada a la derecha. Las columnas espaciadoras vacías entre bloques se angostan para no abrir huecos. La fuente es la de la aplicación.
@@ -106,3 +107,4 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.3 | 2026-12-05 | Formato idéntico al libro; RN-82 retirado; RN-83 y RN-84 con lo oculto en el libro; RN-89 supuesto; RN-90 y RN-91; CA-09-09 y CA-09-10 | Revisión del Planner contra el libro | — | Líder del proyecto |
 | 0.4 | 2026-12-05 | RN-90: cifras a la derecha y espaciadores angostos | Revisión del Planner del formato | — | Líder del proyecto |
 | 0.5 | 2026-12-05 | Encabezado sin ENTIDAD ni EVACUACIÓN; Guardar y Deshacer (RN-92 a RN-95) y CA-09-11 a CA-09-14 | Pedido del Planner | — | Líder del proyecto |
+| 0.6 | 2026-12-05 | RN-96: sin año+2 en el Pronóstico ni en los datos sintéticos | Pedido del Planner | — | Líder del proyecto |

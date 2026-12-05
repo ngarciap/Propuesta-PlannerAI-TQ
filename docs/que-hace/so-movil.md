@@ -12,7 +12,7 @@ Especificación: PAN-09 y MOD-01 (IND-01, IND-14 a IND-17) en `especificaciones/
   (línea › mercado; «(Todas)» y «(Todos)» suman) y TIPO VENTA, con las listas en el lugar del valor.
 - **Columnas visibles:** cinco años de real, PPTO del año, la revisión que corresponde al corte con su Cump. % y su aproximación del año
   siguiente, REAL con Cump. % contra el PPTO, % ∆ y Cump. % contra la revisión vigente, PPTO del año siguiente, Nueva Proyección de dos
-  años y Proyección Pronóstico de tres. Filas: meses, trimestres, acumulados de 6 y 9 meses y total año, cada resumen con su % ∆. Lo que
+  años y Proyección Pronóstico de dos (el año en curso y el siguiente; 2028 no se muestra). Filas: meses, trimestres, acumulados de 6 y 9 meses y total año, cada resumen con su % ∆. Lo que
   el libro tiene oculto (otras revisiones, año+2 del PPTO y de la Nueva Proyección, año móvil, tendencias) no se muestra.
 - **Nueva Proyección:** el año en curso es real en los meses cerrados y el escenario en los abiertos; el año+1 es el plan de mercado del
   motor de PAN-01 y arranca en el forecast. Solo el año+1 se edita, y solo con un mercado filtrado: escribir una cifra fija ese mes;

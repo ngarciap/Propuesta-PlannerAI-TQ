@@ -738,10 +738,10 @@ def so_movil(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.SoMovil:
 
     nueva = np.where(cerrado, meses("mercado_real", ano), meses(escenario, ano))
     if sol.escenario == "PPTO":
-        titulos = [("REAL", str(ano)), ("PPTO", str(ano + 1)), ("PPTO", str(ano + 2))]
+        titulos = [("REAL", str(ano)), ("PPTO", str(ano + 1))]
     else:
         o = sol.escenario.split(".")[0]
-        titulos = [(f"{o}. REV.", "PTE. AÑO"), (f"{o}. APROX.", "PROX. AÑO"), (f"{o}. APROX.", "PROX. AÑO")]
+        titulos = [(f"{o}. REV.", "PTE. AÑO"), (f"{o}. APROX.", "PROX. AÑO")]
     cifra("ppto_1", "PPTO", str(ano + 1), meses("mercado_ppto", ano + 1), "nueva_0")
     cifra("nueva_0", *titulos[0], nueva, "real_1")
     cifra("nueva_1", *titulos[1], _plan_mercado_ano_siguiente(df, sol, d, ano + 1),
@@ -749,7 +749,6 @@ def so_movil(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.SoMovil:
     pronostico = np.where(cerrado, meses("mercado_real", ano), meses("mercado_fcst", ano))
     cifra("pron_0", *titulos[0], pronostico, "real_1")
     cifra("pron_1", *titulos[1], meses("mercado_fcst", ano + 1), "pron_0")
-    cifra("pron_2", *titulos[2], meses("mercado_fcst", ano + 2), "pron_1")
 
     return s.SoMovil(
         ano=ano, mes_corte=corte, escenario=sol.escenario, revision_visible=min(4, corte // 3 + 1),

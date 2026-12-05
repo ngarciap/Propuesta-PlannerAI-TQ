@@ -100,7 +100,7 @@ export function promedioSinAtipicos(valores: Valor[]): PromedioSinAtipicos | nul
 
 const FIJAS: Record<string, string> = {
     B: 'real_5', D: 'real_4', F: 'real_3', H: 'real_2', J: 'real_1', O: 'ppto', AQ: 'real', AR: 'cump_real', AS: 'var_real',
-    AT: 'cump_real_rev', AV: 'ppto_1', BC: 'nueva_0', BE: 'nueva_1', BS: 'pron_0', BU: 'pron_1', BW: 'pron_2',
+    AT: 'cump_real_rev', AV: 'ppto_1', BC: 'nueva_0', BE: 'nueva_1', BS: 'pron_0', BU: 'pron_1',
 };
 const DE_REVISION: Record<string, string> = { AJ: 'rev', AK: 'cump_rev', AN: 'aprox' };
 

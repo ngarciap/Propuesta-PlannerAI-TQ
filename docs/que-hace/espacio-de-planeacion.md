@@ -41,7 +41,7 @@ Especificación: PAN-01, PAN-02, PAN-03 y MOD-01, MOD-02 en `especificaciones/`.
 ## Datos
 
 `scripts/datos_demo.py` genera la base plana sintética (2 países, 3 líneas, 4 mercados, 6 marcas TQ y 8 competidores, 2 tipos venta;
-reales de 2021-01 a 2026-10 y forecast hasta 2028-12, más el total de Oracle EPM simulado y, para el mercado, el PPTO de 2026 a 2028
+reales de 2021-01 a 2026-10 y forecast hasta 2027-12, más el total de Oracle EPM simulado y, para el mercado, el PPTO de 2026 y 2027
 y cuatro revisiones de 2026 y 2027).
 
 ## Dudas
