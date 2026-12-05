@@ -1,0 +1,3 @@
+# Entorno aislado de generar_logo.py (temp/logo/.venv), nunca el del API. Instalarlo requiere aprobación del usuario.
+# Probada con Python 3.12.
+pillow==13.0.0

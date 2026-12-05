@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Open Sans", "Inter", system-ui, -apple-system, sans-serif;
+
+  --color-primary: #2559BF;
+  --color-primary-soft: #DAE2FF;
+  --color-primary-pale: #F5F7FF;
+  --color-primary-fore: #0E2443;
+  --color-primary-deep: #00388B;
+
+  --color-secondary: #193A73;
+  --color-secondary-soft: #D2E2F7;
+  --color-secondary-pale: #F2F6FD;
+  --color-secondary-fore: #081A3A;
+  --color-secondary-deep: #153160;
+
+  --color-accent: #147AA0;
+  --color-accent-soft: #C6E7FE;
+  --color-accent-pale: #E2F3FE;
+  --color-accent-fore: #093246;
+  --color-accent-deep: #00658C;
+
+  --color-gray: #5C5E67;
+  --color-gray-soft: #EDEFF7;
+  --color-gray-pale: #FAFAFD;
+  --color-gray-fore: #3A3B42;
+  --color-gray-deep: #50525D;
+
+  --color-lite: #C9CBD1;
+  --color-default: #3A3B42;
+
+  --color-blue: #009FDA;
+  --color-blue-soft: #F2FAFD;
+  --color-blue-fore: #0E2443;
+
+  --color-purple: #6800A9;
+  --color-purple-soft: #F7F2FB;
+  --color-purple-fore: #2E004E;
+
+  --color-teal: #16AFB5;
+  --color-teal-soft: #F3FBFB;
+  --color-teal-fore: #001F26;
+
+  --color-lime: #A8B400;
+  --color-lime-soft: #FBFBF2;
+  --color-lime-fore: #112000;
+
+  --color-gold: #E4BE00;
+  --color-gold-soft: #FEFCF2;
+  --color-gold-fore: #363201;
+
+  --color-cobalt: #2559BF;
+  --color-cobalt-soft: #F4F6FC;
+  --color-cobalt-fore: #051F24;
+
+  --color-slate: #5C5E67;
+  --color-slate-soft: #F7F7F7;
+  --color-slate-fore: #3A3B42;
+
+  --color-berry: #A90061;
+  --color-berry-soft: #FBF2F7;
+  --color-berry-fore: #3B0030;
+
+  --color-success: #2E7D32;
+  --color-success-soft: #EEFCE2;
+  --color-success-fore: #002201;
+
+  --color-warning: #C76B00;
+  --color-warning-soft: #FFEBDB;
+  --color-warning-fore: #2E1500;
+
+  --color-error-soft: #FFDAD7;
+  --color-error-fore: #410004;
+
+  --color-red: #EF4444;
+
+  --color-info-soft: #F4F2FE;
+  --color-info-fore: #150362;
+}
+
+body {
+  background-color: var(--color-gray-pale);
+  color: var(--color-default);
+  font-family: var(--font-sans);
+}
+
+@layer base {
+  h1 {
+    font-size: 1.75rem;
+
+    font-weight: 500;
+
+    line-height: 1.2;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+
+    font-weight: 700;
+
+    line-height: 1.3;
+  }
+
+  h3 {
+    font-size: 1.25rem;
+
+    font-weight: 700;
+
+    line-height: 1.4;
+  }
+
+  h4 {
+    font-size: 1.15rem;
+
+    font-weight: 700;
+
+    line-height: 1.5;
+  }
+
+  h5 {
+    font-size: 1rem;
+
+    font-weight: 700;
+
+    line-height: 1.5;
+  }
+
+  h6 {
+    font-size: 0.85rem;
+
+    font-weight: 700;
+
+    line-height: 1.5;
+  }
+
+  p {
+    font-size: 1rem;
+
+    font-weight: 500;
+
+    line-height: 1.6;
+  }
+
+  button {
+    font-size: 0.9rem;
+
+    font-weight: 500;
+
+  }
+
+  small {
+    font-size: 80%;
+
+    font-weight: 400;
+
+  }
+}
+
+@layer utilities {
+  .text-smaller {
+    font-size: 0.9rem;
+
+  }
+
+  @keyframes slideInRight {
+    from {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes shrinkWidth {
+    from {
+      width: 100%;
+    }
+
+    to {
+      width: 0%;
+    }
+  }
+
+  .animate-slideInRight {
+    animation: slideInRight 0.3s ease-out;
+  }
+
+  .animate-shrinkWidth {
+    animation: shrinkWidth linear;
+  }
+}

@@ -1,0 +1,427 @@
+{
+  "_ayuda": "Catálogo de patrones que _patrones.js busca en el código de CUALQUIER proyecto. Cada entrada es genérica (nada de un sistema concreto). Un patrón solo se reporta si hay evidencia; los textos que_es/aporta son los que lee un directivo. Campos: id, tipo (arquitectura|diseno), nombre, capa (Frontend|API|Datos|Transversal), que_es, aporta, modo (alguno|todos), minimo (unidades de evidencia mínimas; una dependencia declarada basta), grupos[] o derivado. Grupo: rotulo (plural, se imprime tras la cantidad), archivo (regex sobre la ruta, sin distinguir mayúsculas), texto (regex sobre el código sin comentarios; el 1.er grupo de captura es el nombre que se muestra), dep (paquetes en los manifiestos), en (backend|frontend), unidad (archivos|ocurrencias), simbolos:false para no listar nombres. Para añadir un patrón basta con una entrada nueva.",
+  "patrones": [
+    {
+      "id": "cliente-servidor", "tipo": "arquitectura", "capa": "Transversal", "derivado": "cliente-servidor",
+      "nombre": "Aplicación web de página única + API",
+      "que_es": "La interfaz se ejecuta en el navegador del usuario y pide los datos a un API por HTTP; el servidor no genera las pantallas.",
+      "aporta": "Interfaz y API evolucionan y se despliegan por separado, y el mismo API puede servir a otros clientes."
+    },
+    {
+      "id": "api-rest", "tipo": "arquitectura", "capa": "API", "derivado": "api-rest",
+      "nombre": "API REST sobre HTTP y JSON",
+      "que_es": "Cada recurso del negocio se expone como una dirección HTTP y se manipula con los verbos estándar (consultar, crear, modificar, eliminar), intercambiando JSON.",
+      "aporta": "Un contrato simple y conocido que cualquier sistema puede consumir y que se documenta y se prueba con herramientas estándar."
+    },
+    {
+      "id": "monolito-modular", "tipo": "arquitectura", "capa": "API", "derivado": "monolito-modular",
+      "nombre": "Monolito modular",
+      "que_es": "Una sola aplicación desplegable organizada en módulos por funcionalidad, cada uno con sus propias carpetas, routers y tablas.",
+      "aporta": "Despliegue y operación simples, con fronteras claras que permitirían separar un módulo en un servicio propio si hiciera falta."
+    },
+    {
+      "id": "servicios-independientes", "tipo": "arquitectura", "capa": "Transversal", "derivado": "servicios-independientes",
+      "nombre": "Servicios backend independientes",
+      "que_es": "El sistema se compone de varias aplicaciones de servidor que se construyen y se despliegan por separado.",
+      "aporta": "Cada servicio escala y se actualiza sin afectar a los demás, a costa de más coordinación entre ellos."
+    },
+    {
+      "id": "capas", "tipo": "arquitectura", "capa": "API", "modo": "todos", "minimo": 6,
+      "nombre": "Arquitectura en capas",
+      "que_es": "Cada petición atraviesa capas con una sola responsabilidad: el router recibe y responde, el servicio aplica las reglas de negocio y los modelos leen y guardan.",
+      "aporta": "Las reglas de negocio quedan en un solo lugar, se pueden probar sin la red ni la base de datos, y un cambio en una capa no obliga a reescribir las otras.",
+      "grupos": [
+        { "rotulo": "routers (entrada HTTP)", "en": "backend", "archivo": "(^|/)router\\w*\\.py$" },
+        { "rotulo": "servicios (lógica de negocio)", "en": "backend", "archivo": "(^|/)service\\w*\\.py$" },
+        { "rotulo": "modelos de datos", "en": "backend", "archivo": "(^|/)(models|tables)\\.py$" }
+      ]
+    },
+    {
+      "id": "hexagonal", "tipo": "arquitectura", "capa": "API", "modo": "todos", "minimo": 6,
+      "nombre": "Arquitectura limpia o hexagonal",
+      "que_es": "El dominio (las reglas de negocio) no depende de la base de datos ni del marco web: se comunica con ellos a través de puertos y adaptadores.",
+      "aporta": "Las reglas de negocio sobreviven a un cambio de tecnología y se prueban de forma aislada.",
+      "grupos": [
+        { "rotulo": "archivos de dominio", "archivo": "(^|/)(domain|dominio)/" },
+        { "rotulo": "archivos de aplicación o casos de uso", "archivo": "(^|/)(application|aplicacion|use-?cases?|casos-?de-?uso)/" },
+        { "rotulo": "archivos de infraestructura, puertos o adaptadores", "archivo": "(^|/)(infrastructure|infraestructura|adapters?|ports?)/" }
+      ]
+    },
+    {
+      "id": "cqrs", "tipo": "arquitectura", "capa": "API", "modo": "alguno", "minimo": 3,
+      "nombre": "CQRS (comandos y consultas separados)",
+      "que_es": "Las operaciones que modifican datos (comandos) y las que solo leen (consultas) se modelan y se procesan por separado.",
+      "aporta": "Permite optimizar y escalar lecturas y escrituras de forma independiente y deja explícita la intención de cada operación.",
+      "grupos": [
+        { "rotulo": "archivos de comandos y consultas", "en": "backend", "archivo": "(^|/)(commands|queries|comandos|consultas)(/|\\.py$)" }
+      ]
+    },
+    {
+      "id": "mensajeria", "tipo": "arquitectura", "capa": "Transversal", "modo": "alguno", "minimo": 1,
+      "nombre": "Mensajería y colas",
+      "que_es": "Las partes del sistema se comunican enviando mensajes a una cola o a un intermediario, sin esperar la respuesta de inmediato.",
+      "aporta": "Desacopla a quien envía de quien procesa, absorbe picos de carga y permite reintentos.",
+      "grupos": [
+        { "rotulo": "archivos que usan mensajería", "en": "backend", "dep": ["celery", "pika", "aio-pika", "kafka-python", "confluent-kafka", "aiokafka", "azure-servicebus", "nats-py", "paho-mqtt", "google-cloud-pubsub"], "texto": "\\.(send_task|basic_publish|send_messages)\\(|@\\w+\\.task\\b" }
+      ]
+    },
+    {
+      "id": "graphql", "tipo": "arquitectura", "capa": "API", "modo": "alguno", "minimo": 1,
+      "nombre": "API GraphQL",
+      "que_es": "Los clientes piden exactamente los campos que necesitan en una sola consulta, sobre un esquema tipado.",
+      "aporta": "Menos peticiones y menos datos de más en pantallas complejas; el esquema sirve de contrato.",
+      "grupos": [
+        { "rotulo": "archivos con GraphQL", "dep": ["strawberry-graphql", "graphene", "ariadne", "graphql", "@apollo/client", "urql", "graphql-request"], "texto": "\\bGraphQLRouter\\b|@strawberry\\.(type|field)\\b" }
+      ]
+    },
+    {
+      "id": "tiempo-real", "tipo": "arquitectura", "capa": "Transversal", "modo": "alguno", "minimo": 1,
+      "nombre": "Comunicación en tiempo real",
+      "que_es": "El servidor envía novedades a la pantalla al instante (WebSockets o eventos del servidor) en lugar de esperar a que el usuario consulte.",
+      "aporta": "Información al momento, sin recargar la pantalla ni consultar de forma repetida.",
+      "grupos": [
+        { "rotulo": "archivos con comunicación en tiempo real", "dep": ["python-socketio", "sse-starlette", "socket.io-client", "@microsoft/signalr"], "texto": "\\bnew\\s+(WebSocket|EventSource)\\(|@\\w+\\.websocket\\(|\\bEventSourceResponse\\(" }
+      ]
+    },
+    {
+      "id": "sin-servidor", "tipo": "arquitectura", "capa": "Transversal", "modo": "alguno", "minimo": 1,
+      "nombre": "Funciones sin servidor (serverless)",
+      "que_es": "La lógica corre como funciones que la plataforma ejecuta bajo demanda, sin un servidor propio permanente.",
+      "aporta": "Se paga y se escala según el uso real, sin administrar servidores.",
+      "grupos": [
+        { "rotulo": "archivos con funciones", "dep": ["@azure/functions", "aws-lambda", "@types/aws-lambda", "serverless", "@google-cloud/functions-framework"], "texto": "exports\\.handler\\s*=|export\\s+(?:const|async\\s+function)\\s+handler\\b" }
+      ]
+    },
+    {
+      "id": "sin-conexion", "tipo": "arquitectura", "capa": "Frontend", "modo": "alguno", "minimo": 2,
+      "nombre": "Modo sin conexión (offline-first)",
+      "que_es": "La aplicación guarda datos en el dispositivo y sigue funcionando sin red; sincroniza cuando vuelve la conexión.",
+      "aporta": "El trabajo no se detiene por cortes de red, algo clave en operaciones de campo o con mala cobertura.",
+      "grupos": [
+        { "rotulo": "archivos con almacenamiento local o service worker", "en": "frontend", "dep": ["idb", "dexie", "localforage", "workbox-window", "vite-plugin-pwa", "@angular/service-worker", "workbox-precaching"], "texto": "navigator\\.serviceWorker\\.register\\(|indexedDB\\.open\\(|\\bregisterSW\\(|\\bopenDB\\s*[<(]", "simbolos": false }
+      ]
+    },
+    {
+      "id": "autenticacion-tokens", "tipo": "arquitectura", "capa": "Transversal", "modo": "alguno", "minimo": 1,
+      "nombre": "Autenticación con tokens y proveedor de identidad",
+      "que_es": "El usuario se identifica ante un proveedor de identidad y cada petición lleva un token firmado que el API valida.",
+      "aporta": "La identidad se verifica en un solo punto y el API solo valida tokens, sin sesiones en memoria; el acceso caduca solo y puede revocarse.",
+      "grupos": [
+        { "rotulo": "archivos que manejan tokens", "dep": ["python-jose", "pyjwt", "authlib", "oidc-client-ts", "oidc-client", "react-oidc-context", "@azure/msal-browser", "@azure/msal-react", "keycloak-js"], "texto": "Authorization['\"\\x60]?\\s*[:=]\\s*[\\x60'\"]?Bearer|\\bHTTPBearer\\b", "simbolos": false }
+      ]
+    },
+    {
+      "id": "tareas-segundo-plano", "tipo": "arquitectura", "capa": "API", "modo": "alguno", "minimo": 1,
+      "nombre": "Procesos en segundo plano y tareas programadas",
+      "que_es": "Hay trabajo que se ejecuta solo, a una hora o cada cierto tiempo, sin que nadie lo pida desde una pantalla.",
+      "aporta": "Cierres, limpiezas y sincronizaciones se hacen sin intervención humana y sin hacer esperar al usuario.",
+      "grupos": [
+        { "rotulo": "archivos con tareas programadas o procesos", "en": "backend", "dep": ["apscheduler", "celery", "rq"], "texto": "\\b(BackgroundTasks|AsyncIOScheduler|BackgroundScheduler)\\b|@\\w+\\.(scheduled_job|task)\\(", "archivo": "(^|/)(worker|tareas|jobs?|scheduler)\\w*\\.py$" }
+      ]
+    },
+    {
+      "id": "integracion-externa", "tipo": "arquitectura", "capa": "Transversal", "derivado": "integracion-externa",
+      "nombre": "Integración con sistemas externos",
+      "que_es": "El sistema intercambia información con otros sistemas por API: consulta a algunos y es consultado por otros, con credenciales propias.",
+      "aporta": "Evita capturas duplicadas y mantiene una sola fuente de verdad por cada dato."
+    },
+    {
+      "id": "bd-compartida", "tipo": "arquitectura", "capa": "Datos", "derivado": "bd-compartida",
+      "nombre": "Base de datos relacional compartida",
+      "que_es": "Todos los módulos guardan sus datos en una misma base de datos, con tablas propias y relaciones entre ellas.",
+      "aporta": "Consistencia transaccional entre módulos y consultas cruzadas simples, con el cuidado de no acoplar los módulos por sus tablas."
+    },
+    {
+      "id": "migraciones", "tipo": "arquitectura", "capa": "Datos", "derivado": "migraciones",
+      "nombre": "Esquema versionado con migraciones",
+      "que_es": "Cada cambio de la base de datos se escribe como un script ordenado y repetible, en lugar de aplicarse a mano.",
+      "aporta": "Todos los ambientes quedan con la misma estructura y cada cambio queda registrado, se puede auditar y se puede revertir."
+    },
+    {
+      "id": "migracion-al-arrancar", "tipo": "arquitectura", "capa": "Datos", "modo": "alguno", "minimo": 1,
+      "nombre": "Migraciones aplicadas al arrancar",
+      "que_es": "La aplicación lleva el esquema de la base de datos a la última revisión de Alembic antes de atender peticiones.",
+      "aporta": "Cada ambiente queda en la misma versión del esquema sin pasos manuales en el despliegue.",
+      "grupos": [
+        { "rotulo": "archivos que aplican las revisiones", "en": "backend", "texto": "\\bcommand\\.(upgrade)\\(" }
+      ]
+    },
+    {
+      "id": "config-entorno", "tipo": "arquitectura", "capa": "Transversal", "modo": "alguno", "minimo": 3,
+      "nombre": "Configuración externalizada por entorno",
+      "que_es": "Las direcciones, las credenciales y las opciones no están escritas en el código: se leen del entorno donde corre la aplicación.",
+      "aporta": "La misma versión del código se despliega en desarrollo, pruebas y producción cambiando solo la configuración, y los secretos no viajan en el repositorio.",
+      "grupos": [
+        { "rotulo": "archivos que leen configuración del entorno", "dep": ["pydantic-settings", "python-dotenv"], "texto": "\\bBaseSettings\\b|os\\.environ|os\\.getenv\\(|import\\.meta\\.env\\.", "simbolos": false }
+      ]
+    },
+    {
+      "id": "monorepo", "tipo": "arquitectura", "capa": "Transversal", "derivado": "monorepo",
+      "nombre": "Repositorio único (monorepo)",
+      "que_es": "El API y la interfaz viven en el mismo repositorio, cada uno con su propio manifiesto y sus propias dependencias.",
+      "aporta": "Un cambio que toca ambos lados se revisa y se versiona junto, sin sincronizar repositorios."
+    },
+    {
+      "id": "inyeccion-dependencias", "tipo": "diseno", "capa": "API", "modo": "alguno", "minimo": 3,
+      "nombre": "Inyección de dependencias",
+      "que_es": "Cada endpoint declara lo que necesita (sesión de base de datos, usuario autenticado, rol) y el marco se lo entrega, en lugar de crearlo él mismo.",
+      "aporta": "Se pueden sustituir piezas en las pruebas (dependency_overrides) y la seguridad se declara por endpoint en un solo lugar.",
+      "grupos": [
+        { "rotulo": "archivos con dependencias inyectadas", "en": "backend", "texto": "\\bDepends\\(", "simbolos": false }
+      ]
+    },
+    {
+      "id": "repositorio", "tipo": "diseno", "capa": "Datos", "modo": "alguno", "minimo": 2,
+      "nombre": "Repositorio",
+      "que_es": "Una clase concentra cómo se leen y se guardan los datos de una entidad; el resto del código no conoce la base de datos.",
+      "aporta": "Cambiar la base de datos, o simular los datos, no obliga a tocar la lógica de negocio ni las pantallas.",
+      "grupos": [
+        { "rotulo": "repositorios", "archivo": "(^|/)repositori?(o|y|ies)\\w*\\.py$|(Repository|Repositorio)\\.(ts|js)$", "texto": "\\bclass\\s+(\\w*(?:Repository|Repositorio))\\b" }
+      ]
+    },
+    {
+      "id": "orm", "tipo": "diseno", "capa": "Datos", "modo": "alguno", "minimo": 3,
+      "nombre": "Mapeo objeto-relacional (modelos)",
+      "que_es": "Cada tabla se describe como una clase o una tabla del código (SQLAlchemy) y una librería traduce entre objetos y filas.",
+      "aporta": "Se trabaja con objetos del negocio en lugar de SQL escrito a mano, y el modelo de datos queda documentado en el propio código.",
+      "grupos": [
+        { "rotulo": "archivos con modelos mapeados", "en": "backend", "dep": ["sqlalchemy", "sqlmodel"], "texto": "__tablename__\\s*=|\\bTable\\(\\s*['\"]", "simbolos": false }
+      ]
+    },
+    {
+      "id": "dto", "tipo": "diseno", "capa": "API", "modo": "alguno", "minimo": 3,
+      "nombre": "Esquemas de entrada y salida con validación (Pydantic)",
+      "que_es": "Lo que entra y sale del API se describe en clases Pydantic que además validan el formato de los datos y generan el contrato OpenAPI.",
+      "aporta": "Los datos inválidos se rechazan en la frontera, antes de llegar a la lógica, y el contrato del API queda explícito.",
+      "grupos": [
+        { "rotulo": "archivos de esquemas", "en": "backend", "archivo": "(^|/)schemas\\.py$" },
+        { "rotulo": "archivos con validación declarativa", "en": "backend", "texto": "from\\s+pydantic\\s+import\\s+[^\\n]*\\b(BaseModel|Field)\\b" }
+      ]
+    },
+    {
+      "id": "servicios-cliente", "tipo": "diseno", "capa": "Frontend", "modo": "alguno", "minimo": 4,
+      "nombre": "Capa de servicios del frontend (Facade)",
+      "que_es": "Las pantallas no hacen llamadas HTTP directas: piden los datos a clases o funciones de servicio que esconden la dirección, el token y el formato de la respuesta.",
+      "aporta": "Un cambio en el API se corrige en un solo sitio y las pantallas se mantienen simples.",
+      "grupos": [
+        { "rotulo": "servicios y repositorios de acceso al API", "en": "frontend", "archivo": "((^|/)(services?|repositor(y|ies)|api)/[^/]+\\.(ts|tsx|js|jsx)$|(Service|Repository|Api)\\.(ts|js)$)" }
+      ]
+    },
+    {
+      "id": "clase-base", "tipo": "diseno", "capa": "Transversal", "modo": "alguno", "minimo": 3,
+      "nombre": "Clases base reutilizables (Template Method)",
+      "que_es": "El comportamiento común (guardar, listar, auditar) vive en una clase base y las clases concretas solo añaden lo propio.",
+      "aporta": "Menos código repetido y un comportamiento uniforme en todos los módulos.",
+      "grupos": [
+        { "rotulo": "archivos con clases base o que las extienden", "texto": "\\babstract\\s+class\\s+(\\w+)|\\bclass\\s+\\w+(?:<[^>{]*>)?\\s+extends\\s+((?:Base|Abstract|Auditable|Generic)\\w*)" }
+      ]
+    },
+    {
+      "id": "singleton", "tipo": "diseno", "capa": "Transversal", "modo": "alguno", "minimo": 1,
+      "nombre": "Instancia única (Singleton)",
+      "que_es": "Una clase garantiza que existe una sola instancia compartida (por ejemplo, una conexión o una caché).",
+      "aporta": "Evita duplicar recursos costosos y mantiene un único punto de acceso.",
+      "grupos": [
+        { "rotulo": "archivos con instancia única", "texto": "\\bstatic\\s+(?:readonly\\s+)?(?:private\\s+)?_?(?:instance|instancia)\\b|\\bgetInstance\\s*\\(|\\bprivate\\s+constructor\\s*\\(", "simbolos": false }
+      ]
+    },
+    {
+      "id": "fabrica", "tipo": "diseno", "capa": "Transversal", "modo": "alguno", "minimo": 1,
+      "nombre": "Fábrica (Factory)",
+      "que_es": "Un componente decide qué objeto crear y cómo configurarlo, y el resto del código solo lo pide.",
+      "aporta": "Centraliza la creación (por ejemplo, según el ambiente) y evita condicionales repartidos por el código.",
+      "grupos": [
+        { "rotulo": "archivos con fábricas", "archivo": "(Factory\\.(ts|js|cs|java)$|\\.factory\\.(ts|js)$)", "texto": "\\bclass\\s+(\\w*Factory)\\b|\\b(useFactory)\\s*:" }
+      ]
+    },
+    {
+      "id": "estrategia", "tipo": "diseno", "capa": "Transversal", "modo": "alguno", "minimo": 1,
+      "nombre": "Estrategia (Strategy)",
+      "que_es": "Distintas formas de hacer lo mismo (por ejemplo, validar un token o calcular un precio) se encapsulan en clases intercambiables.",
+      "aporta": "Se agrega una variante sin modificar el código que la usa.",
+      "grupos": [
+        { "rotulo": "archivos con estrategias", "archivo": "(\\.strategy\\.(ts|js)$|Strategy\\.(cs|java|kt)$)", "texto": "\\bclass\\s+(\\w*Strategy)\\b|\\bPassportStrategy\\(" }
+      ]
+    },
+    {
+      "id": "observador", "tipo": "diseno", "capa": "Transversal", "modo": "alguno", "minimo": 2,
+      "nombre": "Observador (publicación y suscripción)",
+      "que_es": "Una parte avisa que algo ocurrió y las interesadas reaccionan, sin conocerse entre sí.",
+      "aporta": "Se agregan reacciones (notificar, registrar, refrescar) sin modificar a quien origina el hecho.",
+      "grupos": [
+        { "rotulo": "archivos que publican o escuchan eventos", "texto": "@(OnEvent)\\(|\\bnew\\s+(EventEmitter2?|BehaviorSubject|ReplaySubject|AsyncSubject|Subject|CustomEvent|BroadcastChannel)\\b|\\b(dispatchEvent)\\(" }
+      ]
+    },
+    {
+      "id": "decorador", "tipo": "diseno", "capa": "Transversal", "modo": "alguno", "minimo": 1,
+      "nombre": "Decorador (Decorator)",
+      "que_es": "Se añade un comportamiento a una función, ruta o componente envolviéndolo (por ejemplo, marcar una ruta como pública o exigir un rol) sin cambiar su código.",
+      "aporta": "Las reglas transversales se declaran en una línea junto al elemento al que aplican.",
+      "grupos": [
+        { "rotulo": "archivos con decoradores propios", "archivo": "\\.decorator\\.(ts|js)$", "texto": "\\b(createParamDecorator|SetMetadata|applyDecorators)\\(|export\\s+(?:const|function)\\s+(with[A-Z]\\w+)\\b" }
+      ]
+    },
+    {
+      "id": "cadena-peticion", "tipo": "diseno", "capa": "API", "modo": "alguno", "minimo": 2, "extra": "pipeline",
+      "nombre": "Cadena de responsabilidad (middleware y manejadores de error)",
+      "que_es": "Cada petición pasa por una cadena de pasos (CORS, auditoría, autenticar, autorizar, validar, manejar errores) y cualquiera de ellos puede detenerla.",
+      "aporta": "Las reglas transversales se escriben una vez y se aplican a todo el API en lugar de repetirse en cada operación.",
+      "grupos": [
+        { "rotulo": "archivos con middleware o manejadores de error", "en": "backend", "archivo": "(^|/)middlewares?\\w*\\.py$", "texto": "\\bclass\\s+\\w+\\((BaseHTTPMiddleware)\\)|\\b(add_middleware|exception_handler|add_exception_handler)\\(" }
+      ]
+    },
+    {
+      "id": "adaptador", "tipo": "diseno", "capa": "Transversal", "modo": "alguno", "minimo": 1,
+      "nombre": "Adaptador, fachada o gateway",
+      "que_es": "Una clase traduce entre el sistema y algo externo (otro sistema, un servicio, una librería) y esconde sus detalles.",
+      "aporta": "Si el sistema externo cambia, se corrige un solo adaptador y el negocio no se entera.",
+      "grupos": [
+        { "rotulo": "archivos con adaptadores o fachadas", "archivo": "(\\.(adapter|gateway|facade|connector)\\.(ts|js)$|(Adapter|Gateway|Facade|Connector)\\.(cs|java|kt)$)", "texto": "\\bclass\\s+(\\w*(?:Adapter|Gateway|Facade|Connector))\\b" }
+      ]
+    },
+    {
+      "id": "mapper", "tipo": "diseno", "capa": "API", "modo": "alguno", "minimo": 2,
+      "nombre": "Mapeadores (Mapper)",
+      "que_es": "Clases dedicadas convierten entre la forma en que se guardan los datos y la forma en que se muestran o se intercambian.",
+      "aporta": "Cada capa conserva su propio modelo sin contaminarse con el de la otra.",
+      "grupos": [
+        { "rotulo": "archivos de mapeadores", "archivo": "(\\.mapper\\.(ts|js)$|Mapper\\.(cs|java|kt|py)$)", "texto": "\\bclass\\s+(\\w+Mapper)\\b" }
+      ]
+    },
+    {
+      "id": "constructor", "tipo": "diseno", "capa": "Transversal", "modo": "alguno", "minimo": 1,
+      "nombre": "Constructor (Builder)",
+      "que_es": "Un objeto se arma paso a paso con una interfaz fluida en lugar de un constructor con muchos parámetros.",
+      "aporta": "Las construcciones complejas (consultas, reportes, mensajes) quedan legibles y validadas.",
+      "grupos": [
+        { "rotulo": "archivos con constructores", "archivo": "(\\.builder\\.(ts|js)$|Builder\\.(cs|java|kt)$)", "texto": "\\bclass\\s+(\\w+Builder)\\b" }
+      ]
+    },
+    {
+      "id": "maquina-estados", "tipo": "diseno", "capa": "Transversal", "modo": "alguno", "minimo": 1,
+      "nombre": "Máquina de estados",
+      "que_es": "Los estados por los que pasa un objeto de negocio (por ejemplo, un pedido) y las transiciones permitidas se definen de forma explícita.",
+      "aporta": "Se impide pasar a un estado inválido y el ciclo de vida queda documentado en el código.",
+      "grupos": [
+        { "rotulo": "archivos con estados y transiciones", "dep": ["xstate", "@xstate/react", "robot3"], "texto": "\\b(?:class|const)\\s+(\\w*(?:StateMachine|MaquinaEstados?|MaquinaDeEstados?))\\b|\\b([A-Z][A-Z0-9_]*(?:TRANSITIONS|TRANSICIONES))\\b" }
+      ]
+    },
+    {
+      "id": "transacciones", "tipo": "diseno", "capa": "Datos", "modo": "alguno", "minimo": 1,
+      "nombre": "Transacciones (unidad de trabajo)",
+      "que_es": "Varias escrituras relacionadas se confirman todas juntas o ninguna.",
+      "aporta": "Los datos no quedan a medias si algo falla en el camino.",
+      "grupos": [
+        { "rotulo": "archivos con transacciones", "en": "backend", "texto": "\\.begin(?:_nested)?\\(\\)|\\.commit\\(\\)|\\.rollback\\(\\)", "simbolos": false }
+      ]
+    },
+    {
+      "id": "cache", "tipo": "diseno", "capa": "Transversal", "modo": "alguno", "minimo": 1,
+      "nombre": "Caché",
+      "que_es": "Se guarda por un tiempo el resultado de una consulta costosa para responder la siguiente vez sin repetirla.",
+      "aporta": "Menos carga en la base de datos y respuestas más rápidas, con un tiempo de vida acotado.",
+      "grupos": [
+        { "rotulo": "archivos con caché", "dep": ["cachetools", "redis", "@tanstack/react-query", "swr"], "texto": "@(?:functools\\.)?(lru_cache|cache)\\b|\\b(TTLCache|LRUCache)\\(", "simbolos": false }
+      ]
+    },
+    {
+      "id": "cache-l1l2", "tipo": "diseno", "capa": "API", "modo": "alguno", "minimo": 1,
+      "nombre": "Caché del tablero en dos niveles",
+      "que_es": "Los hechos del tablero se cargan en memoria del API (nivel 1) y los resultados se guardan por combinación de filtros (nivel 2); se recargan cuando se registra un cargue nuevo.",
+      "aporta": "El tablero responde en milisegundos sobre millones de filas sin consultar la base de datos en cada petición.",
+      "grupos": [
+        { "rotulo": "archivos del caché del tablero", "en": "backend", "archivo": "(^|/)common/cache_tablero\\.py$" }
+      ]
+    },
+    {
+      "id": "reintentos", "tipo": "diseno", "capa": "Transversal", "modo": "alguno", "minimo": 1,
+      "nombre": "Reintentos y corte de circuito",
+      "que_es": "Si una llamada a otro sistema falla, se reintenta con espera o se deja de llamar un tiempo para no agravar el problema.",
+      "aporta": "Los fallos pasajeros de terceros no se convierten en errores para el usuario.",
+      "grupos": [
+        { "rotulo": "archivos con reintentos", "dep": ["opossum", "axios-retry", "p-retry", "cockatiel", "async-retry"], "texto": "\\b(?:maxRetries|retryCount|maxReintentos|reintentos|backoff)\\b", "simbolos": false }
+      ]
+    },
+    {
+      "id": "salud", "tipo": "diseno", "capa": "API", "modo": "alguno", "minimo": 1,
+      "nombre": "Chequeo de salud (health check)",
+      "que_es": "El API expone una dirección que informa si está vivo y si sus dependencias responden.",
+      "aporta": "Los monitores y los balanceadores detectan caídas y reinician o desvían tráfico sin intervención.",
+      "grupos": [
+        { "rotulo": "archivos con chequeo de salud", "en": "backend", "texto": "@\\w+\\.get\\(\\s*['\"]/(?:health|healthz|ping|salud)\\b", "simbolos": false }
+      ]
+    },
+    {
+      "id": "respuesta-estandar", "tipo": "diseno", "capa": "API", "modo": "alguno", "minimo": 1,
+      "nombre": "Envoltorio de respuesta estándar",
+      "que_es": "Todas las respuestas del API tienen la misma forma (éxito, mensaje, datos, errores).",
+      "aporta": "El frontend maneja respuestas y errores de una sola manera para todas las pantallas.",
+      "grupos": [
+        { "rotulo": "archivos con envoltorios de respuesta", "en": "backend", "archivo": "(^|/)response\\.py$", "texto": "\\bclass\\s+(Api\\w*Response\\w*|ApiResult\\w*|Respuesta\\w*)\\b" }
+      ]
+    },
+    {
+      "id": "estado-compartido", "tipo": "diseno", "capa": "Frontend", "modo": "alguno", "minimo": 1,
+      "nombre": "Estado compartido (Context o almacén global)",
+      "que_es": "Los datos que varias pantallas necesitan (usuario, permisos, tema, avisos) viven en un contexto o almacén global y no se pasan de pantalla en pantalla.",
+      "aporta": "Las pantallas se mantienen sincronizadas y no repiten datos.",
+      "grupos": [
+        { "rotulo": "archivos con contextos o almacenes", "en": "frontend", "dep": ["zustand", "@reduxjs/toolkit", "redux", "mobx", "pinia", "vuex", "jotai", "recoil", "@ngrx/store"], "texto": "\\bcreateContext\\s*[<(]", "simbolos": false }
+      ]
+    },
+    {
+      "id": "hooks", "tipo": "diseno", "capa": "Frontend", "modo": "alguno", "minimo": 3,
+      "nombre": "Hooks personalizados (composición de lógica)",
+      "que_es": "La lógica reutilizable de las pantallas (consultar datos, exportar, actualizar de forma automática) se extrae a funciones `use…` que cualquier componente puede combinar.",
+      "aporta": "La lógica repetida queda en una sola pieza probada y los componentes de pantalla son más simples.",
+      "grupos": [
+        { "rotulo": "archivos con hooks propios", "en": "frontend", "texto": "export\\s+(?:default\\s+)?(?:const|function)\\s+(use[A-Z]\\w+)" }
+      ]
+    },
+    {
+      "id": "guardia-rutas", "tipo": "diseno", "capa": "Frontend", "modo": "alguno", "minimo": 1,
+      "nombre": "Guardia de rutas (control de acceso en el frontend)",
+      "que_es": "Un componente envuelve las pantallas protegidas y decide, según la sesión y el rol, si se muestran o se redirige al usuario.",
+      "aporta": "Cada usuario solo ve las opciones de su perfil (la seguridad real sigue estando en el API).",
+      "grupos": [
+        { "rotulo": "archivos con guardias de ruta", "en": "frontend", "texto": "\\b(?:const|function)\\s+(Require\\w+|Protected\\w+|PrivateRoute\\w*|AuthGuard\\w*|RutaProtegida\\w*|RutaPrivada\\w*)\\b|\\bcanActivate\\s*[:(]" }
+      ]
+    },
+    {
+      "id": "carga-diferida", "tipo": "diseno", "capa": "Frontend", "modo": "alguno", "minimo": 3,
+      "nombre": "Carga diferida de pantallas (lazy loading)",
+      "que_es": "Cada pantalla se descarga solo cuando el usuario entra en ella, no todas al abrir la aplicación.",
+      "aporta": "Arranque más rápido, sobre todo en celulares o con conexiones lentas.",
+      "grupos": [
+        { "rotulo": "pantallas con carga diferida", "en": "frontend", "unidad": "ocurrencias", "texto": "\\b(?:React\\.)?lazy\\s*\\(\\s*\\(\\)\\s*=>\\s*import\\(|\\bloadChildren\\s*:|\\bdefineAsyncComponent\\(", "simbolos": false }
+      ]
+    },
+    {
+      "id": "contencion-errores", "tipo": "diseno", "capa": "Frontend", "modo": "alguno", "minimo": 1,
+      "nombre": "Contención de errores en la interfaz (Error Boundary)",
+      "que_es": "Un error en una pantalla se atrapa y se muestra un aviso, en lugar de dejar toda la aplicación en blanco.",
+      "aporta": "Una falla no tumba la sesión del usuario y se puede reportar al equipo.",
+      "grupos": [
+        { "rotulo": "archivos con contenedores de errores", "en": "frontend", "texto": "\\b(componentDidCatch|getDerivedStateFromError|errorCaptured|onErrorCaptured)\\b|\\bclass\\s+(\\w*ErrorBoundary\\w*)" }
+      ]
+    },
+    {
+      "id": "auditoria", "tipo": "diseno", "capa": "Transversal", "modo": "alguno", "minimo": 1,
+      "nombre": "Auditoría transversal de cambios",
+      "que_es": "Un componente se engancha a la escritura de datos (o a cada petición) y registra quién cambió qué y cuándo, sin que cada módulo lo programe.",
+      "aporta": "Trazabilidad completa de los cambios, un requisito típico de auditoría y de seguridad, sin código repetido.",
+      "grupos": [
+        { "rotulo": "archivos de auditoría", "en": "backend", "archivo": "(^|/)audit\\w*\\.py$", "texto": "\\bclass\\s+(\\w*Audit\\w*)\\b|@event\\.(listens_for)\\(\\s*\\w*Audit" }
+      ]
+    },
+    {
+      "id": "intercambiable", "tipo": "diseno", "capa": "Transversal", "modo": "alguno", "minimo": 2,
+      "nombre": "Implementaciones intercambiables (real o simulada)",
+      "que_es": "Una misma pieza (acceso a datos, servicio externo) tiene una versión real y otra simulada, y la configuración decide cuál se usa.",
+      "aporta": "Se desarrolla, se prueba y se demuestra sin depender de la base de datos ni de sistemas externos.",
+      "grupos": [
+        { "rotulo": "archivos simulados o de modo simulado", "archivo": "((^|/)(mocks?|fakes?|stubs?|in-?memory)/|\\.(mock|fake|stub|in-?memory)\\.(ts|tsx|js)$|(^|/)(mock|fake|stub|null)[-.]\\w+\\.(ts|js)$)", "texto": "(?:settings|import\\.meta\\.env)\\.(\\w*(?:MOCK|FAKE|STUB)\\w*)" }
+      ]
+    }
+  ]
+}

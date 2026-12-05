@@ -1,0 +1,33 @@
+import { ROLES } from '../../auth/roles';
+import { Icon } from '../Common/Icon';
+
+export interface SidebarItem {
+    title: string;
+    icon: React.ReactNode;
+    path?: string;
+    children?: SidebarItem[];
+    roles?: string[];
+}
+
+export const menuItems: SidebarItem[] = [
+    {
+        title: 'Inicio',
+        icon: <Icon name="home" size={20} />,
+        path: '/'
+    },
+    {
+        title: 'HealthCheck',
+        icon: <Icon name="monitor_heart" size={20} />,
+        path: '/healthcheck',
+        roles: [ROLES.ADMIN]
+    }
+];
+
+export function tituloDeRuta(ruta: string, items: SidebarItem[] = menuItems): string | null {
+    for (const item of items) {
+        if (item.path === ruta) return item.title;
+        const hijo = item.children && tituloDeRuta(ruta, item.children);
+        if (hijo) return `${item.title} > ${hijo}`;
+    }
+    return null;
+}

@@ -1,0 +1,18 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "h=\"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/comentarios.py\"; [ -f \"$h\" ] || h=\"$(git rev-parse --show-toplevel)/.claude/hooks/comentarios.py\"; if command -v uv >/dev/null 2>&1; then uv run --no-project --quiet python \"$h\"; else python \"$h\"; fi",
+            "asyncRewake": true,
+            "timeout": 60,
+            "statusMessage": "Revisando comentarios agregados"
+          }
+        ]
+      }
+    ]
+  }
+}

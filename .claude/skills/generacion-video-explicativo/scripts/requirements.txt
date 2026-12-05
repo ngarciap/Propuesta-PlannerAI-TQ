@@ -1,0 +1,4 @@
+# Entorno aislado del skill (temp/videos/.venv), nunca el del API ni el package.json. Instalarlo requiere aprobación del usuario.
+# Versiones exactas: las auditadas en TQ-UIReact-Template@4c6f393, probadas con Python 3.12.
+edge-tts==7.3.1
+imageio-ffmpeg==0.8.1

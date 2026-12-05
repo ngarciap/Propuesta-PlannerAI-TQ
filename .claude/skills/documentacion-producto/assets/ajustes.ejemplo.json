@@ -1,0 +1,62 @@
+{
+  "_nota": "Ejemplo GENÉRICO. Copia a <salida>/ajustes.json solo las claves que necesites. Formato y efecto de cada clave en references/extraccion-y-ajustes.md.",
+  "proyecto": {
+    "nombre": "Seguimiento Comercial"
+  },
+  "ado": {
+    "team": "Equipo Visualización",
+    "fuente": "MCP de Azure DevOps, Feature 123456",
+    "ultimaLectura": "2026-11-20"
+  },
+  "areas": {
+    "comercial": {
+      "nombre": "Ventas y presupuesto",
+      "capacidades": ["PAN-01", "PAN-02"]
+    },
+    "operacion": {
+      "nombre": "Operación logística",
+      "capacidades": ["PAN-03"],
+      "descripcion": "(opcional) propósito del área"
+    }
+  },
+  "salida": {
+    "copias": ["publicacion/informe-producto.html"]
+  },
+  "raices": {
+    "backend": ["servicios/api"],
+    "frontend": ["servicios/web"],
+    "migraciones": ["servicios/api/database/migrations/versions"]
+  },
+  "modulos": {
+    "ventas": {
+      "nombre": "Tablero de ventas",
+      "dominio": "Comercial",
+      "capacidades": ["PAN-01"]
+    },
+    "presupuesto": {
+      "fusionar": ["cargue"]
+    },
+    "healthcheck": {
+      "ocultar": true
+    }
+  },
+  "dominios": {
+    "orden": ["Comercial", "Plataforma"]
+  },
+  "frontend": {
+    "tablero": "ventas"
+  },
+  "paginas": {
+    "InicioPage": "ventas"
+  },
+  "externos": [
+    {
+      "id": "airflow",
+      "nombre": "Airflow del EDS (dispara la ingesta)",
+      "patrones": ["AIRFLOW_URL"]
+    }
+  ],
+  "iconos": {
+    "comercial": "dinero"
+  }
+}

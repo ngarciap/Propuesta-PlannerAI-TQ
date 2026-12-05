@@ -1,0 +1,92 @@
+#
+# NOTA: Validar si requiere cambiar los comodines $$$ por el nombre del proyecto actual.
+# Ej: ERP_TQ-$$$ => ERP_TQ-General, ERP_TQ-Errores
+#
+
+trigger:
+  branches:
+   include: 
+    - desarrollo
+    - pruebas
+    - main
+    - mock
+  paths:
+    exclude:
+      - CI
+      - .azuredevops
+      - base2.WEB/*
+      - CI/base-Frontend.yml      
+
+resources:
+  repositories:
+    - repository: templates
+      type: git
+      name: ERPTQ/Azure_pipelines
+      ref: refs/heads/main
+
+variables:
+- name: EnvironmentName
+  ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/mock') }}: 
+   value : 'ERP_TQ-Mock'
+  ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/desarrollo') }}: 
+   value : 'ERP_TQ-Dev'
+  ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/pruebas') }}: 
+   value : 'ERP_TQ-Test'
+  ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}: 
+   value : 'ERP_TQ-Production'
+- name: Artifact_name
+  value: 'base-Backend.zip'
+- ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/mock') }}:
+  - group: 'base-Backend-Mock'  
+- ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/desarrollo') }}:
+  - group: 'base-Backend-Dev'
+- ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/pruebas') }}:
+  - group: 'base-Backend-Test'
+- ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+  - group: 'base-Backend-Production'
+
+stages: 
+  - template: CI/ERP_TQ/Backend/buildPythonAppserviceLinux.yml@templates
+    parameters:
+      Application: 'base2.API'
+      Artifact_name: '$(Artifact_name)'
+
+  - template: CI/ERP_TQ/Frontend/deploy.yml@templates
+    parameters:
+      appName: 'base-Backend' 
+      artifactName: '$(Artifact_name)'
+      stageRef: 'Mock'
+      description: 'Desplegar en ambiente de mock'
+      dependsOn: 'Build'
+      environment: '$(EnvironmentName)'
+      head: 'refs/heads/mock'      
+
+  - template: CI/ERP_TQ/Frontend/deploy.yml@templates
+    parameters:
+      appName: 'base-Backend' 
+      artifactName: '$(Artifact_name)'
+      stageRef: 'Dev'
+      description: 'Desplegar en ambiente de desarrollo'
+      dependsOn: 'Build'
+      environment: '$(EnvironmentName)'
+      head: 'refs/heads/desarrollo'
+
+  - template: CI/ERP_TQ/Frontend/deploy.yml@templates
+    parameters:
+      appName: 'base-Backend' 
+      artifactName: '$(Artifact_name)'
+      stageRef: 'Test'
+      description: 'Desplegar en ambiente de test'
+      dependsOn: 'Build'
+      environment: '$(EnvironmentName)'
+      head: 'refs/heads/pruebas'
+
+  - template: CI/ERP_TQ/Frontend/deploy.yml@templates
+    parameters:
+      appName: 'base-Backend' 
+      artifactName: '$(Artifact_name)'
+      stageRef: 'Prod'
+      description: 'Desplegar en ambiente de Production'
+      dependsOn: 'Build'
+      environment: '$(EnvironmentName)'
+      head: 'refs/heads/main'

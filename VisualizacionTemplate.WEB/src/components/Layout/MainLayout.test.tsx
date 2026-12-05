@@ -1,0 +1,171 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { User } from 'oidc-client-ts';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import App from '../../App';
+import { AuthProvider } from '../../auth/AuthContext';
+import { userManager } from '../../auth/oidc';
+import { ROLES } from '../../auth/roles';
+import { nombreApp } from '../../core/env';
+import { MainLayout } from './MainLayout';
+import { menuItems } from './menuItems';
+
+const ANA = { access_token: 't', profile: { preferred_username: 'Ana María Pérez', email: 'ana@tq.com.co', role: ROLES.ADMIN } } as unknown as User;
+const LUIS = { access_token: 't', profile: { preferred_username: 'Luis Gómez', email: 'luis@tq.com.co', role: ROLES.USER } } as unknown as User;
+
+const montar = (ruta: string) =>
+    render(
+        <AuthProvider>
+            <MemoryRouter initialEntries={[ruta]}>
+                <Routes>
+                    <Route path="/" element={<MainLayout />}>
+                        <Route index element={<p>inicio</p>} />
+                        <Route path="healthcheck" element={<p>diagnóstico</p>} />
+                        <Route path="*" element={<p>otra</p>} />
+                    </Route>
+                </Routes>
+            </MemoryRouter>
+        </AuthProvider>,
+    );
+
+const anchoDeVentana = (ancho: number) => {
+    window.innerWidth = ancho;
+    act(() => { window.dispatchEvent(new Event('resize')); });
+};
+
+describe('MainLayout', () => {
+    beforeEach(() => {
+        window.innerWidth = 1280;
+        vi.spyOn(userManager, 'getUser').mockResolvedValue(ANA);
+    });
+
+    it('titula la página según el menú y muestra al usuario', async () => {
+        montar('/healthcheck');
+
+        expect(await screen.findByText('AM')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('HealthCheck');
+        expect(document.title).toBe(`HealthCheck | ${nombreApp}`);
+        expect(screen.getByText('ana@tq.com.co')).toBeInTheDocument();
+        expect(screen.getByText('diagnóstico')).toBeInTheDocument();
+    });
+
+    it('usa el título genérico en rutas fuera del menú', () => {
+        montar('/reportes');
+
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(nombreApp);
+        expect(document.title).toBe(nombreApp);
+    });
+
+    it('navega desde el menú y colapsa la barra lateral', async () => {
+        montar('/');
+
+        await userEvent.click(await screen.findByTestId('layout-sidebar-nav-link-healthcheck'));
+        expect(screen.getByText('diagnóstico')).toBeInTheDocument();
+
+        await userEvent.click(screen.getByTestId('layout-header-menu-button'));
+        expect(screen.getByTestId('layout-sidebar-container')).toHaveClass('w-20');
+    });
+
+    it('abre y cierra el panel de notificaciones', async () => {
+        montar('/');
+
+        await userEvent.click(screen.getByTestId('layout-header-notifications-button'));
+        expect(screen.getByTestId('layout-notifications-panel')).toHaveClass('translate-x-0');
+
+        await userEvent.click(screen.getByTestId('layout-notifications-close-button'));
+        expect(screen.getByTestId('layout-notifications-panel')).toHaveClass('translate-x-full');
+    });
+
+    it('en móvil oculta la barra lateral hasta que se abre, y la cierra', async () => {
+        montar('/');
+        anchoDeVentana(500);
+        expect(screen.getByTestId('layout-sidebar-container')).toHaveClass('-translate-x-full');
+
+        await userEvent.click(screen.getByTestId('layout-header-menu-button'));
+        expect(screen.getByTestId('layout-sidebar-container')).toHaveClass('translate-x-0');
+
+        await userEvent.click(screen.getByTestId('layout-sidebar-close-button'));
+        expect(screen.getByTestId('layout-sidebar-container')).toHaveClass('-translate-x-full');
+    });
+
+    it('en móvil cierra la barra lateral al elegir una opción del menú', async () => {
+        montar('/');
+        anchoDeVentana(500);
+        await userEvent.click(screen.getByTestId('layout-header-menu-button'));
+
+        await userEvent.click(screen.getByTestId('layout-sidebar-nav-link-healthcheck'));
+
+        expect(screen.getByText('diagnóstico')).toBeInTheDocument();
+        expect(screen.getByTestId('layout-sidebar-container')).toHaveClass('-translate-x-full');
+    });
+
+    it('oculta del menú lo que el rol del usuario no puede ver', async () => {
+        vi.spyOn(userManager, 'getUser').mockResolvedValue(LUIS);
+
+        montar('/');
+
+        expect(await screen.findByText('luis@tq.com.co')).toBeInTheDocument();
+        expect(screen.getByTestId('layout-sidebar-nav-link-inicio')).toBeInTheDocument();
+        expect(screen.queryByTestId('layout-sidebar-nav-link-healthcheck')).not.toBeInTheDocument();
+    });
+
+    it('oculta un grupo del menú cuando el rol no puede ver ninguno de sus hijos', async () => {
+        vi.spyOn(userManager, 'getUser').mockResolvedValue(LUIS);
+        menuItems.push({ title: 'Administración', icon: null, children: [{ title: 'Parámetros', icon: null, path: '/parametros', roles: [ROLES.ADMIN] }] });
+
+        try {
+            montar('/');
+
+            expect(await screen.findByText('luis@tq.com.co')).toBeInTheDocument();
+            expect(screen.queryByText('Administración')).not.toBeInTheDocument();
+        } finally {
+            menuItems.pop();
+        }
+    });
+
+    it('el botón ? abre el Centro de Ayuda en otra pestaña, en la sección del rol', async () => {
+        montar('/');
+
+        await screen.findByText('ana@tq.com.co');
+        const ayuda = screen.getByTestId('layout-header-help-button');
+
+        expect(ayuda).toHaveAttribute('href', '/Centro-Ayuda.html#rol-administrador');
+        expect(ayuda).toHaveAttribute('target', '_blank');
+        expect(ayuda).toHaveAttribute('rel', 'noopener noreferrer');
+        expect(ayuda).toHaveAccessibleName('Centro de Ayuda (se abre en una pestaña nueva)');
+    });
+
+    it('cierra la sesión desde el encabezado', async () => {
+        vi.spyOn(userManager, 'removeUser').mockResolvedValue();
+        vi.spyOn(userManager, 'clearStaleState').mockResolvedValue();
+        const cerrar = vi.spyOn(userManager, 'signoutRedirect').mockResolvedValue();
+        montar('/');
+
+        await userEvent.click(screen.getByTestId('layout-header-logout-button'));
+
+        expect(cerrar).toHaveBeenCalled();
+    });
+});
+
+describe('App', () => {
+    it('con sesión válida muestra la bienvenida dentro del layout', async () => {
+        vi.spyOn(userManager, 'getUser').mockResolvedValue(ANA);
+
+        render(<AuthProvider><App /></AuthProvider>);
+
+        expect(await screen.findByText('Bienvenido a la Plantilla de Visualización')).toBeInTheDocument();
+        expect(screen.getByTestId('layout-sidebar-nav')).toBeInTheDocument();
+    });
+
+    it('niega una pantalla restringida a un rol sin permiso, dentro del layout', async () => {
+        vi.spyOn(userManager, 'getUser').mockResolvedValue(LUIS);
+        window.history.pushState({}, '', '/healthcheck');
+
+        render(<AuthProvider><App /></AuthProvider>);
+
+        expect(await screen.findByTestId('auth-pantalla-denegada')).toBeInTheDocument();
+        expect(screen.getByTestId('layout-sidebar-nav')).toBeInTheDocument();
+        window.history.pushState({}, '', '/');
+    });
+});

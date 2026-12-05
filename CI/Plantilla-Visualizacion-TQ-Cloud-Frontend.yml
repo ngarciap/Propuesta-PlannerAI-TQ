@@ -1,0 +1,94 @@
+#
+# NOTA: Validar si requiere cambiar los comodines $$$ por el nombre del proyecto actual.
+# Ej: ERP_TQ-$$$ => ERP_TQ-General, ERP_TQ-Errores
+#
+
+trigger:
+  branches:
+   include: 
+    - desarrollo
+    - pruebas
+    - main
+    - mock
+  paths:
+    exclude:
+      - CI
+      - .azuredevops
+      - base2.API/*
+      - CI/base-Cloud-Backend.yml      
+
+resources:
+  repositories:
+    - repository: templates
+      type: git
+      name: ERPTQ/Azure_pipelines
+      ref: refs/heads/main
+
+variables:
+- name: EnvironmentName
+  ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/mock') }}: 
+   value : 'ERP_TQ'
+  ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/desarrollo') }}: 
+   value : 'ERP_TQ'
+  ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/pruebas') }}: 
+   value : 'ERP_TQ'
+  ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}: 
+   value : 'ERP_TQ'
+- name: Artifact_name
+  value: 'base-Cloud-Frontend.zip'
+- ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/mock') }}:
+  - group: 'base-Cloud-Frontend-Mock'  
+- ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/desarrollo') }}:
+  - group: 'base-Cloud-Frontend-Dev'
+- ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/pruebas') }}:
+  - group: 'base-Cloud-Frontend-Test'
+- ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+  - group: 'base-Cloud-Frontend-Production'
+
+stages: 
+  - template: CI/ERP_TQ/Frontend/build_React.yml@templates
+    parameters:
+      Application: 'base2.WEB'
+      Artifact_name: '$(Artifact_name)'
+
+  - template: CI/ERP_TQ/Frontend/DeployReactAppServiceWin.yml@templates
+    parameters:
+      target: 'Mock'
+      branchName: 'mock'
+      EnvironmentName: '$(EnvironmentName)'
+      appType: 'webLinux'
+      AppServiceName: '$(AppServiceName)'
+      AppSettings: ''
+      Artifact_name: '$(Artifact_name)'      
+
+  - template: CI/ERP_TQ/Frontend/DeployReactAppServiceWin.yml@templates
+    parameters:
+      target: 'Dev'
+      branchName: 'desarrollo'
+      EnvironmentName: '$(EnvironmentName)'
+      appType: 'webLinux'
+      AppServiceName: '$(AppServiceName)'
+      AppSettings: ''
+      Artifact_name: '$(Artifact_name)'
+  
+
+  - template: CI/ERP_TQ/Frontend/DeployReactAppServiceWin.yml@templates
+    parameters:
+      target: 'Test'
+      branchName: 'pruebas'
+      EnvironmentName: '$(EnvironmentName)'
+      appType: 'webLinux'
+      AppServiceName: '$(AppServiceName)'
+      AppSettings: ''
+      Artifact_name: '$(Artifact_name)'
+    
+
+  - template: CI/ERP_TQ/Frontend/DeployReactAppServiceWin.yml@templates
+    parameters:
+      target: 'Production'
+      branchName: 'main'
+      EnvironmentName: '$(EnvironmentName)'
+      appType: 'webLinux'
+      AppServiceName: '$(AppServiceName)'
+      AppSettings: ''
+      Artifact_name: '$(Artifact_name)'  

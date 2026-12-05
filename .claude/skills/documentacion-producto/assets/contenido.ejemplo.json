@@ -1,0 +1,64 @@
+{
+  "_nota": "Ejemplo GENÉRICO e inventado para mostrar el formato (references/contenido-json.md). En una corrida real todo sale de la especificación (especificaciones.json) y del código del proyecto.",
+  "proyecto": { "nombre": "Gestión de Pedidos", "subtitulo": "Reporte ejecutivo del sistema" },
+  "dashboard": { "intro": "Resume qué hace el sistema, cómo está construido y cómo se conectan sus partes, a partir de sus especificaciones y de su código." },
+  "modulos": {
+    "pedidos": {
+      "nombre": "Pedidos",
+      "sintesis": "Registra, prioriza y despacha los pedidos de los clientes, con control de cupo y trazabilidad de cada cambio.",
+      "proposito": "Recibe los pedidos de los clientes, valida que tengan cupo y existencias, y los ordena por prioridad para que el almacén los prepare. Cada cambio de estado queda registrado para saber quién lo hizo y cuándo.",
+      "actores": ["Asesor comercial", "Coordinador de despacho", "Proceso automático de priorización"],
+      "requerimientos": [
+        {
+          "titulo": "Registro de pedidos con validación de cupo",
+          "requerimiento": "El asesor registra un pedido y el sistema verifica el cupo del cliente antes de aceptarlo.",
+          "reglas": ["Un pedido que supera el cupo disponible queda retenido hasta que un aprobador lo libere."],
+          "criterio": "Un pedido dentro del cupo queda en estado «aceptado» y uno que lo supera queda «retenido».",
+          "gherkin": { "dado": "que un cliente tiene cupo disponible", "cuando": "el asesor registra un pedido por un valor menor al cupo", "entonces": "el pedido queda aceptado y entra a la cola de priorización" },
+          "refs": ["PAN-01-S1", "RN-01"]
+        }
+      ],
+      "dependencias": "Usa el catálogo de **Clientes** para el cupo y el de **Productos** para las existencias.",
+      "flujo": { "mermaid": "flowchart TD\n  S0[Asesor registra un pedido] --> F01[Validar cupo del cliente PAN-01-S1]\n  F01 --> D1{Supera el cupo disponible RN-01}\n  D1 -- Si --> R1[Pedido retenido hasta aprobacion]\n  D1 -- No --> F02[Priorizar pedido FUNC-02]\n  F02 --> F03[Despachar pedido FUNC-03]" },
+      "riesgos": ["La liberación de pedidos retenidos no tiene tiempo máximo documentado (PAN-01-NH1)."],
+      "notas": ["Requerimientos agrupados por operación de negocio: registro, priorización y despacho."]
+    }
+  },
+  "arquitectura": {
+    "conexiones": "El módulo de pedidos concentra la mayoría de las conexiones: casi todos los demás leen sus tablas o llaman a su API.",
+    "patrones": { "repositorio": "Cada módulo accede a sus tablas solo a través de su repositorio; el servicio de pedidos nunca arma consultas." },
+    "promocion": "dev → test → main",
+    "integraciones": { "x:http-facturacion": { "flujos": [
+      { "sentido": "sale", "que": "Pedidos confirmados, con sus líneas y totales", "cuando": "Automático, cada 5 minutos; si falla, reintenta y luego queda en una cola de fallidos" },
+      { "sentido": "entra", "que": "Resultado de la facturación de cada pedido", "cuando": "Cuando el sistema de facturación termina de procesar" } ] } }
+  },
+  "diagramas": [
+    { "grupo": "Secuencias", "titulo": "Envío del pedido al sistema de facturación", "texto": "Orden en que participan el usuario, el sistema y el servicio externo de facturación.", "mermaid": "sequenceDiagram\n  participant U as Coordinador\n  participant S as Sistema\n  participant F as Facturación (externo)\n  U->>S: Marca el pedido como despachado\n  S->>F: Envía el pedido\n  alt Facturación responde\n    F-->>S: Número de factura\n  else Sin respuesta\n    S->>S: Reintenta en el próximo ciclo\n  end", "fuente": "FUNC-03, SUP-01" }
+  ],
+  "paginas": {
+    "integraciones": {
+      "resumen": {
+        "proposito_titulo": "¿Con qué se conecta este sistema?",
+        "proposito": "El sistema se conecta con un servicio externo de facturación y con el proveedor de identidad corporativo para el inicio de sesión.",
+        "tarjetas": [ { "titulo": "Facturación (servicio externo)", "campos": [["PARA QUÉ SE USA", "Emitir la factura de cada pedido despachado."], ["QUÉ TAN SEGUIDO SE USA", "Cada vez que un pedido pasa a despachado."]], "refs": ["FUNC-03", "SUP-01"] } ]
+      },
+      "tecnica": { "meta": "1 sistema externo · 1 API consumida", "nota": ["La autenticación con facturación no está documentada en las fuentes."], "pestanas": [ { "titulo": "APIs consumidas", "tarjetas": [ { "titulo": "Facturación", "campos": [["Sistema origen", "Servicio de facturación"], ["Para qué se llama", "Emitir la factura"], ["Frecuencia o disparador", "Al despachar un pedido"]], "refs": ["SUP-01"] } ] } ] }
+    },
+    "operacion": {
+      "resumen": {
+        "proposito_titulo": "¿Cómo se opera y protege este sistema?",
+        "proposito": "Los cambios pasan por revisión antes de llegar a producción y las comunicaciones viajan cifradas; la recuperación ante una caída no está documentada.",
+        "avisos": [ { "tipo": "nota", "id": "ops-sin-doc", "titulo": "Aspectos sin documentación", "items": ["No se encontró documentación de respaldos y continuidad en las fuentes revisadas."] } ]
+      },
+      "tecnica": { "meta": "4 de 5 dimensiones documentadas", "nota": ["Respaldos y continuidad sin evidencia en specs ni en documentos de operación."] }
+    },
+    "conclusiones": {
+      "resumen": {
+        "proposito_titulo": "Síntesis del sistema",
+        "proposito": "El sistema cubre el ciclo del pedido desde su registro hasta la facturación; el módulo de pedidos es el centro del que dependen los demás.",
+        "tarjetas": [ { "titulo": "Documentar la recuperación ante caídas", "campos": [["QUÉ SE OBSERVA", "No hay evidencia de respaldos ni de tiempos de recuperación."], ["QUÉ SE SUGIERE", "Documentar la política de respaldos y el tiempo objetivo de recuperación."]], "refs": ["#ops-sin-doc"] } ]
+      },
+      "tecnica": { "nota": ["La sugerencia nace del bloque «Aspectos sin documentación» de Operación."] }
+    }
+  }
+}

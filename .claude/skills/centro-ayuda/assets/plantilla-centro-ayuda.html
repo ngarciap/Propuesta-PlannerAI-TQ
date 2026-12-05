@@ -1,0 +1,189 @@
+<!doctype html>
+<!--
+  Esqueleto del Centro de Ayuda (skill centro-ayuda). Se copia a VisualizacionTemplate.WEB/public/Centro-Ayuda.html y se llena
+  desde especificaciones/especificaciones.json. Reglas que revisa scripts/verificar-centro-ayuda.mjs:
+  - Sin <script> ni atributos on*: la navegación es solo CSS (:target). Sin ancla se ve #inicio; con #rol-<slug>, el índice
+    de ese rol; con #pan-NN, esa pantalla; con #glosario o #datos, el anexo.
+  - Cada pantalla se describe UNA vez (<article class="pantalla" id="pan-NN" data-pan="PAN-NN" data-roles="rol-a rol-b">),
+    aunque la tengan varios roles. data-roles son los roles del frontmatter del PAN.
+  - El id de cada rol es "rol-" + el último segmento del nombre en kebab-case, sin tildes: es el ancla con que abre el
+    botón "?" del Header (src/shared/utils/centroAyuda.ts → anclaRol).
+  - Imágenes y logo como data: URI con los marcadores {{LOGO_DATA_URI}} e {{IMG:<id>}}; nunca a mano.
+  - Solo capturas con datos sintéticos (scripts/datos_demo.py). Ninguna con datos reales.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="Plantilla-Visualizacion-TQ · skill centro-ayuda">
+<title>Centro de Ayuda — {{APP_NOMBRE}}</title>
+<style>
+:root{--tq-azul:#0046AD;--tq-cian:#009FDA;--tq-blanco:#FFFFFF;--tq-verde:#3F9C35;--tq-naranja:#E98300;--tq-rojo:#DC5034;--tq-gris:#6D6E71;--tq-gris-claro:#F5F5F6;--tq-borde:#D9DADB}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--tq-blanco);color:var(--tq-gris);font:15px/1.6 "Neo Sans Intel",Verdana,sans-serif;font-synthesis:none}
+a{color:var(--tq-azul)}
+a:focus-visible{outline:3px solid var(--tq-cian);outline-offset:2px}
+h1,h2,h3,h4{color:var(--tq-azul);font-weight:500;line-height:1.25}
+.marco{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+.lateral{background:var(--tq-azul);color:var(--tq-blanco);border-right:4px solid var(--tq-cian);position:sticky;top:0;height:100vh;overflow:auto;padding:0 0 24px}
+.logo{display:inline-block;background:var(--tq-blanco);padding:10px 14px;border-bottom-right-radius:14px}
+.logo img{display:block;height:44px;width:auto}
+.lateral .titulo{margin:20px 20px 4px;font-size:18px;font-weight:500}
+.lateral .app{margin:0 20px 20px;font-size:13px;opacity:.9}
+.lateral nav p{margin:16px 20px 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.lateral nav a{display:block;padding:8px 20px;color:var(--tq-blanco);text-decoration:none;border-left:4px solid transparent}
+.lateral nav a:hover{text-decoration:underline}
+.contenido{padding:0 48px 64px;max-width:1100px}
+.hero{background:var(--tq-azul);color:var(--tq-blanco);margin:0 -48px 32px;padding:28px 48px;border-top:6px solid;border-image:linear-gradient(90deg,var(--tq-cian),var(--tq-azul)) 1}
+.hero h1{color:var(--tq-blanco);margin:0 0 6px;font-size:28px}
+.hero p{margin:0}
+.hero .logo-hero{display:none}
+h2{border-bottom:3px solid var(--tq-cian);padding-bottom:6px;margin-top:40px}
+h3{margin-top:32px}
+.tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;padding:0;list-style:none}
+.tarjeta{border:1px solid var(--tq-borde);border-top:4px solid var(--tq-azul);border-radius:8px;padding:16px;background:var(--tq-blanco)}
+.tarjeta a{font-weight:500;text-decoration:none}
+.tarjeta a:hover{text-decoration:underline}
+.tarjeta p{margin:6px 0 0;font-size:14px}
+.nota{border:1px solid var(--tq-borde);border-left:5px solid var(--tq-azul);border-radius:6px;padding:12px 16px;margin:16px 0}
+.nota.aviso{border-left-color:var(--tq-naranja)}
+.nota.peligro{border-left-color:var(--tq-rojo)}
+.nota strong{color:var(--tq-azul)}
+.pantalla h2:first-child,.anexo h2:first-child{margin-top:8px}
+.ruta{display:inline-block;background:var(--tq-gris-claro);border:1px solid var(--tq-borde);border-radius:999px;padding:2px 12px;font-size:13px}
+ol.pasos{padding-left:22px}
+ol.pasos>li{margin:0 0 24px}
+figure{margin:12px 0 0}
+figure img{display:block;max-width:100%;height:auto;border:1px solid var(--tq-borde);border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+figcaption{font-size:13px;margin-top:6px}
+table{border-collapse:collapse;width:100%;margin:12px 0}
+th{background:var(--tq-azul);color:var(--tq-blanco);font-weight:500;text-align:left;padding:8px 10px}
+td{border-bottom:1px solid var(--tq-borde);padding:8px 10px;vertical-align:top}
+tr:nth-child(even) td{background:var(--tq-gris-claro)}
+.semaforo{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.semaforo.verde{background:var(--tq-verde)}
+.semaforo.amarillo{background:var(--tq-naranja)}
+.semaforo.rojo{background:var(--tq-rojo)}
+.pie{margin-top:64px;padding-top:12px;border-top:1px solid var(--tq-borde);font-size:12px}
+/* Navegación solo con CSS: se ve el destino del ancla; sin ancla, el inicio. */
+.rol,.pantalla,.anexo{display:none}
+.rol:target,.pantalla:target,.anexo:target{display:block}
+body:has(.rol:target,.pantalla:target,.anexo:target) #inicio{display:none}
+.roles-pantalla{font-size:13px}
+@media (max-width:900px){
+  .marco{display:block}
+  .lateral{position:static;height:auto;border-right:0;border-bottom:4px solid var(--tq-cian)}
+  .lateral .logo{display:none}
+  .contenido{padding:0 16px 48px}
+  .hero{margin:0 -16px 24px;padding:20px 16px}
+  .hero .logo-hero{display:inline-block;background:var(--tq-blanco);padding:8px 12px;border-bottom-right-radius:12px;margin:-20px 0 12px -16px}
+  .hero .logo-hero img{display:block;height:36px}
+}
+@media print{
+  .lateral{display:none}
+  .marco{display:block}
+  .hero{background:none;color:var(--tq-azul);border:0;margin:0 0 16px;padding:0}
+  .hero h1{color:var(--tq-azul)}
+  .hero .logo-hero{display:inline-block}
+  .hero .logo-hero img{height:40px}
+  .rol,.pantalla,.anexo,#inicio{display:block!important}
+  .pantalla,figure{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="marco">
+  <aside class="lateral">
+    <span class="logo"><img src="{{LOGO_DATA_URI}}" alt="Tecnoquímicas"></span>
+    <p class="titulo">Centro de Ayuda</p>
+    <p class="app">{{APP_NOMBRE}}</p>
+    <nav aria-label="Manual por rol">
+      <a href="#inicio">Inicio</a>
+      <p>Manual por rol</p>
+      <!-- Un enlace por rol, en el orden de ROLES (src/auth/roles.ts):
+      <a href="#rol-administrador">Administrador</a>
+      -->
+      <p>Consulta</p>
+      <a href="#datos">De dónde salen los datos</a>
+      <a href="#glosario">Glosario</a>
+    </nav>
+  </aside>
+
+  <main class="contenido">
+    <header class="hero">
+      <span class="logo-hero"><img src="{{LOGO_DATA_URI}}" alt="Tecnoquímicas"></span>
+      <h1>Centro de Ayuda</h1>
+      <p>Manual de usuario de {{APP_NOMBRE}}</p>
+    </header>
+
+    <section id="inicio">
+      <h2>¿Cómo usar este manual?</h2>
+      <p>Elija su rol para ver las pantallas que tiene disponibles. Si no sabe cuál es su rol, consulte con el administrador
+      de la aplicación.</p>
+      <ul class="tarjetas">
+        <!-- Una tarjeta por rol:
+        <li class="tarjeta"><a href="#rol-administrador">Administrador</a><p>Qué hace este rol, en una frase.</p></li>
+        -->
+      </ul>
+    </section>
+
+    <!-- ===== Una sección por rol: solo el índice de sus pantallas =====
+    <section class="rol" id="rol-administrador" aria-labelledby="t-rol-administrador">
+      <h2 id="t-rol-administrador">Administrador</h2>
+      <p>Qué hace este rol en la aplicación, en dos o tres frases.</p>
+      <ul class="tarjetas">
+        <li class="tarjeta"><a href="#pan-01">Tablero de ventas</a><p>Objetivo del PAN, en una frase.</p></li>
+      </ul>
+    </section>
+    -->
+
+    <!-- ===== Una pantalla por PAN en desa u operativo, una sola vez aunque la tengan varios roles =====
+    <article class="pantalla" id="pan-01" data-pan="PAN-01" data-roles="rol-administrador rol-usuario">
+      <h2>Tablero de ventas</h2>
+      <p class="roles-pantalla">Disponible para: <a href="#rol-administrador">Administrador</a> · <a href="#rol-usuario">Usuario</a></p>
+      <p><strong>Qué pregunta responde.</strong> …</p>
+      <p><strong>Cómo llegar.</strong> <span class="ruta">Menú › Ventas › Tablero</span></p>
+
+      Una <h3> por sección del PAN:
+      <h3>Resumen del mes</h3>
+      <p>Qué ve …</p>
+      <figure><img src="{{IMG:pan01-resumen}}" alt="Tarjetas de venta neta y cumplimiento del mes"><figcaption>…</figcaption></figure>
+
+      En una sección de proceso, el paso a paso:
+      <ol class="pasos"><li>Elija la versión en <strong>Versión</strong>. <figure>…</figure></li></ol>
+
+      Filtros de la sección:
+      <table><thead><tr><th>Filtro</th><th>Cómo se elige</th><th>Si no elige nada</th><th>Qué cambia</th></tr></thead><tbody>…</tbody></table>
+
+      Indicadores que muestra:
+      <table><thead><tr><th>Indicador</th><th>Qué mide</th><th>Cómo leerlo</th><th>Colores</th></tr></thead>
+        <tbody><tr><td>Cumplimiento</td><td>…</td><td>…</td>
+          <td><span class="semaforo verde"></span>100 % o más · <span class="semaforo amarillo"></span>90 % a 99,9 % · <span class="semaforo rojo"></span>menos de 90 %</td></tr></tbody></table>
+
+      <h3>Mensajes que puede ver</h3>
+      <table><thead><tr><th>Mensaje</th><th>Qué significa y qué hacer</th></tr></thead><tbody><tr><td>…</td><td>…</td></tr></tbody></table>
+      <div class="nota aviso"><strong>Tenga en cuenta.</strong> …</div>
+      <div class="nota"><strong>Esta pantalla no …</strong> …</div>
+    </article>
+    -->
+
+    <section class="anexo" id="datos" aria-labelledby="t-datos">
+      <h2 id="t-datos">De dónde salen los datos</h2>
+      <!-- Por cada MOD: de dónde llegan los datos, cada cuánto y dónde se ve la fecha del último cargue.
+      <p><strong>Ventas.</strong> Se actualizan a diario a las 6:30 a. m. La fecha del último cargue aparece arriba del tablero.</p>
+      -->
+    </section>
+
+    <section class="anexo" id="glosario" aria-labelledby="t-glosario">
+      <h2 id="t-glosario">Glosario</h2>
+      <!-- Del glosario de especificaciones/README.md:
+      <dl><dt>Venta neta</dt><dd>…</dd></dl>
+      -->
+    </section>
+
+    <p class="pie">{{APP_NOMBRE}} · Centro de Ayuda · actualizado el {{FECHA}} · Tecnoquímicas S.A. — Uso interno</p>
+  </main>
+</div>
+</body>
+</html>
