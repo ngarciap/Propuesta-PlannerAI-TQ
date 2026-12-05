@@ -9,6 +9,7 @@ export interface EstadoPlanes {
     planes: Planes;
     setPlanes: Dispatch<SetStateAction<Planes>>;
     guardados: Guardados;
+    listo: boolean;
     cargar: (lista: PlanGuardado[]) => void;
     cambios: number;
     guardando: boolean;
@@ -49,7 +50,8 @@ export function useEstadoPlanes(): EstadoPlanes {
     const cargar = useCallback((lista: PlanGuardado[]) => {
         const porClave = Object.fromEntries(lista.map((p) => [claveDePlan(p.contexto), p]));
         setGuardados(porClave);
-        setPlanes(Object.fromEntries(Object.entries(porClave).map(([clave, p]) => [clave, { contexto: p.contexto, operaciones: p.operaciones }])));
+        const guardadosComoPlanes = Object.fromEntries(Object.entries(porClave).map(([clave, p]) => [clave, { contexto: p.contexto, operaciones: p.operaciones }]));
+        setPlanes((actuales) => ({ ...guardadosComoPlanes, ...actuales }));
     }, []);
 
     const guardar = useCallback(async () => {
@@ -72,7 +74,7 @@ export function useEstadoPlanes(): EstadoPlanes {
     }, []);
 
     const cambios = useMemo(() => cambiosSinGuardar(planes, guardados), [planes, guardados]);
-    return { planes, setPlanes, guardados, cargar, cambios, guardando, guardar };
+    return { planes, setPlanes, guardados, listo: true, cargar, cambios, guardando, guardar };
 }
 
 export function usePlanes(): EstadoPlanes {

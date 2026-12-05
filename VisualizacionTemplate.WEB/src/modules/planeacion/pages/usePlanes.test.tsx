@@ -2,7 +2,7 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { planeacionService } from '../services/PlaneacionService';
 import type { Contexto, Operacion, PlanGuardado } from '../types/planeacion.types';
-import { PlanesProvider } from './PlanesContext';
+import { ConPlanesCargados, PlanesProvider } from './PlanesContext';
 import { cambiosSinGuardar, claveDePlan, puedeDeshacer, sinGuardar, useEstadoPlanes, usePlanes } from './usePlanes';
 
 const CONTEXTO: Contexto = { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 };
@@ -90,5 +90,27 @@ describe('PlanesProvider', () => {
 
         expect(await screen.findByTestId('plan')).toHaveTextContent('0|0');
         await waitFor(() => expect(console.warn).toHaveBeenCalled());
+    });
+
+    it('mientras carga lo guardado solo esperan las pantallas de planeación', async () => {
+        let responder: (p: PlanGuardado[]) => void = () => {};
+        vi.spyOn(planeacionService, 'planes').mockImplementation(() => new Promise((r) => { responder = r; }));
+
+        render(<PlanesProvider><span data-testid="inicio" /><ConPlanesCargados><Plan /></ConPlanesCargados></PlanesProvider>);
+
+        expect(screen.getByTestId('inicio')).toBeInTheDocument();
+        expect(screen.getByTestId('planes-cargando')).toBeInTheDocument();
+        await act(async () => responder([{ contexto: CONTEXTO, operaciones: [op(1)], version: 1 }]));
+        expect(screen.getByTestId('plan')).toHaveTextContent('1|0');
+    });
+
+    it('lo guardado no pisa un plan que ya se digitó en la sesión', async () => {
+        const { result } = renderHook(() => useEstadoPlanes());
+        const digitada = op(9);
+        act(() => result.current.setPlanes({ [CLAVE]: { contexto: CONTEXTO, operaciones: [digitada] } }));
+
+        act(() => result.current.cargar([{ contexto: CONTEXTO, operaciones: [op(1)], version: 1 }]));
+
+        expect(result.current.planes[CLAVE].operaciones).toEqual([digitada]);
     });
 });

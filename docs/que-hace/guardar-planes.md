@@ -21,7 +21,9 @@ arquitectura: [ADR 0002](../adr/0002-planes-guardados-en-sql-server-desde-mock.m
 
 - `pages/usePlanes.ts` guarda, por contexto, el plan actual y el último guardado (operaciones y versión). Una operación está guardada si
   es el mismo objeto que se cargó o se envió al guardar; por eso una cifra igual digitada de nuevo sigue pendiente.
-  `PlanesProvider` carga lo guardado antes de mostrar las pantallas; si no puede, abre con el plan vacío y lo registra en la consola.
+  `PlanesProvider` carga lo guardado al abrir la aplicación sin bloquearla: solo Planeación y SO Móvil esperan, con «Cargando planes
+  guardados…» (`ConPlanesCargados`). Lo guardado no reemplaza un plan ya digitado en la sesión. Si no puede cargarlo, abre con el plan
+  vacío y lo registra en la consola.
 - `GET /api/Planeacion/planes` devuelve todos los planes guardados. `PUT /api/Planeacion/planes` recibe hasta 50 planes con la versión
   que el navegador conoce (0 si nunca se guardó), reemplaza sus operaciones y sube la versión, todo en una transacción. Una versión
   distinta de la guardada responde 409; el mismo plan dos veces en una solicitud, 400. Sin base configurada, ambos responden 503.

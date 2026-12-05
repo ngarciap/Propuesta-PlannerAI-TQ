@@ -11,7 +11,7 @@ import { LoggedOut } from './pages/LoggedOut';
 
 import HealthCheckPage from './modules/healthcheck/pages/HealthCheckPage';
 import PlaneacionPage from './modules/planeacion/pages/PlaneacionPage';
-import { PlanesProvider } from './modules/planeacion/pages/PlanesContext';
+import { ConPlanesCargados, PlanesProvider } from './modules/planeacion/pages/PlanesContext';
 import SoMovilPage from './modules/planeacion/pages/SoMovilPage';
 
 function App() {
@@ -29,8 +29,8 @@ function App() {
           }>
             <Route index element={<Inicio />} />
 
-            <Route path="planeacion" element={<RequireRol roles={[ROLES.PLANNER]}><PlaneacionPage /></RequireRol>} />
-            <Route path="so-movil" element={<RequireRol roles={[ROLES.PLANNER]}><SoMovilPage /></RequireRol>} />
+            <Route path="planeacion" element={<RequireRol roles={[ROLES.PLANNER]}><ConPlanesCargados><PlaneacionPage /></ConPlanesCargados></RequireRol>} />
+            <Route path="so-movil" element={<RequireRol roles={[ROLES.PLANNER]}><ConPlanesCargados><SoMovilPage /></ConPlanesCargados></RequireRol>} />
             <Route path="healthcheck" element={<RequireRol roles={[ROLES.ADMIN]}><HealthCheckPage /></RequireRol>} />
 
 

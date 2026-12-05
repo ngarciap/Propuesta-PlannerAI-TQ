@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
-import { PlanesContext, useEstadoPlanes } from './usePlanes';
+import { PlanesContext, useEstadoPlanes, usePlanes } from './usePlanes';
 
 export function PlanesProvider({ children }: { children: ReactNode }) {
     const estado = useEstadoPlanes();
@@ -21,5 +21,11 @@ export function PlanesProvider({ children }: { children: ReactNode }) {
         return () => window.removeEventListener('beforeunload', avisar);
     }, [cambios]);
 
-    return <PlanesContext.Provider value={estado}>{listo ? children : null}</PlanesContext.Provider>;
+    return <PlanesContext.Provider value={{ ...estado, listo }}>{children}</PlanesContext.Provider>;
+}
+
+export function ConPlanesCargados({ children }: { children: ReactNode }) {
+    const { listo } = usePlanes();
+    if (listo) return children;
+    return <p data-testid="planes-cargando" className="p-4 text-sm text-gray">Cargando planes guardados…</p>;
 }
