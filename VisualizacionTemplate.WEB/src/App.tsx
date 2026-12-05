@@ -6,6 +6,7 @@ import { RequireRol } from './auth/RequireRol';
 import { ALLOWED_ROLES, ROLES } from './auth/roles';
 
 import { AuthCallback } from './pages/AuthCallback';
+import { Inicio } from './pages/Inicio';
 import { LoggedOut } from './pages/LoggedOut';
 
 import HealthCheckPage from './modules/healthcheck/pages/HealthCheckPage';
@@ -26,12 +27,7 @@ function App() {
               </PlanesProvider>
             </RequireAuth>
           }>
-            <Route index element={
-              <div className="flex flex-col items-center justify-center h-full text-gray">
-                <h2 className="text-2xl font-bold mb-2 text-gray-fore">Bienvenido a la Plantilla de Visualización</h2>
-                <p>Selecciona una opción del menú para comenzar.</p>
-              </div>
-            } />
+            <Route index element={<Inicio />} />
 
             <Route path="planeacion" element={<RequireRol roles={[ROLES.PLANNER]}><PlaneacionPage /></RequireRol>} />
             <Route path="so-movil" element={<RequireRol roles={[ROLES.PLANNER]}><SoMovilPage /></RequireRol>} />

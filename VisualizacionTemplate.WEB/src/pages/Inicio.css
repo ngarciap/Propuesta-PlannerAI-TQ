@@ -1,0 +1,166 @@
+.boton-inicio {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  height: 7rem;
+  padding: 0 2rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-primary-soft);
+  background: var(--color-primary-pale);
+  color: var(--color-primary-fore);
+  font-size: 1.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.boton-inicio:hover,
+.boton-inicio:focus-visible {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+
+.boton-inicio[aria-disabled='true'] {
+  cursor: default;
+}
+
+.muneco {
+  position: absolute;
+  right: 2rem;
+  bottom: 0;
+  height: 100%;
+  color: var(--color-primary);
+}
+
+.muneco * {
+  transform-box: view-box;
+}
+
+.muneco-cuerpo {
+  transform: translateY(95px);
+}
+
+.muneco-brazo-izq,
+.muneco-brazo-der {
+  transform-origin: 30px 32px;
+}
+
+.muneco-cabeza {
+  transform-origin: 30px 26px;
+}
+
+.muneco-gafas,
+.muneco-tabla,
+.muneco-idea {
+  opacity: 0;
+}
+
+.muneco-tabla {
+  transform-origin: 30px 44px;
+}
+
+.boton-inicio:hover .muneco-cuerpo,
+.boton-inicio:focus-visible .muneco-cuerpo {
+  animation: muneco-levantarse 3s ease-out forwards;
+}
+
+.boton-inicio:hover .muneco-brazo-izq,
+.boton-inicio:focus-visible .muneco-brazo-izq {
+  animation: muneco-estirar-izq 3s ease-in-out forwards;
+}
+
+.boton-inicio:hover .muneco-planear .muneco-brazo-der,
+.boton-inicio:focus-visible .muneco-planear .muneco-brazo-der {
+  animation: muneco-mano-al-menton 3s ease-in-out forwards;
+}
+
+.boton-inicio:hover .muneco-informes .muneco-brazo-der,
+.boton-inicio:focus-visible .muneco-informes .muneco-brazo-der {
+  animation: muneco-estirar-der 3s ease-in-out forwards;
+}
+
+.boton-inicio:hover .muneco-gafas,
+.boton-inicio:focus-visible .muneco-gafas {
+  animation: muneco-ponerse-gafas 3s ease-out forwards;
+}
+
+.boton-inicio:hover .muneco-planear .muneco-cabeza,
+.boton-inicio:focus-visible .muneco-planear .muneco-cabeza {
+  animation: muneco-pensar 3s ease-in-out forwards;
+}
+
+.boton-inicio:hover .muneco-idea,
+.boton-inicio:focus-visible .muneco-idea {
+  animation: muneco-aparecer-idea 3s ease-out forwards;
+}
+
+.boton-inicio:hover .muneco-tabla,
+.boton-inicio:focus-visible .muneco-tabla {
+  animation: muneco-sacar-tabla 3s ease-out forwards;
+}
+
+.boton-inicio:hover .muneco-informes .muneco-cabeza,
+.boton-inicio:focus-visible .muneco-informes .muneco-cabeza {
+  animation: muneco-leer 1.6s ease-in-out 3s infinite;
+}
+
+@keyframes muneco-levantarse {
+  0% { transform: translateY(95px); }
+  15%, 100% { transform: translateY(0); }
+}
+
+@keyframes muneco-estirar-izq {
+  0%, 15% { transform: rotate(0); }
+  28%, 40% { transform: rotate(85deg); }
+  34% { transform: rotate(92deg); }
+  50%, 100% { transform: rotate(0); }
+}
+
+@keyframes muneco-estirar-der {
+  0%, 15% { transform: rotate(0); }
+  28%, 40% { transform: rotate(-85deg); }
+  34% { transform: rotate(-92deg); }
+  50%, 100% { transform: rotate(0); }
+}
+
+@keyframes muneco-mano-al-menton {
+  0%, 15% { transform: rotate(0); }
+  28%, 40% { transform: rotate(-85deg); }
+  34% { transform: rotate(-92deg); }
+  50%, 70% { transform: rotate(0); }
+  85%, 100% { transform: rotate(-75deg) scale(0.65); }
+}
+
+@keyframes muneco-ponerse-gafas {
+  0%, 52% { opacity: 0; transform: translateY(-12px); }
+  65%, 100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes muneco-pensar {
+  0%, 75% { transform: rotate(0); }
+  88%, 100% { transform: rotate(10deg); }
+}
+
+@keyframes muneco-aparecer-idea {
+  0%, 85% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes muneco-sacar-tabla {
+  0%, 52% { opacity: 0; transform: scale(0.2); }
+  65%, 100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes muneco-leer {
+  0%, 100% { transform: rotate(6deg) translateY(1px); }
+  50% { transform: rotate(-6deg) translateY(1px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton-inicio .muneco * {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+}
