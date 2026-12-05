@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Select } from '../../../components/Common/Input';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
-import { formatearCifra } from '../services/formato';
-import { FILAS, celda, promedioSinAtipicos, ritmos, type FilaSoMovil } from '../services/soMovil';
+import {
+    FILA_DE_EXCEL, RITMO_DE_EXCEL, celda, claveDeColumna, formatoRitmo, moneda, promedioSinAtipicos, ritmos, textoCelda,
+} from '../services/soMovil';
 import type { ColumnaSoMovil, Contextos, Escenario, Operacion, SoMovil } from '../types/planeacion.types';
 import { Celda } from './Cuadricula';
+import { ANCHO_TABLA, CELDAS, COLUMNAS, COMBINADAS, ESTILOS, FILAS } from './plantillaSoMovil';
 import { claveDePlan, usePlanes, type Planes } from './usePlanes';
 
 const ESCENARIOS: Escenario[] = ['PPTO', '1RA. REV.', '2DA. REV.', '3RA. REV.', '4TA. REV.'];
 const TODOS = '';
-const UN_DECIMAL = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const CELDA = 'px-[3px] whitespace-nowrap overflow-visible';
+const LISTA = 'bg-transparent font-normal outline-none cursor-pointer';
 
 interface Filtros {
     escenario: Escenario;
@@ -19,13 +21,22 @@ interface Filtros {
     mercado: string | null;
 }
 
-const opciones = (valores: string[], todos?: string) =>
-    [...(todos ? [{ value: TODOS, label: todos }] : []), ...valores.map((v) => ({ value: v, label: v }))];
+interface ListaProps {
+    testId: string;
+    etiqueta: string;
+    valor: string;
+    opciones: string[];
+    todos?: string;
+    onCambiar: (valor: string) => void;
+}
 
-function texto(columna: ColumnaSoMovil, fila: FilaSoMovil, valor: number | null): string {
-    if (valor === null) return '';
-    if (fila.tipo === 'variacion' || columna.tipo === 'variacion') return `${UN_DECIMAL.format(valor * 100)} % ∆`;
-    return formatearCifra(valor, columna.tipo === 'cumplimiento' ? 'porcentaje' : 'unidades');
+function Lista({ testId, etiqueta, valor, opciones, todos, onCambiar }: ListaProps) {
+    return (
+        <select data-testid={testId} aria-label={etiqueta} value={valor} onChange={(e) => onCambiar(e.target.value)} className={LISTA}>
+            {todos && <option value={TODOS}>{todos}</option>}
+            {opciones.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+    );
 }
 
 function mesesFijados(operaciones: Operacion[], mercado: string): Set<number> {
@@ -37,14 +48,6 @@ function mesesFijados(operaciones: Operacion[], mercado: string): Set<number> {
         }
     }
     return fijados;
-}
-
-function grupos(columnas: ColumnaSoMovil[]) {
-    return columnas.reduce<{ nombre: string; ancho: number }[]>((acc, c) => {
-        const ultimo = acc[acc.length - 1];
-        if (ultimo?.nombre === c.grupo) ultimo.ancho += 1; else acc.push({ nombre: c.grupo, ancho: 1 });
-        return acc;
-    }, []);
 }
 
 export default function SoMovilPage() {
@@ -103,137 +106,143 @@ export default function SoMovilPage() {
     };
 
     const cambiar = (cambios: Partial<Filtros>) => filtros && setFiltros({ ...filtros, ...cambios });
-    const cifras = informe?.columnas.filter((c) => c.tipo === 'cifra') ?? [];
-    const historicas = cifras.filter((c) => c.historica);
+
+    const columnaDe = (letra: string): ColumnaSoMovil | undefined => {
+        const clave = informe && claveDeColumna(letra, informe.revision_visible);
+        return clave ? porClave[clave] : undefined;
+    };
+    const historicas = (informe?.columnas ?? []).filter((c) => c.historica);
+
+    const filtrosEnCelda = (id: string): ReactNode => {
+        if (!contextos || !filtros || !informe) return undefined;
+        switch (id) {
+            case 'B17':
+                return (
+                    <>
+                        {`MERCADO POSICIÓN UN ${moneda(filtros.pais)} - `}
+                        <Lista testId="somovil-escenario" etiqueta="Escenario" valor={filtros.escenario} opciones={ESCENARIOS}
+                            onCambiar={(v) => cambiar({ escenario: v as Escenario })} />
+                    </>
+                );
+            case 'D18':
+                return <Lista testId="somovil-pais" etiqueta="País" valor={filtros.pais} opciones={contextos.paises}
+                    onCambiar={(v) => cambiar({ pais: v, mercado: null })} />;
+            case 'M18':
+                return (
+                    <>
+                        <Lista testId="somovil-linea" etiqueta="Línea" valor={filtros.linea ?? TODOS} opciones={contextos.lineas}
+                            todos="(Todas)" onCambiar={(v) => cambiar({ linea: v || null, mercado: null })} />
+                        {' › '}
+                        <Lista testId="somovil-mercado" etiqueta="Mercado" valor={filtros.mercado ?? TODOS} opciones={informe.mercados}
+                            todos="(Todos)" onCambiar={(v) => cambiar({ mercado: v || null })} />
+                    </>
+                );
+            case 'AR18':
+                return <Lista testId="somovil-tipo-venta" etiqueta="Tipo venta" valor={filtros.tipo_venta} opciones={contextos.tipos_venta}
+                    onCambiar={(v) => cambiar({ tipo_venta: v })} />;
+            case 'D19':
+            case 'M19':
+                return '(Todas)';
+            default:
+                return undefined;
+        }
+    };
+
+    const contenido = (letra: string, fila: number): ReactNode => {
+        const id = `${letra}${fila}`;
+        const propio = filtrosEnCelda(id);
+        if (propio !== undefined) return propio;
+        const columna = columnaDe(letra);
+        if (columna && (fila === 21 || fila === 22)) return fila === 21 ? columna.titulo : columna.subtitulo;
+        const filaInforme = FILA_DE_EXCEL[fila];
+        if (columna && filaInforme && informe) return textoCelda(columna, filaInforme, celda(columna, filaInforme, porClave));
+        const trimestre = RITMO_DE_EXCEL[fila];
+        if (trimestre !== undefined) {
+            if (letra === 'M') return formatoRitmo(promedioSinAtipicos(historicas.map((c) => ritmos(c, porClave)[trimestre]))?.promedio ?? null);
+            if (columna?.tipo === 'cifra') return formatoRitmo(ritmos(columna, porClave)[trimestre]);
+        }
+        return CELDAS[id]?.[1] ?? '';
+    };
+
+    const testIdDe = (letra: string, fila: number): string | undefined => {
+        const columna = columnaDe(letra);
+        if (columna && FILA_DE_EXCEL[fila]) return `somovil-${columna.clave}-${FILA_DE_EXCEL[fila].clave}`;
+        if (letra === 'M' && RITMO_DE_EXCEL[fila] !== undefined) return `somovil-ritmo-t${RITMO_DE_EXCEL[fila] + 1}-prom`;
+        return undefined;
+    };
+
+    const dibujarFila = (fila: number, alto: string, cubiertas: Set<string>) => {
+        const filaInforme = FILA_DE_EXCEL[fila];
+        const trimestre = RITMO_DE_EXCEL[fila];
+        const testId = filaInforme ? `somovil-fila-${filaInforme.clave}` : trimestre !== undefined ? `somovil-ritmo-t${trimestre + 1}` : undefined;
+        return (
+            <tr key={fila} data-testid={testId} className={alto}>
+                {COLUMNAS.map(([letra]) => {
+                    const id = `${letra}${fila}`;
+                    if (cubiertas.has(id)) return null;
+                    const clase = `${CELDA} ${ESTILOS[CELDAS[id]?.[0] ?? 0]}`;
+                    const columna = columnaDe(letra);
+                    if (columna?.editable && filaInforme?.tipo === 'mes' && informe) {
+                        const mes = filaInforme.meses[0] + 1;
+                        return (
+                            <Celda key={letra} testId={testIdDe(letra, fila)!} variable="mercado" editable base={clase}
+                                valor={celda(columna, filaInforme, porClave)}
+                                titulo={`${filaInforme.etiqueta} ${columna.subtitulo}${fijados.has(mes) ? ' · fijado' : ''}`}
+                                clase="" onCambiar={(v) => void editar(mes, v)} />
+                        );
+                    }
+                    const [ancho, altoCombinado] = COMBINADAS[id] ?? [1, 1];
+                    return (
+                        <td key={letra} data-testid={testIdDe(letra, fila)} colSpan={ancho > 1 ? ancho : undefined}
+                            rowSpan={altoCombinado > 1 ? altoCombinado : undefined} className={clase}>
+                            {contenido(letra, fila)}
+                        </td>
+                    );
+                })}
+            </tr>
+        );
+    };
+
+    const cubiertas = new Set<string>();
+    const letras = COLUMNAS.map(([l]) => l);
+    for (const [origen, [ancho, alto]] of Object.entries(COMBINADAS)) {
+        const letra = origen.match(/^[A-Z]+/)![0];
+        const fila = Number(origen.slice(letra.length));
+        const filas = FILAS.map(([f]) => f);
+        for (const f of filas.slice(filas.indexOf(fila), filas.indexOf(fila) + alto)) {
+            for (const l of letras.slice(letras.indexOf(letra), letras.indexOf(letra) + ancho)) {
+                if (`${l}${f}` !== origen) cubiertas.add(`${l}${f}`);
+            }
+        }
+    }
+    const grupo = (desde: number, hasta: number) => FILAS.filter(([f]) => f >= desde && f <= hasta).map(([f, alto]) => dibujarFila(f, alto, cubiertas));
 
     return (
-        <div className="space-y-4 p-4">
-            <section data-testid="planeacion-somovil-filtros" data-estado={contextos ? 'listo' : 'cargando'}
-                className="flex flex-wrap items-end gap-3 rounded-xl border border-gray-soft bg-white p-3 shadow-sm">
-                {contextos && filtros && (
-                    <>
-                        <Select label="Escenario" data-testid="somovil-escenario" value={filtros.escenario} options={opciones(ESCENARIOS)}
-                            onChange={(e) => cambiar({ escenario: e.target.value as Escenario })} />
-                        <Select label="País" data-testid="somovil-pais" value={filtros.pais} options={opciones(contextos.paises)}
-                            onChange={(e) => cambiar({ pais: e.target.value, mercado: null })} />
-                        <Select label="Tipo venta" data-testid="somovil-tipo-venta" value={filtros.tipo_venta} options={opciones(contextos.tipos_venta)}
-                            onChange={(e) => cambiar({ tipo_venta: e.target.value })} />
-                        <Select label="Línea" data-testid="somovil-linea" value={filtros.linea ?? TODOS} options={opciones(contextos.lineas, '(Todas)')}
-                            onChange={(e) => cambiar({ linea: e.target.value || null, mercado: null })} />
-                        <Select label="Mercado" data-testid="somovil-mercado" value={filtros.mercado ?? TODOS}
-                            options={opciones(informe?.mercados ?? [], '(Todos)')}
-                            onChange={(e) => cambiar({ mercado: e.target.value || null })} />
-                    </>
-                )}
-            </section>
-
+        <div className="space-y-3 p-4">
             {error && (
                 <div role="alert" data-testid="somovil-error" className="flex items-start justify-between gap-3 rounded-lg bg-error-soft px-4 py-2 text-sm text-error-fore">
                     <span>{error}</span>
                     <button type="button" data-testid="somovil-error-cerrar" onClick={() => setError(null)} className="underline">Cerrar</button>
                 </div>
             )}
-
             {informe && (
                 <>
-                    <section data-testid="planeacion-somovil-proyeccion"
-                        className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-soft bg-white px-4 py-2 text-sm shadow-sm">
-                        <span className="font-semibold text-gray-fore">Nueva Proyección {informe.ano + 1}</span>
-                        <span data-testid="somovil-estado-edicion" className="text-gray">
+                    <section data-testid="planeacion-somovil-proyeccion" className="flex flex-wrap items-center gap-3 text-sm text-gray">
+                        <span data-testid="somovil-estado-edicion">
                             {informe.editable
                                 ? `${fijados.size} mes(es) fijado(s) en ${filtros?.mercado}; borre una cifra para volver al forecast.`
                                 : 'Filtre un mercado para planear.'}
                         </span>
-                        <span className="ml-auto text-gray">Corte: real hasta el mes {informe.mes_corte} de {informe.ano} · datos sintéticos</span>
+                        <span className="ml-auto">Real hasta el mes {informe.mes_corte} de {informe.ano} · datos sintéticos</span>
                     </section>
-
                     <section data-testid="planeacion-somovil-informe" data-estado={cargando ? 'cargando' : 'listo'} aria-busy={cargando}
-                        className="rounded-xl border border-gray-soft bg-white shadow-sm">
-                        <h2 className="px-4 pt-3 text-base font-semibold text-gray-fore">MERCADO POSICIÓN UN - {informe.escenario}</h2>
-                        <div className="overflow-x-auto p-2">
-                            <table className="min-w-full text-sm">
-                                <thead className="bg-gray-pale text-xs text-gray-fore">
-                                    <tr>
-                                        <th className="sticky left-0 bg-gray-pale" />
-                                        {grupos(informe.columnas).map((g, i) => (
-                                            <th key={i} colSpan={g.ancho} className="border-l border-gray-soft px-2 py-1 text-center">{g.nombre}</th>
-                                        ))}
-                                    </tr>
-                                    <tr>
-                                        <th className="sticky left-0 bg-gray-pale" />
-                                        {informe.columnas.map((c) => <th key={c.clave} className="px-2 pt-1 text-right whitespace-nowrap">{c.titulo}</th>)}
-                                    </tr>
-                                    <tr>
-                                        <th className="sticky left-0 bg-gray-pale px-2 text-left">Mes</th>
-                                        {informe.columnas.map((c) => <th key={c.clave} className="px-2 pb-1 text-right font-normal whitespace-nowrap">{c.subtitulo}</th>)}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {FILAS.map((f) => {
-                                        const resumen = f.tipo === 'suma' || f.tipo === 'movil';
-                                        return (
-                                            <tr key={f.clave} data-testid={`somovil-fila-${f.clave}`}
-                                                className={resumen ? 'bg-primary-pale font-semibold' : f.tipo === 'variacion' ? 'bg-white text-xs text-gray' : 'bg-white'}>
-                                                <th scope="row" className="sticky left-0 bg-inherit px-2 py-1 text-left whitespace-nowrap">{f.etiqueta}</th>
-                                                {informe.columnas.map((c) => {
-                                                    const valor = celda(c, f, porClave, informe.mes_corte);
-                                                    const testId = `somovil-${c.clave}-${f.clave}`;
-                                                    if (c.editable && f.tipo === 'mes') {
-                                                        const mes = f.meses[0] + 1;
-                                                        return (
-                                                            <Celda key={c.clave} testId={testId} valor={valor} variable="mercado" editable
-                                                                titulo={`${f.etiqueta} ${c.subtitulo}`}
-                                                                clase={fijados.has(mes) ? 'bg-primary-soft text-primary-fore font-semibold' : 'bg-accent-pale'}
-                                                                onCambiar={(v) => void editar(mes, v)} />
-                                                        );
-                                                    }
-                                                    return (
-                                                        <td key={c.clave} data-testid={testId} className="px-2 py-1 text-right whitespace-nowrap">
-                                                            {texto(c, f, valor)}
-                                                        </td>
-                                                    );
-                                                })}
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
-
-                    <section data-testid="planeacion-somovil-ritmos" className="rounded-xl border border-gray-soft bg-white shadow-sm">
-                        <h2 className="px-4 pt-3 text-base font-semibold text-gray-fore">RITMOS HISTÓRICOS TRIMESTRALES</h2>
-                        <div className="overflow-x-auto p-2">
-                            <table className="min-w-full text-sm">
-                                <thead className="bg-gray-pale text-xs text-gray-fore">
-                                    <tr>
-                                        <th className="px-2 py-1 text-left">Trimestre</th>
-                                        <th className="px-2 text-right">PROM 5 AÑOS</th>
-                                        <th className="px-2 text-right">Lím. sup.</th>
-                                        <th className="px-2 text-right">Lím. inf.</th>
-                                        {cifras.map((c) => <th key={c.clave} className="px-2 text-right whitespace-nowrap">{c.titulo} {c.subtitulo}</th>)}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {[0, 1, 2, 3].map((q) => {
-                                        const prom = promedioSinAtipicos(historicas.map((c) => ritmos(c, porClave)[q]));
-                                        return (
-                                            <tr key={q} data-testid={`somovil-ritmo-t${q + 1}`}>
-                                                <th scope="row" className="px-2 py-1 text-left">{q + 1} TRIM</th>
-                                                <td data-testid={`somovil-ritmo-t${q + 1}-prom`} className="px-2 text-right font-semibold">
-                                                    {formatearCifra(prom?.promedio ?? null, 'indice')}
-                                                </td>
-                                                <td className="px-2 text-right text-gray">{formatearCifra(prom?.superior ?? null, 'indice')}</td>
-                                                <td className="px-2 text-right text-gray">{formatearCifra(prom?.inferior ?? null, 'indice')}</td>
-                                                {cifras.map((c) => (
-                                                    <td key={c.clave} className="px-2 text-right">{formatearCifra(ritmos(c, porClave)[q], 'indice')}</td>
-                                                ))}
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
+                        className="overflow-x-auto bg-white">
+                        <table className={`table-fixed border-collapse ${ANCHO_TABLA}`}>
+                            <colgroup>{COLUMNAS.map(([letra, ancho]) => <col key={letra} className={ancho} />)}</colgroup>
+                            <tbody data-testid="planeacion-somovil-filtros">{grupo(17, 20)}</tbody>
+                            <tbody>{grupo(21, 50)}</tbody>
+                            <tbody data-testid="planeacion-somovil-ritmos">{grupo(51, 68)}</tbody>
+                        </table>
                     </section>
                 </>
             )}

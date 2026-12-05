@@ -1,6 +1,6 @@
 import type { ColumnaSoMovil } from '../types/planeacion.types';
 
-export type TipoFila = 'mes' | 'suma' | 'movil' | 'variacion';
+export type TipoFila = 'mes' | 'suma' | 'variacion';
 
 export interface FilaSoMovil {
     clave: string;
@@ -29,7 +29,7 @@ export const FILAS: FilaSoMovil[] = TRIMESTRES.flatMap((meses, q) => {
         filas.push({ clave, etiqueta, tipo: 'suma', meses: rango(0, hasta) }, variacionDe(clave));
     }
     return filas;
-}).concat([{ clave: 'movil', etiqueta: 'AÑO MOVIL', tipo: 'movil', meses: [] }, variacionDe('movil')]);
+});
 
 const FILA_POR_CLAVE = Object.fromEntries(FILAS.map((f) => [f.clave, f]));
 const finito = (v: Valor | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -39,49 +39,30 @@ function sumar(valores: Valor[], meses: number[]): Valor {
     return presentes.length ? presentes.reduce((a, b) => a + b, 0) : null;
 }
 
-/** RN-82: los 12 meses que terminan en el mes de corte; los anteriores al año salen de la columna con la que se compara. */
-export function anoMovil(columna: ColumnaSoMovil, porClave: PorClave, corte: number): Valor {
-    const propios = columna.valores.slice(0, corte);
-    const previa = corte < 12 ? porClave[columna.comparar_con ?? '']?.valores.slice(corte) : [];
-    if (!previa) return null;
-    const meses = [...previa, ...propios];
-    return meses.length === 12 && meses.every(finito) ? meses.reduce((a, b) => a + b, 0) : null;
-}
-
-function sumaDeFila(columna: ColumnaSoMovil, fila: FilaSoMovil, porClave: PorClave, corte: number): Valor {
-    return fila.tipo === 'movil' ? anoMovil(columna, porClave, corte) : sumar(columna.valores, fila.meses);
-}
-
 /** IND-14: base ÷ referencia sobre los meses en que la base tiene cifra. */
-export function razon(base: ColumnaSoMovil, referencia: ColumnaSoMovil, fila: FilaSoMovil, porClave: PorClave, corte: number): Valor {
-    if (fila.tipo === 'movil') {
-        const [b, r] = [anoMovil(base, porClave, corte), anoMovil(referencia, porClave, corte)];
-        return finito(b) && finito(r) && r !== 0 ? b / r : null;
-    }
+export function razon(base: ColumnaSoMovil, referencia: ColumnaSoMovil, fila: FilaSoMovil): Valor {
     const meses = fila.meses.filter((m) => finito(base.valores[m]));
     const den = sumar(referencia.valores, meses);
     return meses.length && finito(den) && den !== 0 ? (sumar(base.valores, meses) as number) / den : null;
 }
 
 /** IND-15: actual ÷ comparación − 1, solo si ambas son mayores que 0. */
-export function variacion(actual: ColumnaSoMovil, comparacion: ColumnaSoMovil, fila: FilaSoMovil, porClave: PorClave, corte: number): Valor {
-    const r = razon(actual, comparacion, fila, porClave, corte);
-    const a = fila.tipo === 'movil' ? anoMovil(actual, porClave, corte) : sumar(actual.valores, fila.meses);
+export function variacion(actual: ColumnaSoMovil, comparacion: ColumnaSoMovil, fila: FilaSoMovil): Valor {
+    const r = razon(actual, comparacion, fila);
+    const a = sumar(actual.valores, fila.meses);
     return finito(r) && r > 0 && finito(a) && a > 0 ? r - 1 : null;
 }
 
-export function celda(columna: ColumnaSoMovil, fila: FilaSoMovil, porClave: PorClave, corte: number): Valor {
+export function celda(columna: ColumnaSoMovil, fila: FilaSoMovil, porClave: PorClave): Valor {
     if (columna.tipo === 'cifra') {
-        if (fila.tipo !== 'variacion') return sumaDeFila(columna, fila, porClave, corte);
+        if (fila.tipo !== 'variacion') return sumar(columna.valores, fila.meses);
         const comparada = porClave[columna.comparar_con ?? ''];
-        return comparada ? variacion(columna, comparada, FILA_POR_CLAVE[fila.de!], porClave, corte) : null;
+        return comparada ? variacion(columna, comparada, FILA_POR_CLAVE[fila.de!]) : null;
     }
     if (fila.tipo === 'variacion') return null;
     const [base, referencia] = [porClave[columna.base ?? ''], porClave[columna.referencia ?? '']];
     if (!base || !referencia) return null;
-    return columna.tipo === 'cumplimiento'
-        ? razon(base, referencia, fila, porClave, corte)
-        : variacion(base, referencia, fila, porClave, corte);
+    return columna.tipo === 'cumplimiento' ? razon(base, referencia, fila) : variacion(base, referencia, fila);
 }
 
 function trimestre(valores: Valor[] | undefined, q: number): Valor {
@@ -115,4 +96,55 @@ export function promedioSinAtipicos(valores: Valor[]): PromedioSinAtipicos | nul
     const [inferior, superior] = [media - desviacion, media + desviacion];
     const dentro = v.filter((x) => x >= inferior && x <= superior);
     return { promedio: dentro.reduce((a, b) => a + b, 0) / dentro.length, superior, inferior };
+}
+
+const FIJAS: Record<string, string> = {
+    B: 'real_5', D: 'real_4', F: 'real_3', H: 'real_2', J: 'real_1', O: 'ppto', AQ: 'real', AR: 'cump_real', AS: 'var_real',
+    AT: 'cump_real_rev', AV: 'ppto_1', BC: 'nueva_0', BE: 'nueva_1', BS: 'pron_0', BU: 'pron_1', BW: 'pron_2',
+};
+const DE_REVISION: Record<string, string> = { AJ: 'rev', AK: 'cump_rev', AN: 'aprox' };
+
+/** El bloque de revisión del libro (AJ:AN) muestra la revisión visible del corte. */
+export function claveDeColumna(letra: string, revision: number): string | null {
+    return FIJAS[letra] ?? (DE_REVISION[letra] ? `${DE_REVISION[letra]}${revision}` : null);
+}
+
+const FILAS_EXCEL = ['m1', 'm2', 'm3', 't1', 'var_t1', 'm4', 'm5', 'm6', 't2', 'var_t2', '6m', 'var_6m', 'm7', 'm8', 'm9', 't3',
+    'var_t3', '9m', 'var_9m', 'm10', 'm11', 'm12', 't4', 'var_t4', 'ano', 'var_ano'];
+export const FILA_DE_EXCEL: Record<number, FilaSoMovil> = Object.fromEntries(FILAS_EXCEL.map((c, i) => [23 + i, FILA_POR_CLAVE[c]]));
+export const RITMO_DE_EXCEL: Record<number, number> = { 59: 0, 60: 1, 61: 2, 62: 3 };
+
+const mesesDe = (fila: FilaSoMovil) => (fila.tipo === 'variacion' ? FILA_POR_CLAVE[fila.de!].meses : fila.meses);
+
+/** Qué celdas tienen fórmula en el libro: cada revisión desde su trimestre, el Cump. % de revisión solo en resúmenes. */
+export function tieneContenido(clave: string, fila: FilaSoMovil): boolean {
+    const revision = /^(rev|cump_rev)(\d)$/.exec(clave);
+    if (revision) {
+        const inicio = 3 * (Number(revision[2]) - 1);
+        if (revision[1] === 'cump_rev') return fila.tipo === 'suma' && Math.max(...fila.meses) >= inicio;
+        return mesesDe(fila).some((m) => m >= inicio);
+    }
+    if (clave === 'real') return fila.tipo !== 'variacion';
+    if (clave === 'cump_real_rev') return fila.tipo === 'mes' || /^t\d$/.test(fila.clave);
+    return true;
+}
+
+const ENTERO = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
+const HASTA_UN_DECIMAL = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1, useGrouping: false });
+const UN_DECIMAL = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+export const formatoDelta = (v: number) => `${HASTA_UN_DECIMAL.format(Math.round(v * 1000) / 10)}% ∆`;
+export const formatoPorcentaje = (v: number) => `${ENTERO.format(Math.round(v * 100))}%`;
+export const formatoRitmo = (v: number | null) => (v === null ? '' : `${UN_DECIMAL.format(v * 100)}%`);
+
+/** El texto que muestra el libro: una cifra sin dato es 0 y una razón sin dato queda en blanco. */
+export function textoCelda(columna: ColumnaSoMovil, fila: FilaSoMovil, valor: Valor): string {
+    if (!tieneContenido(columna.clave, fila)) return '';
+    if (fila.tipo === 'variacion' || columna.tipo === 'variacion') return valor === null ? '' : formatoDelta(valor);
+    if (columna.tipo === 'cumplimiento') return valor === null ? '' : formatoPorcentaje(valor);
+    return ENTERO.format(valor ?? 0);
+}
+
+export function moneda(pais: string): string {
+    return pais === 'Colombia' ? '(MILLONES DE PESOS)' : '(MILES DE DÓLARES)';
 }

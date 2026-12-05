@@ -170,7 +170,6 @@ class SolicitudSoMovil(BaseModel):
 class ColumnaSoMovil(BaseModel):
     clave: str
     tipo: Literal["cifra", "cumplimiento", "variacion"]
-    grupo: str
     titulo: str
     subtitulo: str
     valores: list[Optional[float]] = Field(default_factory=list, description="12 meses; solo en las de tipo cifra")
@@ -185,6 +184,7 @@ class SoMovil(BaseModel):
     ano: int
     mes_corte: int
     escenario: Escenario
+    revision_visible: int = Field(ge=1, le=4)
     linea_del_mercado: Optional[str]
     mercados: list[str]
     editable: bool

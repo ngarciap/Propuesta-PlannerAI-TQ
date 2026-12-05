@@ -6,14 +6,14 @@ import type { ColumnaSoMovil, SoMovil, SolicitudSoMovil } from '../types/planeac
 import SoMovilPage from './SoMovilPage';
 
 const cifra = (clave: string, valor: number, extra: Partial<ColumnaSoMovil> = {}): ColumnaSoMovil => ({
-    clave, tipo: 'cifra', grupo: 'G', titulo: clave.toUpperCase(), subtitulo: '', valores: Array(12).fill(valor),
+    clave, tipo: 'cifra', titulo: clave.toUpperCase(), subtitulo: '', valores: Array(12).fill(valor),
     comparar_con: null, base: null, referencia: null, editable: false, historica: false, ...extra,
 });
 
 function informe(solicitud: SolicitudSoMovil): SoMovil {
     const editable = solicitud.mercado !== null;
     return {
-        ano: 2026, mes_corte: 10, escenario: solicitud.escenario, linea_del_mercado: editable ? 'Analgésicos' : null,
+        ano: 2026, mes_corte: 10, escenario: solicitud.escenario, revision_visible: 4, linea_del_mercado: editable ? 'Analgésicos' : null,
         mercados: ['Dolor y fiebre', 'Antigripales'], editable,
         columnas: [
             cifra('real_1', 100, { historica: true }),
@@ -56,7 +56,7 @@ describe('SoMovilPage', () => {
             escenario: 'PPTO', pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: null, planes: [],
         });
         expect(screen.getByTestId('somovil-real_1-ano')).toHaveTextContent('1.200');
-        expect(screen.getByTestId('somovil-nueva_0-var_ano')).toHaveTextContent('10,0 % ∆');
+        expect(screen.getByTestId('somovil-nueva_0-var_ano')).toHaveTextContent('10% ∆');
         expect(screen.getByTestId('planeacion-somovil-ritmos')).toBeInTheDocument();
     });
 

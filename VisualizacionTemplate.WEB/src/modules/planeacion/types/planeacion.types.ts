@@ -160,7 +160,6 @@ export interface SolicitudSoMovil {
 export interface ColumnaSoMovil {
     clave: string;
     tipo: 'cifra' | 'cumplimiento' | 'variacion';
-    grupo: string;
     titulo: string;
     subtitulo: string;
     /** IND-01: 12 meses; vacío en las columnas derivadas. */
@@ -177,6 +176,7 @@ export interface SoMovil {
     ano: number;
     mes_corte: number;
     escenario: Escenario;
+    revision_visible: number;
     linea_del_mercado: string | null;
     mercados: string[];
     editable: boolean;

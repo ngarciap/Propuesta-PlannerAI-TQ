@@ -661,42 +661,46 @@ def so_movil(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.SoMovil:
     escenario = COLUMNA_ESCENARIO[sol.escenario]
     columnas: list[s.ColumnaSoMovil] = []
 
-    def cifra(clave, grupo, titulo, subtitulo, valores, comparar_con=None, **extra):
-        columnas.append(s.ColumnaSoMovil(clave=clave, tipo="cifra", grupo=grupo, titulo=titulo, subtitulo=subtitulo,
+    def cifra(clave, titulo, subtitulo, valores, comparar_con=None, **extra):
+        columnas.append(s.ColumnaSoMovil(clave=clave, tipo="cifra", titulo=titulo, subtitulo=subtitulo,
                                          valores=_lista(valores), comparar_con=comparar_con, **extra))
 
-    def derivada(tipo, clave, grupo, titulo, subtitulo, base, referencia):
-        columnas.append(s.ColumnaSoMovil(clave=clave, tipo=tipo, grupo=grupo, titulo=titulo, subtitulo=subtitulo,
+    def derivada(tipo, clave, titulo, subtitulo, base, referencia):
+        columnas.append(s.ColumnaSoMovil(clave=clave, tipo=tipo, titulo=titulo, subtitulo=subtitulo,
                                          base=base, referencia=referencia))
 
     for k in range(5, 0, -1):
-        cifra(f"real_{k}", "HISTÓRICO", "AÑO", str(ano - k), meses("mercado_real", ano - k),
+        cifra(f"real_{k}", "AÑO", str(ano - k), meses("mercado_real", ano - k),
               f"real_{k + 1}" if k < 5 else None, historica=True)
-    cifra("ppto", "AÑO", "PPTO", str(ano), meses("mercado_ppto", ano), "real_1")
+    cifra("ppto", "PPTO", str(ano), meses("mercado_ppto", ano), "real_1")
     for n, o in enumerate(ORDINALES, 1):
-        cifra(f"rev{n}", "REVISIONES", f"{o}. REV.", "PTE. AÑO", meses(f"mercado_rev{n}", ano), "real_1")
-        derivada("cumplimiento", f"cump_rev{n}", "REVISIONES", "Cump. %", "(Ppto)", f"rev{n}", "ppto")
-        cifra(f"aprox{n}", "REVISIONES", f"{o}. APROX.", "PROX. AÑO", meses(f"mercado_rev{n}", ano + 1), f"rev{n}")
+        pendiente = np.where(np.arange(N_MESES) >= 3 * (n - 1), meses(f"mercado_rev{n}", ano), np.nan)
+        cifra(f"rev{n}", f"{o}. REV.", "PTE. AÑO", pendiente, "real_1")
+        derivada("cumplimiento", f"cump_rev{n}", "Cump. %", "(Ppto)", f"rev{n}", "ppto")
+        cifra(f"aprox{n}", f"{o}. APROX.", "PROX. AÑO", meses(f"mercado_rev{n}", ano + 1), f"rev{n}")
     vigente = min(4, -(-corte // 3))
-    cifra("real", "AÑO", "REAL", str(ano), meses("mercado_real", ano), "real_1")
-    derivada("cumplimiento", "cump_real", "AÑO", "Cump. %", "(Ppto)", "real", "ppto")
-    derivada("variacion", "var_real", "AÑO", "% ∆ +(-)", "", "real", "real_1")
-    derivada("cumplimiento", "cump_real_rev", "AÑO", "Cump. %", f"(Rev.{vigente})", "real", f"rev{vigente}")
+    cifra("real", "REAL", str(ano), meses("mercado_real", ano), "real_1")
+    derivada("cumplimiento", "cump_real", "Cump. %", "(Ppto)", "real", "ppto")
+    derivada("variacion", "var_real", "% ∆ +(-)", "", "real", "real_1")
+    derivada("cumplimiento", "cump_real_rev", "Cump. %", f"(Rev.{vigente})", "real", f"rev{vigente}")
 
     nueva = np.where(cerrado, meses("mercado_real", ano), meses(escenario, ano))
-    cifra("ppto_1", "PPTO", "PPTO", str(ano + 1), meses("mercado_ppto", ano + 1), "nueva_0")
-    cifra("ppto_2", "PPTO", "PPTO", str(ano + 2), meses("mercado_ppto", ano + 2), "ppto_1")
-    cifra("nueva_0", "NUEVA PROYECCIÓN", sol.escenario, str(ano), nueva, "real_1")
-    cifra("nueva_1", "NUEVA PROYECCIÓN", sol.escenario, str(ano + 1), _plan_mercado_ano_siguiente(df, sol, d, ano + 1),
+    if sol.escenario == "PPTO":
+        titulos = [("REAL", str(ano)), ("PPTO", str(ano + 1)), ("PPTO", str(ano + 2))]
+    else:
+        o = sol.escenario.split(".")[0]
+        titulos = [(f"{o}. REV.", "PTE. AÑO"), (f"{o}. APROX.", "PROX. AÑO"), (f"{o}. APROX.", "PROX. AÑO")]
+    cifra("ppto_1", "PPTO", str(ano + 1), meses("mercado_ppto", ano + 1), "nueva_0")
+    cifra("nueva_0", *titulos[0], nueva, "real_1")
+    cifra("nueva_1", *titulos[1], _plan_mercado_ano_siguiente(df, sol, d, ano + 1),
           "nueva_0", editable=sol.mercado is not None)
-    cifra("nueva_2", "NUEVA PROYECCIÓN", sol.escenario, str(ano + 2), meses("mercado_ppto", ano + 2), "nueva_1")
     pronostico = np.where(cerrado, meses("mercado_real", ano), meses("mercado_fcst", ano))
-    cifra("pron_0", "PROYECCIÓN PRONÓSTICO", sol.escenario, str(ano), pronostico, "real_1")
-    cifra("pron_1", "PROYECCIÓN PRONÓSTICO", sol.escenario, str(ano + 1), meses("mercado_fcst", ano + 1), "pron_0")
-    cifra("pron_2", "PROYECCIÓN PRONÓSTICO", sol.escenario, str(ano + 2), meses("mercado_fcst", ano + 2), "pron_1")
+    cifra("pron_0", *titulos[0], pronostico, "real_1")
+    cifra("pron_1", *titulos[1], meses("mercado_fcst", ano + 1), "pron_0")
+    cifra("pron_2", *titulos[2], meses("mercado_fcst", ano + 2), "pron_1")
 
     return s.SoMovil(
-        ano=ano, mes_corte=corte, escenario=sol.escenario,
+        ano=ano, mes_corte=corte, escenario=sol.escenario, revision_visible=min(4, corte // 3 + 1),
         linea_del_mercado=str(d["linea"].iloc[0]) if sol.mercado is not None else None,
         mercados=opciones, editable=sol.mercado is not None, columnas=columnas,
     )
