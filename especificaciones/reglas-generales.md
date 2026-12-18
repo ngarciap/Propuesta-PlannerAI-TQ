@@ -2,7 +2,7 @@
 
 - **RN-30** 🟩 [técnica] Seguridad por país, línea y marca según el rol; los agentes heredan los permisos del Planner que conversa con ellos.
 - **RN-31** 🟩 [técnica] Todo cambio queda auditado: usuario o agente, celda, valor anterior y nuevo, método, justificación y fecha.
-- **RN-32** 🟩 Los agentes solo proponen; nunca escriben en el plan sin la aprobación del Planner.
+- **RN-32** 🟩 Los agentes solo proponen: nada de lo que hacen llega a la base sin «Guardar» (RN-93) y, salvo la excepción de RN-103, no entra al plan sin la aprobación del Planner.
 - **RN-33** 🟩 Los agentes no inventan cifras: todo número que muestran sale de una consulta o un cálculo con fuente, fecha de corte y versión.
 - **RN-34** 🟩 Una instrucción por voz que cambia cifras siempre pide confirmación explícita del Planner, hablada o en pantalla.
 - **RN-35** 🟩 Las visualizaciones de los agentes son especificaciones de gráfico que la interfaz pinta con ECharts; nunca código libre.
@@ -27,3 +27,4 @@
 | 0.3 | 2026-12-05 | RN-41 anota el enrutador por reglas y la voz del navegador | Pedido del Planner | — | Líder del proyecto |
 | 0.4 | 2026-12-05 | RN-93 guarda solo el plan que se ve; RN-94 «Deshacer» vuelve a lo guardado de una vez; RN-101 aviso al cambiar de filtro o de pantalla sin guardar | Pedido del Planner | — | Líder del proyecto |
 | 0.5 | 2026-12-17 | RN-41 anota la excepción de RN-102 | Pedido del Planner | — | Líder del proyecto |
+| 0.6 | 2026-12-17 | RN-32 se precisa: la excepción de RN-103 aplica las cifras de un mercado al plan al instante; «Guardar» sigue siendo la aprobación final | Pedido del Planner | — | Líder del proyecto |

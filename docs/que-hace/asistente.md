@@ -1,6 +1,6 @@
 # Asistente (panel lateral, en todas las pantallas)
 
-Especificación: PAN-02 (RN-50 a RN-58, RN-97 a RN-102, CA-02-01 a CA-02-03) en `especificaciones/`. Decisión de arquitectura:
+Especificación: PAN-02 (RN-50 a RN-58, RN-97 a RN-102, CA-02-01 a CA-02-03, RN-103) en `especificaciones/`. Decisión de arquitectura:
 [ADR 0003](../adr/0003-orquestador-y-voz-del-asistente.md) y [ADR 0005](../adr/0005-llm-para-cifras-del-asistente.md).
 
 ## Qué hace hoy
@@ -10,12 +10,14 @@ Especificación: PAN-02 (RN-50 a RN-58, RN-97 a RN-102, CA-02-01 a CA-02-03) en 
 - Arriba del chat se lee el plan sobre el que trabaja: el contexto de Planeación, el del mercado filtrado en SO Móvil (año siguiente) o,
   en otras pantallas, el último usado. Sin ninguno, explica que abra Planeación o SO Móvil y no deja escribir.
 - Con una llave configurada, una instrucción que ninguna regla reconoce («pon 1.200 en marzo para Dolor y fiebre») la interpreta un modelo
-  de lenguaje (agente «Cifras»): devuelve mercado y cifras por mes, y llegan como una propuesta de la Nueva Proyección, como las demás.
+  de lenguaje (agente «Cifras»): devuelve mercado y cifras por mes, y se aplican al instante al plan de la pantalla como pendientes (RN-103), sin pedir aprobación.
   Trabaja solo sobre lo que se ve: el país, la línea, el tipo de venta y el año del plan y, en SO Móvil, el mercado filtrado, que no hace
   falta nombrar y es el único permitido. El modelo no escribe texto para el Planner: elige entre fijar cifras o «no aplica» con un motivo
   cerrado, y las frases las pone el servidor. Si el mensaje nombra otro país, línea, tipo de venta, año o mercado, lo dice y no propone
   nada; si falta el mercado y hay varios, lo pregunta con sus opciones (nunca lo adivina); si falta el mes o la cifra, da un ejemplo; si no
-  es de cifras, responde la ayuda. Si el proveedor falla o no devuelve una instrucción utilizable, responde la ayuda y lo registra; sin
+  es de cifras, responde la ayuda. El chat muestra una línea («Dolor y fiebre: enero 35.000. Queda pendiente hasta «Guardar».») y la tarjeta compacta de la propuesta, sin tabla
+  de impacto y con «Revertir». Si la simulación no es válida (un mes cerrado, por ejemplo) no se aplica y se lee el motivo. Si el plan cambió
+  mientras el modelo respondía, o ya no es el que se ve, queda como propuesta pendiente de «Aprobar». Si el proveedor falla o no devuelve una instrucción utilizable, responde la ayuda y lo registra; sin
   llave, nunca se llama al modelo.
 - Chat con guiones fijos: mercado y competencia, explicación del forecast, viabilidad de una participación, fijar una participación,
   sugerir la cobertura histórica, marcas foco y llenado de piscina. Cada respuesta dice qué agente la dio. Toda escritura llega como
@@ -48,3 +50,4 @@ Especificación: PAN-02 (RN-50 a RN-58, RN-97 a RN-102, CA-02-01 a CA-02-03) en 
 - RN-41 sigue abierta: qué modelo de lenguaje y qué servicio de voz corporativo se usarán (la cuenta propia es temporal).
 - Con la llave puesta, un mensaje cualquiera que ninguna regla reconoce se envía al proveedor, incluso uno que no es de cifras.
 - En SO Móvil con «(Todos)» el panel conserva el último plan que se vio (RN-99) y el asistente pregunta el mercado.
+- Las demás respuestas con propuesta (participación, cobertura, marcas foco, eventos) siguen esperando la aprobación del Planner.

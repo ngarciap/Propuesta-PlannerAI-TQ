@@ -22,7 +22,7 @@ Proveedor: la cuenta propia del desarrollador (aprobada para este uso) mientras 
 ## Decisión
 
 Opción 1 con el SDK oficial `anthropic`. El agente `cifras` es el respaldo del enrutador: solo actúa si ninguna regla coincide y hay llave.
-El LLM no escribe: su salida se valida con el esquema `FijarCeldas` y entra como propuesta (RN-32). La cuenta propia se usa **solo con
+El LLM no escribe: su salida se valida con el esquema `FijarCeldas`. Entra como propuesta simulada y, por ser cifras de un mercado, el panel la aplica al instante como pendiente (RN-103); lo que decide es «Guardar» (RN-32, RN-93). La cuenta propia se usa **solo con
 datos sintéticos**: el endpoint existe únicamente con `BE_USE_MOCK=BACK_MOCK`. Con datos reales de TQ no se usa hasta que RN-41 apruebe
 el servicio corporativo.
 
