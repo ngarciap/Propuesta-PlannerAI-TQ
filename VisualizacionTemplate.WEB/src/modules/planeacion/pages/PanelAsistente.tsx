@@ -19,7 +19,7 @@ const SEMAFORO = {
 };
 const AGENTE: Record<Agente, string> = {
     mercado: 'Mercado y competencia', forecast: 'Forecast', viabilidad: 'Viabilidad', participacion: 'Participación',
-    cobertura: 'Cobertura', marcas_foco: 'Marcas foco', eventos: 'Eventos', ayuda: 'Ayuda',
+    cobertura: 'Cobertura', marcas_foco: 'Marcas foco', eventos: 'Eventos', cifras: 'Cifras', ayuda: 'Ayuda',
 };
 const ESTADO: Record<EstadoPropuesta, string> = {
     pendiente: 'Pendiente de revisión', invalida: 'Inválida', aplicada: 'Aplicada', rechazada: 'Rechazada', revertida: 'Revertida',

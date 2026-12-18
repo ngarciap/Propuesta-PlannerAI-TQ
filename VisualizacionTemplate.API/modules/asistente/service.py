@@ -6,7 +6,9 @@ from typing import Callable, Protocol
 
 import numpy as np
 import pandas as pd
+from anthropic import Anthropic
 
+from modules.asistente import llm
 from modules.asistente import schemas as a
 from modules.planeacion import schemas as s
 from modules.planeacion import service as plan
@@ -84,6 +86,9 @@ class Turno:
     actual: plan.Resultado
     texto: str
     marca: str | None
+    mensaje: str = ""
+    cliente: Anthropic | None = None
+    modelo: str = ""
 
 
 def _viabilidad(t: Turno) -> a.RespuestaAsistente:
@@ -146,11 +151,15 @@ class EnrutadorPorReglas:
         return next((agente for claves, agente in self.REGLAS if any(c in texto for c in claves)), "ayuda")
 
 
-def responder(df: pd.DataFrame, solicitud: a.SolicitudMensaje, enrutador: Enrutador = EnrutadorPorReglas()) -> a.RespuestaAsistente:
+def responder(df: pd.DataFrame, solicitud: a.SolicitudMensaje, enrutador: Enrutador = EnrutadorPorReglas(),
+              cliente: Anthropic | None = None, modelo: str = "") -> a.RespuestaAsistente:
     base, actual = plan.calcular(df, solicitud.contexto, solicitud.operaciones)
     texto = _normalizar(solicitud.mensaje)
-    turno = Turno(df, solicitud.contexto, solicitud.operaciones, base, actual, texto, _marca_mencionada(base, texto))
+    turno = Turno(df, solicitud.contexto, solicitud.operaciones, base, actual, texto, _marca_mencionada(base, texto),
+                  solicitud.mensaje, cliente, modelo)
     agente = enrutador.elegir(texto)
+    if agente == "ayuda" and cliente:
+        agente = "cifras"
     if agente not in AGENTES:
         logger.warning("El enrutador eligió un agente inexistente: %s", agente)
         agente = "ayuda"
@@ -234,7 +243,21 @@ def _explicar_forecast(t: Turno) -> a.RespuestaAsistente:
     return a.RespuestaAsistente(texto=texto, graficos=[plan.tablero(df, contexto, operaciones, "plan_vs_forecast", None)])
 
 
+def _cifras(t: Turno) -> a.RespuestaAsistente:
+    abiertos = [m + 1 for m in range(plan.N_MESES) if not t.base.cerrado[m]]
+    try:
+        op = llm.extraer_cifras(t.cliente, t.modelo, t.mensaje, t.base.mercados, abiertos, t.contexto.ano)
+    except llm.ErrorLLM:
+        return a.RespuestaAsistente(texto="No pude interpretar la instrucción en este momento. " + AYUDA)
+    if op is None:
+        return _ayuda(t)
+    cifras = ", ".join(f"{MESES[mes - 1]} {_cifra(valor)}" for mes, valor in op.valores.items())
+    razon = f"Fijo la Nueva Proyección {t.contexto.ano} de {op.entidad}: {cifras}. Cada mes sigue siendo editable hasta guardar."
+    propuesta = _proponer(t.df, t.contexto, t.operaciones, f"Nueva Proyección de {op.entidad}", razon, [op])
+    return a.RespuestaAsistente(texto="Preparé la propuesta; revise el impacto antes de aprobarla.", propuesta=propuesta)
+
+
 AGENTES: dict[str, Callable[[Turno], a.RespuestaAsistente]] = {
     "marcas_foco": _marcas_foco, "eventos": _evento, "viabilidad": _viabilidad, "participacion": _participacion,
-    "cobertura": _cobertura, "forecast": _explicar_forecast, "mercado": _mercado, "ayuda": _ayuda,
+    "cobertura": _cobertura, "forecast": _explicar_forecast, "mercado": _mercado, "cifras": _cifras, "ayuda": _ayuda,
 }

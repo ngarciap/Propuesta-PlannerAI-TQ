@@ -4,7 +4,7 @@ from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BOOLEANOS = {"BE_AUTH_DISABLED", "BE_DB_ENCRYPT", "BE_DB_TRUST_CERT", "BE_DOCS_PUBLICOS"}
-ENTEROS = {"BE_PORT", "BE_DB_PORT", "BE_MAX_ARCHIVO_MB"}
+ENTEROS = {"BE_PORT", "BE_DB_PORT", "BE_MAX_ARCHIVO_MB", "BE_LLM_TIMEOUT"}
 
 
 class Settings(BaseSettings):
@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     BE_MAX_ARCHIVO_MB: int = 20
 
     BE_PARQUET_DIR: str = "./data/parquet"
+
+    BE_LLM_API_KEY: str = ""
+    BE_LLM_MODELO: str = "claude-haiku-5-5"
+    BE_LLM_BASE_URL: str = ""
+    BE_LLM_TIMEOUT: int = 20
 
     model_config = SettingsConfigDict(
         env_file=(".env", ".env.local"),

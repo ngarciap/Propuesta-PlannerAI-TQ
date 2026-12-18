@@ -24,7 +24,7 @@ class Viabilidad(BaseModel):
     ganancia_competidores: float
 
 
-Agente = Literal["marcas_foco", "eventos", "viabilidad", "participacion", "cobertura", "forecast", "mercado", "ayuda"]
+Agente = Literal["marcas_foco", "eventos", "viabilidad", "participacion", "cobertura", "forecast", "mercado", "cifras", "ayuda"]
 
 
 class RespuestaAsistente(BaseModel):
