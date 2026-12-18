@@ -2,12 +2,13 @@ from typing import Annotated, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from modules.planeacion.schemas import EspecificacionGrafico, Nombre, Operacion, SolicitudCalculo, Simulacion
+from modules.planeacion.schemas import Escenario, EspecificacionGrafico, Nombre, Operacion, SolicitudCalculo, Simulacion
 
 
 class SolicitudMensaje(SolicitudCalculo):
     mensaje: Annotated[str, Field(min_length=1, max_length=500)]
     mercado: Optional[Nombre] = None
+    escenario: Optional[Escenario] = None
 
 
 class Propuesta(BaseModel):

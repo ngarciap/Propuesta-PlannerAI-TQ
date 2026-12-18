@@ -34,6 +34,19 @@ o `no_aplica` con un motivo cerrado. Solo informa lo que el mensaje nombra; el s
 tipo de venta, año y mercado contra lo que se ve, y escribe todas las frases. El razonamiento del modelo está desactivado: consumía los
 tokens y no respondía.
 
+## Ajuste: totales y crecimiento
+
+La misma herramienta acepta un alcance (mes, trimestre o año). Para trimestre y año el modelo solo informa el total o el crecimiento; el
+servidor calcula los meses (proporcional a lo que se ve) y entrega siempre `FijarCeldas`, porque SO Móvil solo pinta y cuenta como
+fijadas esas celdas. Se descartó emitir `FijarRestriccion` (el motor reparte por estacionalidad y la pantalla no la reconocería). El
+crecimiento exige el escenario de la pantalla, por eso la solicitud lleva `escenario`.
+
+## Ajuste: charla breve
+
+Para que un saludo no reciba la lista de ayuda, `no_aplica` suma los motivos cerrados `saludo`, `como_estas`, `gracias` y `despedida`. El
+modelo solo los elige; la frase la escribe el servidor (`llm.CHARLA`). Se descartó dejar texto libre al modelo: es el fallo que motivó el
+ajuste anterior. Un pedido de trabajo fuera de tema sigue recibiendo la ayuda.
+
 ## Consecuencias
 
 - El mensaje del Planner (máximo 500 caracteres) y los nombres de los mercados salen al proveedor; las cifras del plan no.

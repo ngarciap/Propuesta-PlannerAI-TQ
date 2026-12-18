@@ -16,8 +16,15 @@ createServer((req, res) => {
     const nombrado = lista.find((m) => mensaje.includes(m.toLowerCase()));
     const mes = MESES.findIndex((m) => mensaje.includes(m)) + 1;
     const cifra = Number((mensaje.match(/\d[\d.]*/)?.[0] ?? '').replaceAll('.', ''));
-    const content = mes && cifra
-      ? [{ type: 'tool_use', id: 'toolu_e2e', name: 'fijar_cifras_mercado', input: { ...(nombrado && { mercado: nombrado }), valores: { [mes]: cifra } } }]
+    const trimestre = Number(/trimestre (\d)/.exec(mensaje)?.[1] ?? 0);
+    const crecimiento = /crezca el año (\d+)/.exec(mensaje)?.[1];
+    const crecimientoTrimestre = /crecimiento del trimestre (\d) en (\d+)/.exec(mensaje);
+    const entrada = crecimientoTrimestre ? { alcance: 'trimestre', trimestre: Number(crecimientoTrimestre[1]), crecimiento_pct: Number(crecimientoTrimestre[2]) }
+      : trimestre ? { alcance: 'trimestre', trimestre, total: Number(/en ([\d.]+)/.exec(mensaje)?.[1].replaceAll('.', '')) }
+      : crecimiento ? { alcance: 'ano', crecimiento_pct: Number(crecimiento) }
+      : mes && cifra ? { valores: { [mes]: cifra } } : null;
+    const content = entrada
+      ? [{ type: 'tool_use', id: 'toolu_e2e', name: 'fijar_cifras_mercado', input: { ...(nombrado && { mercado: nombrado }), ...entrada } }]
       : [{ type: 'tool_use', id: 'toolu_e2e', name: 'no_aplica', input: { motivo: 'fuera_de_tema' } }];
     res.setHeader('content-type', 'application/json');
     res.end(JSON.stringify({ id: 'msg_e2e', type: 'message', role: 'assistant', model: pedido.model, content,

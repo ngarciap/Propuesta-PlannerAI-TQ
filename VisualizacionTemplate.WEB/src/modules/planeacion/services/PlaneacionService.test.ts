@@ -41,10 +41,12 @@ describe('planeacionService', () => {
         expect(llamada()).toEqual({ url: '/api/Asistente/mensaje', metodo: 'POST', cuerpo: { contexto: CONTEXTO, operaciones: [], mensaje: 'hola' } });
     });
 
-    it('envía el mercado filtrado al asistente solo cuando lo hay', async () => {
-        await planeacionService.mensaje(CONTEXTO, [], 'pon 5 en marzo', 'Dolor y fiebre');
+    it('envía al asistente el mercado y el escenario de la pantalla solo cuando los hay', async () => {
+        await planeacionService.mensaje(CONTEXTO, [], 'pon 5 en marzo', { mercado: 'Dolor y fiebre', escenario: 'PPTO' });
+        await planeacionService.mensaje(CONTEXTO, [], 'pon 5 en marzo', { mercado: null, escenario: '2DA. REV.' });
 
-        expect(llamada().cuerpo).toEqual({ contexto: CONTEXTO, operaciones: [], mensaje: 'pon 5 en marzo', mercado: 'Dolor y fiebre' });
+        expect(llamada(0).cuerpo).toEqual({ contexto: CONTEXTO, operaciones: [], mensaje: 'pon 5 en marzo', mercado: 'Dolor y fiebre', escenario: 'PPTO' });
+        expect(llamada(1).cuerpo).toEqual({ contexto: CONTEXTO, operaciones: [], mensaje: 'pon 5 en marzo', escenario: '2DA. REV.' });
     });
 
     it('una contradicción del motor llega como error con su mensaje', async () => {

@@ -30,14 +30,17 @@ ado: pendiente
 - **RN-99** 🟩 El asistente trabaja sobre el plan de la pantalla: en Planeación el contexto elegido, en SO Móvil el del mercado filtrado (año siguiente) y en las demás el último usado, siempre visible arriba del chat. Lo aprobado entra al plan como pendiente hasta Guardar (RN-92).
 - **RN-102** 🟩 Una instrucción en lenguaje libre para fijar la cifra de un mercado en uno o más meses («pon 1.200 en marzo para Dolor y fiebre») la interpreta un modelo de lenguaje y llega como propuesta, igual que las demás (RN-32); solo si ninguna otra regla del orquestador aplica, y solo con datos sintéticos — porque RN-41 sigue abierta. Trabaja únicamente sobre lo que el Planner ve: el país, la línea, el tipo de venta, el año y, en SO Móvil, el mercado filtrado (que no necesita nombrar); si pide otro filtro, el asistente lo dice y no propone nada; si falta el mercado, lo pregunta.
 - **RN-103** 🟩 Las cifras de un mercado que el Planner pide al asistente (RN-102) entran al plan al instante como pendientes, en amarillo y sin tabla de impacto (RN-92); el chat dice en una línea qué quedó y ofrece «Revertir». Si la simulación no es válida (p. ej. un mes cerrado) no se aplican y se lee el motivo. «Guardar» sigue siendo la aprobación final — porque el Planner ya ve la cifra en pantalla antes de guardarla y «Deshacer» la descarta.
+- **RN-104** 🟩 En SO Móvil, además de un mes, el Planner puede pedir al asistente el total de un trimestre o del año, o su crecimiento («crezca el año 8 %», «pon el crecimiento del trimestre 3 en 2 %»). El asistente reparte la cifra entre los meses abiertos del período en proporción a lo que se ve, incluidos los meses ya digitados, de modo que el total quede exacto, y lo aplica como cifras fijadas (RN-103). El crecimiento es el % ∆ del período (IND-15) frente al mismo período de la Nueva Proyección del año en curso según el escenario en pantalla (RN-87); fuera de SO Móvil no se puede pedir — porque el escenario solo existe ahí. No admite un total menor que lo ya cerrado.
 - **RN-100** 🟨 Supuesto: la voz usa el reconocimiento y la síntesis del navegador (Chrome o Edge); lo dictado queda escrito para que el Planner lo revise y lo envíe (RN-34), y las respuestas se leen en voz alta si activa la lectura — porque RN-41 no ha aprobado un servicio de voz corporativo. El audio lo procesa el proveedor del navegador (Google o Microsoft), fuera de TQ: con datos reales necesita el visto bueno de seguridad.
+- **RN-105** 🟨 El Planner puede conversar por voz: con «Conversar» el navegador escucha, la transcripción se ve en la caja mientras habla, al callar se envía sola como cualquier mensaje (mismas reglas que el chat escrito: RN-103 para cifras y aprobación para el resto), la respuesta se lee en voz alta y vuelve a escuchar. «Interrumpir» corta la lectura y «Conversar» otra vez termina; también termina tras dos escuchas seguidas sin voz, sin permiso de micrófono o si el mensaje falla. En este modo no hay revisión previa al envío (RN-34): lo aplicado queda pendiente hasta «Guardar» y se puede revertir — porque el Planner pidió manos libres. Mismo supuesto de RN-100: voz del navegador, solo con datos sintéticos.
+- **RN-106** 🟨 Un saludo, un «¿cómo estás?», un agradecimiento o una despedida —sin ninguna petición— reciben una frase cordial y breve que recuerda en qué puede ayudar el asistente, etiquetada «Agente: Ayuda». Si el mensaje mezcla cortesía con una petición, se evalúa la petición: cifras del plan, o la ayuda si no trata de la Nueva Proyección. El modelo solo clasifica el mensaje; las frases las escribe el servidor — porque con texto libre del modelo el asistente se salía de tema y de idioma (ADR 0005).
 
 ## Panel del asistente
 
-**Qué ve:** el plan sobre el que trabaja, la conversación con el agente que respondió cada mensaje, las propuestas con su antes y después, la viabilidad y los gráficos; abajo, el micrófono, la lectura en voz alta y la caja de texto.
+**Qué ve:** el plan sobre el que trabaja, la conversación con el agente que respondió cada mensaje, las propuestas con su antes y después, la viabilidad y los gráficos; abajo, el micrófono, «Conversar», la lectura en voz alta y la caja de texto.
 **Qué puede hacer:**
 1. Abre el panel con el botón del asistente junto a la campana (RN-98).
-2. Escribe o dicta una pregunta o instrucción y la envía (RN-100).
+2. Escribe o dicta una pregunta o instrucción y la envía (RN-100), o conversa por voz sin teclado (RN-105).
 3. Aprueba, rechaza o revierte una propuesta (RN-32, RN-54, RN-58).
 4. Fija un gráfico en los dashboards de Planeación.
 **Escribe:** las operaciones aprobadas en el plan de la pantalla, como pendientes hasta Guardar (RN-99).
@@ -45,7 +48,8 @@ ado: pendiente
 - No hay un plan abierto → se lee «Abra Planeación o SO Móvil…» y no deja escribir.
 - El plan cambió desde la simulación → se vuelve a simular y se muestra el motivo; la propuesta sigue pendiente (RN-26).
 - La propuesta es de otro plan que el de la pantalla → se lee que vuelva a ese filtro para aplicarla o revertirla y el plan no cambia (RN-101).
-- El navegador no permite dictar → el micrófono queda deshabilitado y explica que use Chrome o Edge.
+- El navegador no permite dictar → el micrófono y «Conversar» quedan deshabilitados y explican que use Chrome o Edge.
+- Sin permiso de micrófono → la conversación termina y se lee el motivo (RN-105).
 **Captura:** `asistente-panel`
 
 **Insumo:** mercado «Antigripales» de Analgésicos, Colombia, Institucional.
@@ -54,6 +58,13 @@ ado: pendiente
 - **CA-02-02** Desde SO Móvil con «Antigripales» filtrado, pide «Pon 1.200 en marzo para Antigripales» → el chat dice «Agente: Cifras» y, sin pulsar nada más ni ver una tabla de impacto, marzo muestra 1.200 en amarillo y se lee «Guardar (1)».
 
 - **CA-02-03** Desde SO Móvil con «Antigripales» filtrado, pide «Pon 2.000 en abril» sin nombrar el mercado → abril muestra 2.000 al instante y se lee «Guardar (1)».
+
+- **CA-02-04** Desde SO Móvil con «Antigripales» filtrado, pide «Pon el trimestre 2 en 9.000» → el trimestre 2 de la Nueva Proyección suma 9.000, abril a junio quedan en amarillo y se lee «Guardar (3)».
+- **CA-02-05** Desde SO Móvil con «Antigripales» filtrado, pide «Que crezca el año 8 %» → el chat dice «+8,0 % frente a» la base, el total año cambia, los doce meses quedan en amarillo y se lee «Guardar (12)».
+
+- **CA-02-06** Desde SO Móvil con «Antigripales» filtrado, pide «Pon el crecimiento del trimestre 3 en 2 %» → el chat dice «trimestre 3» y «+2,0 % frente a» la base, el trimestre 3 cambia, julio a septiembre quedan en amarillo y se lee «Guardar (3)».
+
+- **CA-02-07** Desde SO Móvil con «Antigripales» filtrado, pulsa «Conversar» y dice «Pon 1.200 en marzo para Antigripales» → lo dicho aparece en el chat, marzo muestra 1.200 en amarillo, se lee «Guardar (1)», la respuesta se lee en voz alta y, al no oír más, la conversación termina sola.
 
 ## Lo que no hace
 
@@ -70,3 +81,7 @@ ado: pendiente
 | 0.5 | 2026-12-17 | Fijar cifras de SO Móvil por chat con un LLM: RN-102 y CA-02-02 | Pedido del Planner | — | Líder del proyecto |
 | 0.6 | 2026-12-17 | RN-102 trabaja solo sobre los filtros que se ven (mercado filtrado incluido) y muestra la aclaración del modelo; CA-02-03 | Pedido del Planner | — | Líder del proyecto |
 | 0.7 | 2026-12-17 | RN-103: las cifras de un mercado se aplican al instante, sin tabla; CA-02-02 y CA-02-03 sin «Aprobar» | Pedido del Planner | — | Líder del proyecto |
+| 0.8 | 2026-12-17 | RN-104: totales de trimestre y año, y crecimiento del año, repartidos entre los meses; CA-02-04 y CA-02-05 | Pedido del Planner | — | Líder del proyecto |
+| 0.9 | 2026-12-17 | RN-104 incluye el crecimiento de un trimestre; CA-02-06 | Pedido del Planner | — | Líder del proyecto |
+| 0.10 | 2026-12-17 | RN-105: conversación por voz manos libres; CA-02-07 | Pedido del Planner | — | Líder del proyecto |
+| 0.11 | 2026-12-17 | RN-106: charla breve con frases cordiales; la ayuda se etiqueta «Ayuda» | Pedido del Planner | — | Líder del proyecto |

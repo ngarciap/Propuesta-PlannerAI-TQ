@@ -90,6 +90,7 @@ class Turno:
     cliente: Anthropic | None = None
     modelo: str = ""
     mercado_visible: str | None = None
+    escenario: str | None = None
 
 
 def _viabilidad(t: Turno) -> a.RespuestaAsistente:
@@ -157,14 +158,15 @@ def responder(df: pd.DataFrame, solicitud: a.SolicitudMensaje, enrutador: Enruta
     base, actual = plan.calcular(df, solicitud.contexto, solicitud.operaciones)
     texto = _normalizar(solicitud.mensaje)
     turno = Turno(df, solicitud.contexto, solicitud.operaciones, base, actual, texto, _marca_mencionada(base, texto),
-                  solicitud.mensaje, cliente, modelo, solicitud.mercado)
+                  solicitud.mensaje, cliente, modelo, solicitud.mercado, solicitud.escenario)
     agente = enrutador.elegir(texto)
     if agente == "ayuda" and cliente:
         agente = "cifras"
     if agente not in AGENTES:
         logger.warning("El enrutador eligió un agente inexistente: %s", agente)
         agente = "ayuda"
-    return AGENTES[agente](turno).model_copy(update={"agente": agente})
+    respuesta = AGENTES[agente](turno)
+    return respuesta.model_copy(update={"agente": respuesta.agente or agente})
 
 
 def _marcas_foco(t: Turno) -> a.RespuestaAsistente:
@@ -253,15 +255,58 @@ def _cifras(t: Turno) -> a.RespuestaAsistente:
         r = llm.interpretar(t.cliente, t.modelo, t.mensaje, t.contexto, mercados, abiertos, t.mercado_visible)
     except llm.ErrorLLM:
         return a.RespuestaAsistente(texto="No pude interpretar la instrucción en este momento. " + AYUDA)
-    if r.operacion is None:
-        return a.RespuestaAsistente(texto=r.texto) if r.texto else _ayuda(t)
-    op = r.operacion
-    cifras = ", ".join(f"{MESES[mes - 1]} {_cifra(valor)}" for mes, valor in op.valores.items())
-    razon = f"Fijo la Nueva Proyección {t.contexto.ano} de {op.entidad}: {cifras}. Cada mes sigue siendo editable hasta guardar."
+    if r.instruccion is None:
+        if r.charla:
+            return a.RespuestaAsistente(texto=r.texto, agente="ayuda")
+        return a.RespuestaAsistente(texto=r.texto) if r.texto else _ayuda(t).model_copy(update={"agente": "ayuda"})
+    resultado = _operacion(t, r.instruccion)
+    if isinstance(resultado, str):
+        return a.RespuestaAsistente(texto=resultado)
+    op, descripcion = resultado
+    razon = f"Fijo la Nueva Proyección {t.contexto.ano} de {op.entidad}: {descripcion}. Cada mes sigue siendo editable hasta guardar."
     propuesta = _proponer(t.df, t.contexto, t.operaciones, f"Nueva Proyección de {op.entidad}", razon, [op])
     if not propuesta.simulacion.valida:
         return a.RespuestaAsistente(texto="No se pudo aplicar: " + " ".join(propuesta.simulacion.errores), propuesta=propuesta)
-    return a.RespuestaAsistente(texto=f"{op.entidad}: {cifras}. Queda pendiente hasta «Guardar».", propuesta=propuesta)
+    return a.RespuestaAsistente(texto=f"{op.entidad}: {descripcion}. Queda pendiente hasta «Guardar».", propuesta=propuesta)
+
+
+def _total_en_pantalla(t: Turno, mercado: str, en_periodo: np.ndarray) -> float | str:
+    if t.escenario is None:
+        return "El crecimiento solo se puede pedir desde SO Móvil."
+    sol = s.SolicitudSoMovil(escenario=t.escenario, pais=t.contexto.pais, tipo_venta=t.contexto.tipo_venta, linea=t.contexto.linea, mercado=mercado)
+    informe = plan.so_movil(t.df, sol)
+    if informe.ano + 1 != t.contexto.ano:
+        return f"El crecimiento se calcula sobre el año siguiente al año en curso ({informe.ano}); la pantalla está en {t.contexto.ano}."
+    columna = next(c for c in informe.columnas if c.clave == "nueva_0").valores
+    previo = sum(v for m, v in enumerate(columna) if en_periodo[m] and v is not None)
+    return previo if previo > 0 else "El período de comparación no tiene cifras: no se puede calcular un crecimiento."
+
+
+def _operacion(t: Turno, i: llm.Instruccion) -> tuple[s.FijarCeldas, str] | str:
+    if i.alcance == "mes":
+        valores = i.valores or {}
+        cifras = ", ".join(f"{MESES[mes - 1]} {_cifra(valor)}" for mes, valor in valores.items())
+        return s.FijarCeldas(tipo="fijar_celdas", variable="mercado", entidad=i.mercado, valores=valores), cifras
+    periodo, nombre = ("ano", "total año") if i.alcance == "ano" else (f"T{i.trimestre}", f"trimestre {i.trimestre}")
+    en_periodo = plan.MESES_PERIODO[periodo]
+    objetivo, detalle = i.total, ""
+    if i.crecimiento_pct is not None:
+        previo = _total_en_pantalla(t, i.mercado, en_periodo)
+        if isinstance(previo, str):
+            return previo
+        objetivo = previo * (1 + i.crecimiento_pct / 100)
+        detalle = f" ({f'{i.crecimiento_pct:+.1f} %'.replace('.', ',')} frente a {_cifra(previo)})"
+    actual = np.nan_to_num(t.actual.merc[t.base.mercados.index(i.mercado)])
+    abiertos = en_periodo & ~t.base.cerrado
+    residual = objetivo - float(actual[en_periodo & t.base.cerrado].sum())
+    suma = float(actual[abiertos].sum())
+    if residual < 0:
+        return f"{_cifra(objetivo)} es menor que lo ya cerrado en el {nombre}."
+    if suma <= 0:
+        return "No hay cifras actuales sobre las que repartir proporcionalmente."
+    valores = {int(m) + 1: float(v) for m, v in zip(np.flatnonzero(abiertos), actual[abiertos] * residual / suma)}
+    return (s.FijarCeldas(tipo="fijar_celdas", variable="mercado", entidad=i.mercado, valores=valores),
+            f"{nombre} {_cifra(objetivo)}{detalle}, repartido proporcionalmente entre los meses")
 
 
 AGENTES: dict[str, Callable[[Turno], a.RespuestaAsistente]] = {

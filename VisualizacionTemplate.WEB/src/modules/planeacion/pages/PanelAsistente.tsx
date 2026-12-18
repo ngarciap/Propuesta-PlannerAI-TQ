@@ -73,7 +73,10 @@ export function PanelAsistente({ onCerrar }: { onCerrar: () => void }) {
     const { contexto, mensajes, pensando, enviar, propuestas, aprobar, rechazar, revertir, fijar, error, setError } = useAsistente();
     const [texto, setTexto] = useState('');
     const [leer, setLeer] = useState(false);
-    const voz = useVoz(setTexto);
+    const voz = useVoz(setTexto, async (mensaje) => {
+        setTexto('');
+        return (await enviar(mensaje))?.texto ?? null;
+    });
 
     const mandar = async (mensaje: string) => {
         if (!mensaje.trim() || pensando || !contexto) return;
@@ -146,19 +149,34 @@ export function PanelAsistente({ onCerrar }: { onCerrar: () => void }) {
                 ))}
                 {pensando && <p data-testid="asistente-pensando" className="text-sm text-gray">Analizando…</p>}
             </div>
-            {(voz.escuchando || voz.error) && (
+            {(voz.conversando || voz.escuchando || voz.error) && (
                 <p data-testid="asistente-voz-estado" className="px-4 text-xs text-gray">
-                    {voz.escuchando ? 'Escuchando… revise el texto y presione Enviar.' : voz.error}
+                    {voz.error ?? (voz.hablando ? 'Hablando…' : pensando ? 'Pensando…' : voz.conversando ? 'Escuchando… se envía sola al callar.'
+                        : 'Escuchando… revise el texto y presione Enviar.')}
                 </p>
             )}
             <form onSubmit={alEnviar} className="flex items-center gap-2 border-t border-gray-soft p-3">
-                <button type="button" data-testid="asistente-microfono" disabled={!voz.soportado || !contexto}
+                <button type="button" data-testid="asistente-microfono" disabled={!voz.soportado || !contexto || voz.conversando}
                     onClick={voz.escuchando ? voz.detener : voz.escuchar} aria-pressed={voz.escuchando}
                     aria-label={voz.escuchando ? 'Dejar de escuchar' : 'Dictar por voz'}
                     title={voz.soportado ? 'Dictar por voz' : 'Este navegador no permite dictar por voz; use Chrome o Edge.'}
                     className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full disabled:opacity-40 ${voz.escuchando ? 'bg-error-soft text-error-fore' : 'text-gray hover:bg-gray-soft'}`}>
                     <Icon name={voz.escuchando ? 'stop_circle' : 'mic'} size={20} />
                 </button>
+                <button type="button" data-testid="asistente-conversar" disabled={!voz.soportado || !contexto}
+                    onClick={voz.conversando ? voz.terminar : voz.conversar} aria-pressed={voz.conversando}
+                    aria-label={voz.conversando ? 'Terminar la conversación por voz' : 'Conversar por voz'}
+                    title={voz.soportado ? 'Conversar por voz, sin teclado' : 'Este navegador no permite la voz; use Chrome o Edge.'}
+                    className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full disabled:opacity-40 ${voz.conversando ? 'bg-primary-pale text-primary' : 'text-gray hover:bg-gray-soft'}`}>
+                    <Icon name={voz.conversando ? 'call_end' : 'record_voice_over'} size={20} />
+                </button>
+                {voz.hablando && (
+                    <button type="button" data-testid="asistente-interrumpir" onClick={voz.interrumpir}
+                        aria-label="Interrumpir la lectura" title="Interrumpir la lectura"
+                        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-gray hover:bg-gray-soft">
+                        <Icon name="front_hand" size={20} />
+                    </button>
+                )}
                 <button type="button" data-testid="asistente-leer" onClick={() => setLeer((l) => !l)} aria-pressed={leer}
                     aria-label="Leer las respuestas en voz alta" title="Leer las respuestas en voz alta"
                     className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full ${leer ? 'bg-primary-pale text-primary' : 'text-gray hover:bg-gray-soft'}`}>

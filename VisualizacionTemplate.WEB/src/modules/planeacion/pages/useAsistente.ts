@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
-import type { Contexto, EspecificacionGrafico, Propuesta, RespuestaAsistente } from '../types/planeacion.types';
+import type { Contexto, EspecificacionGrafico, Escenario, Propuesta, RespuestaAsistente } from '../types/planeacion.types';
 import { claveDePlan, usePlanes } from './usePlanes';
 
 export type EstadoPropuesta = 'pendiente' | 'invalida' | 'aplicada' | 'rechazada' | 'revertida';
@@ -14,6 +14,11 @@ export interface PropuestaEnCurso {
     compacta?: boolean;
 }
 
+export interface Pantalla {
+    mercado: string | null;
+    escenario: Escenario | null;
+}
+
 export interface Mensaje {
     autor: 'planner' | 'asistente';
     texto: string;
@@ -23,7 +28,7 @@ export interface Mensaje {
 
 export interface EstadoAsistente {
     contexto: Contexto | null;
-    publicarContexto: (contexto: Contexto | null, mercado?: string | null) => void;
+    publicarContexto: (contexto: Contexto | null, mercado?: string | null, escenario?: Escenario | null) => void;
     mensajes: Mensaje[];
     pensando: boolean;
     enviar: (mensaje: string) => Promise<RespuestaAsistente | null>;
@@ -43,15 +48,15 @@ export const AsistenteContext = createContext<EstadoAsistente | null>(null);
 export function useEstadoAsistente(): EstadoAsistente {
     const { planes, setPlanes } = usePlanes();
     const [contexto, setContexto] = useState<Contexto | null>(null);
-    const [mercado, setMercado] = useState<string | null>(null);
+    const [pantalla, setPantalla] = useState<Pantalla>({ mercado: null, escenario: null });
     const [mensajes, setMensajes] = useState<Mensaje[]>([]);
     const [pensando, setPensando] = useState(false);
     const [propuestas, setPropuestas] = useState<PropuestaEnCurso[]>([]);
     const [fijados, setFijados] = useState<EspecificacionGrafico[]>([]);
     const [error, setError] = useState<string | null>(null);
     const siguienteId = useRef(1);
-    const actual = useRef({ planes, contexto, propuestas, mercado });
-    actual.current = { planes, contexto, propuestas, mercado };
+    const actual = useRef({ planes, contexto, propuestas, pantalla });
+    actual.current = { planes, contexto, propuestas, pantalla };
 
     const operacionesDe = (ctx: Contexto) => actual.current.planes[claveDePlan(ctx)]?.operaciones ?? [];
     const delPlanVisible = (item: PropuestaEnCurso) => {
@@ -63,9 +68,9 @@ export function useEstadoAsistente(): EstadoAsistente {
     const cambiarEstado = (id: number, estado: EstadoPropuesta, cambios: Partial<PropuestaEnCurso> = {}) =>
         setPropuestas((p) => p.map((x) => (x.id === id ? { ...x, ...cambios, estado } : x)));
 
-    const publicarContexto = useCallback((ctx: Contexto | null, mercadoFiltrado: string | null = null) => {
+    const publicarContexto = useCallback((ctx: Contexto | null, mercado: string | null = null, escenario: Escenario | null = null) => {
         if (ctx) setContexto((previo) => (previo && claveDePlan(previo) === claveDePlan(ctx) ? previo : ctx));
-        setMercado(mercadoFiltrado);
+        setPantalla((previa) => (previa.mercado === mercado && previa.escenario === escenario ? previa : { mercado, escenario }));
     }, []);
 
     const enviar = useCallback(async (mensaje: string) => {
@@ -75,9 +80,9 @@ export function useEstadoAsistente(): EstadoAsistente {
         setPensando(true);
         try {
             const operaciones = operacionesDe(ctx);
-            const { mercado } = actual.current;
-            const respuesta = mercado
-                ? await planeacionService.mensaje(ctx, operaciones, mensaje, mercado)
+            const { pantalla: enPantalla } = actual.current;
+            const respuesta = enPantalla.mercado || enPantalla.escenario
+                ? await planeacionService.mensaje(ctx, operaciones, mensaje, enPantalla)
                 : await planeacionService.mensaje(ctx, operaciones, mensaje);
             let propuestaId: number | undefined;
             if (respuesta.propuesta) {
@@ -151,9 +156,9 @@ export function useAsistente(): EstadoAsistente {
     return compartido ?? local;
 }
 
-export function usePublicarContexto(contexto: Contexto | null, mercado: string | null = null) {
+export function usePublicarContexto(contexto: Contexto | null, mercado: string | null = null, escenario: Escenario | null = null) {
     const { publicarContexto } = useAsistente();
     useEffect(() => {
-        publicarContexto(contexto, mercado);
-    }, [contexto, mercado, publicarContexto]);
+        publicarContexto(contexto, mercado, escenario);
+    }, [contexto, mercado, escenario, publicarContexto]);
 }
