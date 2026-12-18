@@ -27,9 +27,12 @@ export function sinGuardar(operaciones: Operacion[], guardado?: PlanGuardado): O
     return operaciones.filter((op) => !guardadas.has(op));
 }
 
+const pesoDe = (op: Operacion) => (op.tipo === 'fijar_celdas' ? Math.max(1, Object.keys(op.valores).length) : 1);
+const contar = (operaciones: Operacion[]) => operaciones.reduce((total, op) => total + pesoDe(op), 0);
+
 function cambiosDe(operaciones: Operacion[], guardado?: PlanGuardado): number {
     const actuales = new Set(operaciones);
-    return sinGuardar(operaciones, guardado).length + (guardado?.operaciones.filter((op) => !actuales.has(op)).length ?? 0);
+    return contar(sinGuardar(operaciones, guardado)) + contar(guardado?.operaciones.filter((op) => !actuales.has(op)) ?? []);
 }
 
 export function cambiosSinGuardar(planes: Planes, guardados: Guardados): number {

@@ -13,7 +13,8 @@ arquitectura: [ADR 0002](../adr/0002-planes-guardados-en-sql-server-desde-mock.m
   con cambios sin guardar abre el aviso «Si no guarda, lo que hizo en esta pantalla se perderá»: «Continuar sin guardar» descarta lo no
   guardado y sigue; «Seguir editando» deja el filtro y la pantalla como estaban. Lo no guardado no se conserva en ningún otro lado.
 - «Guardar (N)» está en la barra de la cuadrícula y arriba del informe de SO Móvil. N son los cambios sin guardar del plan (lo agregado
-  más lo guardado que se quitó) y guarda ese plan.
+  más lo guardado que se quitó) y guarda ese plan. Cada mes de una cifra fijada cuenta como un cambio (un reparto de trimestre
+  son 3 y el del año, 12); las demás operaciones (participación, marcas foco, eventos) cuentan 1.
 - «Deshacer» descarta de una vez todo lo no guardado y deja el plan como está guardado en la base, con los mismos filtros; se habilita
   solo si hay cambios sin guardar. No hay historial de ediciones.
 - El asistente solo aprueba o revierte propuestas del plan que se ve; si la propuesta es de otro plan, lo dice y no cambia nada.
