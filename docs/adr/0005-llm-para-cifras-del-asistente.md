@@ -26,6 +26,14 @@ El LLM no escribe: su salida se valida con el esquema `FijarCeldas` y entra como
 datos sintéticos**: el endpoint existe únicamente con `BE_USE_MOCK=BACK_MOCK`. Con datos reales de TQ no se usa hasta que RN-41 apruebe
 el servicio corporativo.
 
+## Ajuste del 2026-12-17
+
+Con el modelo real, mostrar texto libre del modelo falló: razonaba en voz alta en inglés, contestó una pregunta ajena al trabajo y, ante
+varios mercados, adivinó uno. Por eso el modelo debe elegir siempre una de dos herramientas (`tool_choice` «any»): `fijar_cifras_mercado`
+o `no_aplica` con un motivo cerrado. Solo informa lo que el mensaje nombra; el servidor completa el mercado filtrado, valida país, línea,
+tipo de venta, año y mercado contra lo que se ve, y escribe todas las frases. El razonamiento del modelo está desactivado: consumía los
+tokens y no respondía.
+
 ## Consecuencias
 
 - El mensaje del Planner (máximo 500 caracteres) y los nombres de los mercados salen al proveedor; las cifras del plan no.

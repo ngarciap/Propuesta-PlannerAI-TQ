@@ -28,7 +28,7 @@ ado: pendiente
 - **RN-97** 🟩 Un orquestador pasa cada mensaje al agente que corresponde (mercado y competencia, forecast, viabilidad, participación, cobertura, marcas foco o eventos) y el chat muestra qué agente respondió.
 - **RN-98** 🟩 El asistente vive en un panel lateral derecho que el Planner abre y cierra con el botón junto a la campana, en cualquier pantalla; la conversación, las propuestas y los gráficos fijados se conservan al cambiar de pantalla y la aplicación recuerda si el panel quedó abierto.
 - **RN-99** 🟩 El asistente trabaja sobre el plan de la pantalla: en Planeación el contexto elegido, en SO Móvil el del mercado filtrado (año siguiente) y en las demás el último usado, siempre visible arriba del chat. Lo aprobado entra al plan como pendiente hasta Guardar (RN-92).
-- **RN-102** 🟩 Una instrucción en lenguaje libre para fijar la cifra de un mercado en uno o más meses («pon 1.200 en marzo para Dolor y fiebre») la interpreta un modelo de lenguaje y llega como propuesta, igual que las demás (RN-32); solo si ninguna otra regla del orquestador aplica, y solo con datos sintéticos — porque RN-41 sigue abierta.
+- **RN-102** 🟩 Una instrucción en lenguaje libre para fijar la cifra de un mercado en uno o más meses («pon 1.200 en marzo para Dolor y fiebre») la interpreta un modelo de lenguaje y llega como propuesta, igual que las demás (RN-32); solo si ninguna otra regla del orquestador aplica, y solo con datos sintéticos — porque RN-41 sigue abierta. Trabaja únicamente sobre lo que el Planner ve: el país, la línea, el tipo de venta, el año y, en SO Móvil, el mercado filtrado (que no necesita nombrar); si pide otro filtro, el asistente lo dice y no propone nada; si falta el mercado, lo pregunta.
 - **RN-100** 🟨 Supuesto: la voz usa el reconocimiento y la síntesis del navegador (Chrome o Edge); lo dictado queda escrito para que el Planner lo revise y lo envíe (RN-34), y las respuestas se leen en voz alta si activa la lectura — porque RN-41 no ha aprobado un servicio de voz corporativo. El audio lo procesa el proveedor del navegador (Google o Microsoft), fuera de TQ: con datos reales necesita el visto bueno de seguridad.
 
 ## Panel del asistente
@@ -52,6 +52,8 @@ ado: pendiente
 
 - **CA-02-02** Desde SO Móvil con «Antigripales» filtrado, pide «Pon 1.200 en marzo para Antigripales» y aprueba → el chat dice «Agente: Cifras», marzo muestra 1.200 en amarillo y se lee «Guardar (1)».
 
+- **CA-02-03** Desde SO Móvil con «Antigripales» filtrado, pide «Pon 2.000 en abril» sin nombrar el mercado y aprueba → abril muestra 2.000 y se lee «Guardar (1)».
+
 ## Lo que no hace
 
 - No consulta fuentes externas (RN-20).
@@ -65,3 +67,4 @@ ado: pendiente
 | 0.3 | 2026-12-05 | Panel lateral global con voz y orquestador: RN-97 a RN-100, sección Panel del asistente y CA-02-01 | Pedido del Planner | — | Líder del proyecto |
 | 0.4 | 2026-12-05 | Aprobar o revertir solo sobre el plan de la pantalla (RN-101) | Pedido del Planner | — | Líder del proyecto |
 | 0.5 | 2026-12-17 | Fijar cifras de SO Móvil por chat con un LLM: RN-102 y CA-02-02 | Pedido del Planner | — | Líder del proyecto |
+| 0.6 | 2026-12-17 | RN-102 trabaja solo sobre los filtros que se ven (mercado filtrado incluido) y muestra la aclaración del modelo; CA-02-03 | Pedido del Planner | — | Líder del proyecto |

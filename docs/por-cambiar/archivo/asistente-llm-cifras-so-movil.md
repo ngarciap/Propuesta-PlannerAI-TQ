@@ -32,3 +32,9 @@ Instrucciones de varios pasos, otros PAN, voz, modo agente con bucle, liberar ce
 
 - El texto del Planner sale al proveedor: solo con datos sintéticos (el endpoint existe únicamente en `BACK_MOCK`).
 - RN-40: auditoría `tq-ciber-audit-projectia` (prompt injection incluido) antes del PR.
+
+## Ajuste posterior (mismo día)
+
+El chat debe trabajar solo sobre los filtros que se ven: se agrega el mercado filtrado de SO Móvil a la solicitud (`mercado`), el servidor
+valida país, línea, tipo de venta, año y mercado, y el modelo ya no escribe texto libre (ver ADR 0005). Delta de `que-hace/`:
+`asistente.md`. Verificación contra el modelo real con 7 mensajes de prueba.
