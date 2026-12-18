@@ -41,6 +41,12 @@ describe('planeacionService', () => {
         expect(llamada()).toEqual({ url: '/api/Asistente/mensaje', metodo: 'POST', cuerpo: { contexto: CONTEXTO, operaciones: [], mensaje: 'hola' } });
     });
 
+    it('envía el mercado filtrado al asistente solo cuando lo hay', async () => {
+        await planeacionService.mensaje(CONTEXTO, [], 'pon 5 en marzo', 'Dolor y fiebre');
+
+        expect(llamada().cuerpo).toEqual({ contexto: CONTEXTO, operaciones: [], mensaje: 'pon 5 en marzo', mercado: 'Dolor y fiebre' });
+    });
+
     it('una contradicción del motor llega como error con su mensaje', async () => {
         fetchMock.mockResolvedValue(Response.json({ success: false, data: null, message: 'Las marcas foco superan el total línea.' }, { status: 422 }));
 

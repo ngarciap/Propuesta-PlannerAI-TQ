@@ -50,11 +50,11 @@ class PlaneacionRepository extends BaseRepository<never> {
         });
     }
 
-    mensaje(contexto: Contexto, operaciones: Operacion[], mensaje: string): Promise<RespuestaAsistente> {
+    mensaje(contexto: Contexto, operaciones: Operacion[], mensaje: string, mercado: string | null = null): Promise<RespuestaAsistente> {
         return requestJson<RespuestaAsistente>(urlApi('Asistente/mensaje'), {
             method: 'POST',
             headers: this.getAuthHeaders(),
-            body: JSON.stringify({ contexto, operaciones, mensaje }),
+            body: JSON.stringify({ contexto, operaciones, mensaje, ...(mercado && { mercado }) }),
         });
     }
 }

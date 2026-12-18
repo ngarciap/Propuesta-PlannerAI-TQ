@@ -89,6 +89,7 @@ class Turno:
     mensaje: str = ""
     cliente: Anthropic | None = None
     modelo: str = ""
+    mercado_visible: str | None = None
 
 
 def _viabilidad(t: Turno) -> a.RespuestaAsistente:
@@ -156,7 +157,7 @@ def responder(df: pd.DataFrame, solicitud: a.SolicitudMensaje, enrutador: Enruta
     base, actual = plan.calcular(df, solicitud.contexto, solicitud.operaciones)
     texto = _normalizar(solicitud.mensaje)
     turno = Turno(df, solicitud.contexto, solicitud.operaciones, base, actual, texto, _marca_mencionada(base, texto),
-                  solicitud.mensaje, cliente, modelo)
+                  solicitud.mensaje, cliente, modelo, solicitud.mercado)
     agente = enrutador.elegir(texto)
     if agente == "ayuda" and cliente:
         agente = "cifras"
@@ -244,13 +245,17 @@ def _explicar_forecast(t: Turno) -> a.RespuestaAsistente:
 
 
 def _cifras(t: Turno) -> a.RespuestaAsistente:
+    if t.mercado_visible and t.mercado_visible not in t.base.mercados:
+        return a.RespuestaAsistente(texto=f"«{t.mercado_visible}» no es un mercado del plan que se ve.")
+    mercados = [t.mercado_visible] if t.mercado_visible else t.base.mercados
     abiertos = [m + 1 for m in range(plan.N_MESES) if not t.base.cerrado[m]]
     try:
-        op = llm.extraer_cifras(t.cliente, t.modelo, t.mensaje, t.base.mercados, abiertos, t.contexto.ano)
+        r = llm.interpretar(t.cliente, t.modelo, t.mensaje, t.contexto, mercados, abiertos, t.mercado_visible)
     except llm.ErrorLLM:
         return a.RespuestaAsistente(texto="No pude interpretar la instrucción en este momento. " + AYUDA)
-    if op is None:
-        return _ayuda(t)
+    if r.operacion is None:
+        return a.RespuestaAsistente(texto=r.texto) if r.texto else _ayuda(t)
+    op = r.operacion
     cifras = ", ".join(f"{MESES[mes - 1]} {_cifra(valor)}" for mes, valor in op.valores.items())
     razon = f"Fijo la Nueva Proyección {t.contexto.ano} de {op.entidad}: {cifras}. Cada mes sigue siendo editable hasta guardar."
     propuesta = _proponer(t.df, t.contexto, t.operaciones, f"Nueva Proyección de {op.entidad}", razon, [op])

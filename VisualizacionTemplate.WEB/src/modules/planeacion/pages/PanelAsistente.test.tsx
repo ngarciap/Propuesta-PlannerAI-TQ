@@ -139,6 +139,28 @@ describe('PanelAsistente', () => {
         expect(screen.getByTestId('somovil-guardar')).toHaveTextContent('Guardar (1)');
     });
 
+    it('rn_102 el asistente recibe el mercado filtrado de SO Móvil y deja de recibirlo al volver a «(Todos)»', async () => {
+        const mensaje = vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({ ...RESPUESTA, agente: 'cifras', propuesta: null, viabilidad: null });
+        const informe = (sol: SolicitudSoMovil): SoMovil => ({
+            ano: 2026, mes_corte: 10, escenario: sol.escenario, revision_visible: 4, linea_del_mercado: sol.mercado ? 'Analgésicos' : null,
+            mercados: ['Dolor y fiebre'], editable: sol.mercado !== null,
+            columnas: [{ clave: 'nueva_1', tipo: 'cifra', titulo: 'PPTO', subtitulo: '2027', valores: Array(12).fill(1), comparar_con: null, base: null, referencia: null, editable: sol.mercado !== null, historica: false }],
+        });
+        vi.spyOn(planeacionService, 'soMovil').mockImplementation((sol) => Promise.resolve(informe(sol)));
+        await montar(<SoMovilPage />);
+        await userEvent.selectOptions(await screen.findByTestId('somovil-mercado'), 'Dolor y fiebre');
+        await waitFor(() => expect(screen.getByTestId('asistente-contexto')).toHaveTextContent('2027'));
+
+        await userEvent.type(screen.getByTestId('asistente-entrada'), 'pon 5 en enero{Enter}');
+        await waitFor(() => expect(mensaje).toHaveBeenCalledTimes(1));
+        expect(mensaje.mock.lastCall![3]).toBe('Dolor y fiebre');
+
+        await userEvent.selectOptions(screen.getByTestId('somovil-mercado'), '(Todos)');
+        await userEvent.type(screen.getByTestId('asistente-entrada'), 'pon 6 en enero{Enter}');
+        await waitFor(() => expect(mensaje).toHaveBeenCalledTimes(2));
+        expect(mensaje.mock.lastCall).toHaveLength(3);
+    });
+
     describe('voz', () => {
         const creados: Reconocimiento[] = [];
         const ultimo = () => creados[creados.length - 1];

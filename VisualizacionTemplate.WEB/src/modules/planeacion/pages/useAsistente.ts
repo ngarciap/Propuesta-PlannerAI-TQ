@@ -22,7 +22,7 @@ export interface Mensaje {
 
 export interface EstadoAsistente {
     contexto: Contexto | null;
-    publicarContexto: (contexto: Contexto) => void;
+    publicarContexto: (contexto: Contexto | null, mercado?: string | null) => void;
     mensajes: Mensaje[];
     pensando: boolean;
     enviar: (mensaje: string) => Promise<RespuestaAsistente | null>;
@@ -42,14 +42,15 @@ export const AsistenteContext = createContext<EstadoAsistente | null>(null);
 export function useEstadoAsistente(): EstadoAsistente {
     const { planes, setPlanes } = usePlanes();
     const [contexto, setContexto] = useState<Contexto | null>(null);
+    const [mercado, setMercado] = useState<string | null>(null);
     const [mensajes, setMensajes] = useState<Mensaje[]>([]);
     const [pensando, setPensando] = useState(false);
     const [propuestas, setPropuestas] = useState<PropuestaEnCurso[]>([]);
     const [fijados, setFijados] = useState<EspecificacionGrafico[]>([]);
     const [error, setError] = useState<string | null>(null);
     const siguienteId = useRef(1);
-    const actual = useRef({ planes, contexto, propuestas });
-    actual.current = { planes, contexto, propuestas };
+    const actual = useRef({ planes, contexto, propuestas, mercado });
+    actual.current = { planes, contexto, propuestas, mercado };
 
     const operacionesDe = (ctx: Contexto) => actual.current.planes[claveDePlan(ctx)]?.operaciones ?? [];
     const delPlanVisible = (item: PropuestaEnCurso) => {
@@ -61,8 +62,9 @@ export function useEstadoAsistente(): EstadoAsistente {
     const cambiarEstado = (id: number, estado: EstadoPropuesta, cambios: Partial<PropuestaEnCurso> = {}) =>
         setPropuestas((p) => p.map((x) => (x.id === id ? { ...x, ...cambios, estado } : x)));
 
-    const publicarContexto = useCallback((ctx: Contexto) => {
-        setContexto((previo) => (previo && claveDePlan(previo) === claveDePlan(ctx) ? previo : ctx));
+    const publicarContexto = useCallback((ctx: Contexto | null, mercadoFiltrado: string | null = null) => {
+        if (ctx) setContexto((previo) => (previo && claveDePlan(previo) === claveDePlan(ctx) ? previo : ctx));
+        setMercado(mercadoFiltrado);
     }, []);
 
     const enviar = useCallback(async (mensaje: string) => {
@@ -72,7 +74,10 @@ export function useEstadoAsistente(): EstadoAsistente {
         setPensando(true);
         try {
             const operaciones = operacionesDe(ctx);
-            const respuesta = await planeacionService.mensaje(ctx, operaciones, mensaje);
+            const { mercado } = actual.current;
+            const respuesta = mercado
+                ? await planeacionService.mensaje(ctx, operaciones, mensaje, mercado)
+                : await planeacionService.mensaje(ctx, operaciones, mensaje);
             let propuestaId: number | undefined;
             if (respuesta.propuesta) {
                 propuestaId = siguienteId.current++;
@@ -138,9 +143,9 @@ export function useAsistente(): EstadoAsistente {
     return compartido ?? local;
 }
 
-export function usePublicarContexto(contexto: Contexto | null) {
+export function usePublicarContexto(contexto: Contexto | null, mercado: string | null = null) {
     const { publicarContexto } = useAsistente();
     useEffect(() => {
-        if (contexto) publicarContexto(contexto);
-    }, [contexto, publicarContexto]);
+        publicarContexto(contexto, mercado);
+    }, [contexto, mercado, publicarContexto]);
 }

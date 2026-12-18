@@ -114,7 +114,7 @@ export default function SoMovilPage() {
         : null;
     const operaciones = (contextoPlan && planes[claveDePlan(contextoPlan)]?.operaciones) || [];
     const guardado = contextoPlan ? guardados[claveDePlan(contextoPlan)] : undefined;
-    usePublicarContexto(contextoPlan);
+    usePublicarContexto(contextoPlan, filtros?.mercado ?? null);
     const fijados = filtros?.mercado ? mesesFijados(operaciones, filtros.mercado) : new Set<number>();
     const pendientes = filtros?.mercado ? mesesTocados(sinGuardar(operaciones, guardado), filtros.mercado) : new Set<number>();
 

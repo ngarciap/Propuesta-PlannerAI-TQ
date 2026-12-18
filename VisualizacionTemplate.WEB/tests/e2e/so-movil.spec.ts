@@ -119,6 +119,23 @@ test.describe('SO Móvil', () => {
         await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
     });
 
+    test('CA-02-03 con un mercado filtrado el asistente trabaja sobre ese mercado sin que el Planner lo nombre', async ({ page }) => {
+        await page.goto('/so-movil');
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-tipo-venta').selectOption('Institucional');
+        await page.getByTestId('somovil-mercado').selectOption('Antigripales');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 mes(es) fijado(s)');
+
+        await page.getByTestId('layout-header-asistente-button').click();
+        await page.getByTestId('asistente-entrada').fill('Pon 2.000 en abril');
+        await page.getByTestId('asistente-enviar').click();
+        await expect(page.getByTestId('asistente-mensaje-1-agente')).toHaveText('Agente: Cifras');
+
+        await page.getByTestId('propuesta-1-aprobar').click();
+        await expect(page.getByTestId('somovil-nueva_1-m4')).toHaveText('2.000');
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
+    });
+
     test('CA-09-15 CA-09-16 con cifras sin guardar, cambiar el mercado o de pantalla avisa que se perderán', async ({ page }) => {
         await page.goto('/so-movil');
         await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
