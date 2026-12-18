@@ -1,7 +1,7 @@
 # Asistente (panel lateral, en todas las pantallas)
 
-Especificación: PAN-02 (RN-50 a RN-58, RN-97 a RN-100, CA-02-01) en `especificaciones/`. Decisión de arquitectura:
-[ADR 0003](../adr/0003-orquestador-y-voz-del-asistente.md).
+Especificación: PAN-02 (RN-50 a RN-58, RN-97 a RN-102, CA-02-01 y CA-02-02) en `especificaciones/`. Decisión de arquitectura:
+[ADR 0003](../adr/0003-orquestador-y-voz-del-asistente.md) y [ADR 0005](../adr/0005-llm-para-cifras-del-asistente.md).
 
 ## Qué hace hoy
 
@@ -9,6 +9,9 @@ Especificación: PAN-02 (RN-50 a RN-58, RN-97 a RN-100, CA-02-01) en `especifica
   Solo lo tiene el rol Planner. La aplicación recuerda en el navegador si quedó abierto (`localStorage`, clave `asistente-abierto`).
 - Arriba del chat se lee el plan sobre el que trabaja: el contexto de Planeación, el del mercado filtrado en SO Móvil (año siguiente) o,
   en otras pantallas, el último usado. Sin ninguno, explica que abra Planeación o SO Móvil y no deja escribir.
+- Con una llave configurada, una instrucción que ninguna regla reconoce («pon 1.200 en marzo para Dolor y fiebre») la interpreta un modelo
+  de lenguaje (agente «Cifras»): devuelve mercado y cifras por mes, y llegan como una propuesta de la Nueva Proyección, como las demás.
+  Si el mensaje no pide cifras, o el proveedor falla, responde la ayuda (y lo registra); sin llave, nunca se llama al modelo.
 - Chat con guiones fijos: mercado y competencia, explicación del forecast, viabilidad de una participación, fijar una participación,
   sugerir la cobertura histórica, marcas foco y llenado de piscina. Cada respuesta dice qué agente la dio. Toda escritura llega como
   propuesta simulada con el antes y el después; el Planner la aprueba, la rechaza o, una vez aplicada, la revierte. Si el plan cambió
@@ -29,8 +32,12 @@ Especificación: PAN-02 (RN-50 a RN-58, RN-97 a RN-100, CA-02-01) en `especifica
 - En el navegador, `AsistenteProvider` (alrededor del layout, dentro de `PlanesProvider`) guarda el contexto activo, los mensajes, las
   propuestas y los gráficos fijados. Las pantallas publican su contexto con `usePublicarContexto`. Aprobar o revertir cambia el plan
   compartido; Planeación y SO Móvil lo detectan y se recalculan.
+- Al proveedor del modelo salen solo el mensaje, los nombres de los mercados y los meses abiertos; el mercado se restringe a los del
+  contexto y la respuesta se valida con el mismo esquema de `FijarCeldas`. Se configura con `BE_LLM_API_KEY`, `BE_LLM_MODELO`,
+  `BE_LLM_BASE_URL` (https salvo en la máquina local) y `BE_LLM_TIMEOUT` (`.env.example`). Hoy usa una cuenta propia, solo con datos sintéticos.
 - El endpoint exige el rol Planner y solo existe con `BE_USE_MOCK=BACK_MOCK`.
 
 ## Dudas
 
-- RN-41 sigue abierta: qué modelo de lenguaje y qué servicio de voz corporativo se usarán.
+- RN-41 sigue abierta: qué modelo de lenguaje y qué servicio de voz corporativo se usarán (la cuenta propia es temporal).
+- Con la llave puesta, un mensaje cualquiera que ninguna regla reconoce se envía al proveedor, incluso uno que no es de cifras.
