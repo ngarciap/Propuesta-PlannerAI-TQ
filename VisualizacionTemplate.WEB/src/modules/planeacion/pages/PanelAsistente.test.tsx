@@ -161,6 +161,45 @@ describe('PanelAsistente', () => {
         expect(mensaje.mock.lastCall).toHaveLength(3);
     });
 
+    it('rn_103 las cifras de un mercado se aplican al plan al instante, sin tabla de impacto, y se pueden revertir', async () => {
+        const op = { tipo: 'fijar_celdas' as const, variable: 'mercado' as const, entidad: 'M1', valores: { 3: 1500 } };
+        vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({
+            ...RESPUESTA, agente: 'cifras', texto: 'M1: marzo 1.500. Queda pendiente hasta «Guardar».', viabilidad: null,
+            propuesta: { ...RESPUESTA.propuesta!, operaciones: [op] },
+        });
+        await montar();
+        await waitFor(() => expect(screen.getByTestId('asistente-contexto')).toHaveTextContent('2027'));
+
+        await userEvent.type(screen.getByTestId('asistente-entrada'), 'pon 1.500 en marzo para M1{Enter}');
+
+        const tarjeta = await screen.findByTestId('propuesta-1');
+        expect(tarjeta).toHaveAttribute('data-estado-propuesta', 'aplicada');
+        expect(screen.queryByTestId('propuesta-1-impactos')).toBeNull();
+        expect(screen.queryByTestId('propuesta-1-aprobar')).toBeNull();
+        await waitFor(() => expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.anything(), [op]));
+
+        await userEvent.click(screen.getByTestId('propuesta-1-revertir'));
+        await waitFor(() => expect(tarjeta).toHaveAttribute('data-estado-propuesta', 'revertida'));
+        expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.anything(), []);
+    });
+
+    it('rn_103 una instrucción de cifras inválida no se aplica: queda inválida con su motivo y el plan no cambia', async () => {
+        const op = { tipo: 'fijar_celdas' as const, variable: 'mercado' as const, entidad: 'M1', valores: { 1: 1500 } };
+        vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({
+            ...RESPUESTA, agente: 'cifras', texto: 'No se pudo aplicar: enero está cerrado.', viabilidad: null,
+            propuesta: { ...RESPUESTA.propuesta!, operaciones: [op], simulacion: { valida: false, errores: ['enero está cerrado.'], impactos: [] } },
+        });
+        await montar();
+        await waitFor(() => expect(screen.getByTestId('asistente-contexto')).toHaveTextContent('2027'));
+        const llamadas = vi.mocked(planeacionService.calcular).mock.calls.length;
+
+        await userEvent.type(screen.getByTestId('asistente-entrada'), 'pon 1.500 en enero para M1{Enter}');
+
+        expect(await screen.findByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'invalida');
+        expect(screen.getByTestId('propuesta-1')).toHaveTextContent('enero está cerrado.');
+        expect(planeacionService.calcular).toHaveBeenCalledTimes(llamadas);
+    });
+
     describe('voz', () => {
         const creados: Reconocimiento[] = [];
         const ultimo = () => creados[creados.length - 1];

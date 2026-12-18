@@ -35,9 +35,9 @@ function TarjetaPropuesta({ item, onAprobar, onRechazar, onRevertir }: {
                 <strong className="text-sm text-primary-fore">{propuesta.titulo}</strong>
                 <span className="rounded bg-white px-2 py-0.5 text-xs text-gray-fore">{ESTADO[estado]}</span>
             </div>
-            <p className="mt-1 text-sm text-gray-fore">{propuesta.razonamiento}</p>
+            {!item.compacta && <p className="mt-1 text-sm text-gray-fore">{propuesta.razonamiento}</p>}
             {propuesta.simulacion.errores.map((e) => <p key={e} className="mt-1 text-sm text-error-fore">{e}</p>)}
-            {propuesta.simulacion.impactos.length > 0 && (
+            {!item.compacta && propuesta.simulacion.impactos.length > 0 && (
                 <table data-testid={`propuesta-${item.id}-impactos`} className="mt-2 w-full text-xs">
                     <thead><tr className="text-gray"><th className="text-left">Qué cambia</th><th className="text-right">Año antes</th><th className="text-right">Año después</th></tr></thead>
                     <tbody>

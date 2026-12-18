@@ -259,7 +259,9 @@ def _cifras(t: Turno) -> a.RespuestaAsistente:
     cifras = ", ".join(f"{MESES[mes - 1]} {_cifra(valor)}" for mes, valor in op.valores.items())
     razon = f"Fijo la Nueva Proyección {t.contexto.ano} de {op.entidad}: {cifras}. Cada mes sigue siendo editable hasta guardar."
     propuesta = _proponer(t.df, t.contexto, t.operaciones, f"Nueva Proyección de {op.entidad}", razon, [op])
-    return a.RespuestaAsistente(texto="Preparé la propuesta; revise el impacto antes de aprobarla.", propuesta=propuesta)
+    if not propuesta.simulacion.valida:
+        return a.RespuestaAsistente(texto="No se pudo aplicar: " + " ".join(propuesta.simulacion.errores), propuesta=propuesta)
+    return a.RespuestaAsistente(texto=f"{op.entidad}: {cifras}. Queda pendiente hasta «Guardar».", propuesta=propuesta)
 
 
 AGENTES: dict[str, Callable[[Turno], a.RespuestaAsistente]] = {

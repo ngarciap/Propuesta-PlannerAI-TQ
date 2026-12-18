@@ -100,7 +100,7 @@ test.describe('SO Móvil', () => {
         await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
     });
 
-    test('CA-02-02 el Planner pide por chat una cifra de la Nueva Proyección, la aprueba y queda pendiente en amarillo', async ({ page }) => {
+    test('CA-02-02 el Planner pide por chat una cifra de la Nueva Proyección, se aplica al instante y queda pendiente en amarillo', async ({ page }) => {
         await page.goto('/so-movil');
         await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
         await page.getByTestId('somovil-tipo-venta').selectOption('Institucional');
@@ -112,8 +112,8 @@ test.describe('SO Móvil', () => {
         await page.getByTestId('asistente-enviar').click();
         await expect(page.getByTestId('asistente-mensaje-1-agente')).toHaveText('Agente: Cifras');
 
-        await page.getByTestId('propuesta-1-aprobar').click();
         await expect(page.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
+        await expect(page.getByTestId('propuesta-1-impactos')).toHaveCount(0);
         await expect(page.getByTestId('somovil-nueva_1-m3')).toHaveText('1.200');
         await expect(page.getByTestId('somovil-nueva_1-m3')).toHaveClass(/bg-pending-soft/);
         await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
@@ -131,7 +131,7 @@ test.describe('SO Móvil', () => {
         await page.getByTestId('asistente-enviar').click();
         await expect(page.getByTestId('asistente-mensaje-1-agente')).toHaveText('Agente: Cifras');
 
-        await page.getByTestId('propuesta-1-aprobar').click();
+        await expect(page.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
         await expect(page.getByTestId('somovil-nueva_1-m4')).toHaveText('2.000');
         await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
     });

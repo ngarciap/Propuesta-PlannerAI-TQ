@@ -11,6 +11,7 @@ export interface PropuestaEnCurso {
     propuesta: Propuesta;
     estado: EstadoPropuesta;
     version: number;
+    compacta?: boolean;
 }
 
 export interface Mensaje {
@@ -81,10 +82,17 @@ export function useEstadoAsistente(): EstadoAsistente {
             let propuestaId: number | undefined;
             if (respuesta.propuesta) {
                 propuestaId = siguienteId.current++;
+                const valida = respuesta.propuesta.simulacion.valida;
+                const visible = actual.current.contexto;
+                const inmediata = respuesta.agente === 'cifras' && valida && !!visible && claveDePlan(visible) === claveDePlan(ctx)
+                    && operacionesDe(ctx).length === operaciones.length;
                 const nueva: PropuestaEnCurso = {
                     id: propuestaId, contexto: ctx, propuesta: respuesta.propuesta, version: operaciones.length,
-                    estado: respuesta.propuesta.simulacion.valida ? 'pendiente' : 'invalida',
+                    estado: inmediata ? 'aplicada' : valida ? 'pendiente' : 'invalida', compacta: inmediata,
                 };
+                if (inmediata) {
+                    setPlanes((p) => ({ ...p, [claveDePlan(ctx)]: { contexto: ctx, operaciones: [...operaciones, ...respuesta.propuesta!.operaciones] } }));
+                }
                 setPropuestas((p) => [nueva, ...p]);
             }
             setMensajes((m) => [...m, { autor: 'asistente', texto: respuesta.texto, respuesta, propuestaId }]);
@@ -95,7 +103,7 @@ export function useEstadoAsistente(): EstadoAsistente {
         } finally {
             setPensando(false);
         }
-    }, []);
+    }, [setPlanes]);
 
     const aprobar = useCallback(async (id: number) => {
         const item = actual.current.propuestas.find((p) => p.id === id);

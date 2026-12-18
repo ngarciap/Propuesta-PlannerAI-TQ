@@ -46,6 +46,7 @@ def test_rn_102_una_instruccion_de_cifras_llega_como_propuesta_simulada_sin_escr
     op = r.propuesta.operaciones[0]
     assert (r.agente, op.tipo, op.variable, op.entidad, op.valores) == ("cifras", "fijar_celdas", "mercado", "M1", {11: 1200, 12: 1350})
     assert r.propuesta.simulacion.valida
+    assert r.texto == "M1: noviembre 1.200, diciembre 1.350. Queda pendiente hasta «Guardar»."
 
 
 def test_los_mercados_y_filtros_viajan_en_el_prompt_y_el_mensaje_como_dato(datos_plan):
@@ -64,6 +65,7 @@ def test_rn_102_un_mes_cerrado_se_rechaza_en_la_simulacion(datos_plan):
 
     assert not r.propuesta.simulacion.valida
     assert "cerrado" in r.propuesta.simulacion.errores[0]
+    assert r.texto.startswith("No se pudo aplicar:") and "cerrado" in r.texto
 
 
 @pytest.mark.parametrize("bloques", [
