@@ -1,0 +1,39 @@
+---
+id: PAN-10
+nombre: Herramientas del asistente
+tipo: tablero
+ruta: /herramientas
+roles: [Planner]
+modelo: MOD-03
+codigo: [VisualizacionTemplate.API/modules/herramientas, VisualizacionTemplate.WEB/src/modules/herramientas]
+estado: mock
+ado: pendiente
+---
+
+# PAN-10 · Herramientas del asistente
+
+**Objetivo:** que el Planner vea cuántas herramientas tipadas define el PRD para los agentes, cuáles ya están construidas y qué hace cada una.
+**Fuera de alcance:** ejecutar o probar una herramienta desde la pantalla; editar el catálogo; construir las herramientas planeadas.
+**Quién lo usa:** el Planner, cuando quiere saber qué puede pedirle al asistente.
+
+- **RN-107** 🟩 El catálogo es el del PRD §10: 24 herramientas en cinco familias (Consulta, Análisis, Explicabilidad del forecast, Visualización y Propuesta) — porque el PRD es la fuente de lo que el asistente debe poder hacer.
+- **RN-108** 🟩 Cada herramienta se marca «Disponible» si ya existe como operación del motor de planeación y «Planeada» si solo está definida en el PRD — para no hacer creer que el asistente hace lo que aún no hace.
+
+## Catálogo
+
+**Qué ve:** el total de herramientas con cuántas están disponibles y cuántas planeadas; debajo, una tarjeta por herramienta, agrupadas por familia, con su nombre, su estado y una descripción breve.
+**Captura:** `herramientas-catalogo`
+
+**Insumo:** el catálogo fijo del servicio, sin datos de la base.
+- **CA-10-01** Entra a la pantalla → se lee «24 herramientas: 5 disponibles y 19 planeadas» y `fijar_celdas` aparece como disponible con su descripción.
+
+## Lo que no hace
+
+- No ejecuta herramientas ni muestra su uso.
+- No distingue qué herramienta usa cada agente.
+
+## Historial
+
+| Versión | Fecha | Cambio | Justificación | PR o ADO | Aprobó |
+|---|---|---|---|---|---|
+| 0.1 | 2026-12-21 | Versión inicial desde el PRD §10 | Pedido del usuario | — | Líder del proyecto |
