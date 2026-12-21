@@ -53,6 +53,7 @@ export const MainLayout = ({ asistente }: MainLayoutProps) => {
                 isCollapsed={sidebarCollapsed}
                 isMobile={isMobile}
                 onClose={() => setSidebarCollapsed(true)}
+                onToggle={() => setSidebarCollapsed(c => !c)}
             />
 
             <div className="flex-1 flex flex-col min-w-0 relative">

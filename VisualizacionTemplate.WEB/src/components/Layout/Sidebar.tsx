@@ -16,9 +16,10 @@ interface SidebarProps {
     isCollapsed: boolean;
     isMobile?: boolean;
     onClose?: () => void;
+    onToggle?: () => void;
 }
 
-export const Sidebar = ({ isCollapsed, isMobile, onClose }: SidebarProps) => {
+export const Sidebar = ({ isCollapsed, isMobile, onClose, onToggle }: SidebarProps) => {
     const [expanded, setExpanded] = useState<string[]>([]);
     const { authData } = useAuth();
 
@@ -41,6 +42,9 @@ export const Sidebar = ({ isCollapsed, isMobile, onClose }: SidebarProps) => {
         );
     };
 
+    const textoOculto = isCollapsed && !isMobile;
+    const claseTexto = `whitespace-nowrap transition-opacity duration-200 ${textoOculto ? 'opacity-0' : 'opacity-100 delay-100'}`;
+
     const sidebarWidth = isCollapsed ? 'w-20' : 'w-72';
     const mobileClasses = isMobile
         ? `fixed inset-y-0 left-0 z-30 transform ${isCollapsed ? '-translate-x-full' : 'translate-x-0'}`
@@ -49,17 +53,16 @@ export const Sidebar = ({ isCollapsed, isMobile, onClose }: SidebarProps) => {
     return (
         <div
             data-testid="layout-sidebar-container"
+            onClick={e => { if (!(e.target as HTMLElement).closest('a, button')) onToggle?.(); }}
             className={`${sidebarWidth} bg-white flex flex-col shadow-xl transition-all duration-300 ${mobileClasses} overflow-hidden`}
         >
-            <div className={`p-6 flex items-center justify-between gap-3 ${isCollapsed && !isMobile ? 'justify-center p-4' : ''}`}>
+            <div className="px-5 py-6 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                     <img src={logo} alt="Logo" className="h-10 w-10 object-contain" />
-                    {(!isCollapsed || isMobile) && (
-                        <div className="leading-tight overflow-hidden whitespace-nowrap">
-                            <span className="block font-bold text-primary-fore text-lg">PlannerAI</span>
-                            <span className="block font-bold text-primary-fore text-lg">TQ</span>
-                        </div>
-                    )}
+                    <div aria-hidden={textoOculto} className={`leading-tight ${claseTexto}`}>
+                        <span className="block font-bold text-primary-fore text-lg">PlannerAI</span>
+                        <span className="block font-bold text-primary-fore text-lg">TQ</span>
+                    </div>
                 </div>
                 {isMobile && !isCollapsed && (
                     <button
@@ -83,12 +86,12 @@ export const Sidebar = ({ isCollapsed, isMobile, onClose }: SidebarProps) => {
                                 <button
                                     data-testid={`layout-sidebar-nav-group-${toTestId(item.title)}`}
                                     onClick={() => (!isCollapsed || isMobile) && toggleExpand(item.title)}
-                                    className={`w-full flex items-center ${isCollapsed && !isMobile ? 'justify-center' : 'justify-between'} px-4 py-3 rounded-lg transition-colors ${expanded.includes(item.title) ? 'text-primary-deep bg-primary-pale/50 font-semibold' : 'text-gray hover:bg-gray-pale hover:text-primary'}`}
+                                    className={`w-full flex items-center justify-between px-[22px] py-3 rounded-lg transition-colors ${expanded.includes(item.title) ? 'text-primary-deep bg-primary-pale/50 font-semibold' : 'text-gray hover:bg-gray-pale hover:text-primary'}`}
                                     title={isCollapsed && !isMobile ? item.title : ''}
                                 >
                                     <div className="flex items-center gap-3">
                                         {item.icon}
-                                        {(!isCollapsed || isMobile) && <span className="text-sm">{item.title}</span>}
+                                        <span aria-hidden={textoOculto} className={`text-sm ${claseTexto}`}>{item.title}</span>
                                     </div>
                                     {(!isCollapsed || isMobile) && (expanded.includes(item.title) ? <Icon name="expand_more" size={16} /> : <Icon name="chevron_right" size={16} />)}
                                 </button>
@@ -119,13 +122,13 @@ export const Sidebar = ({ isCollapsed, isMobile, onClose }: SidebarProps) => {
                                 onClick={alNavegar}
                                 data-testid={`layout-sidebar-nav-link-${toTestId(item.title)}`}
                                 className={({ isActive }) => `
-                                    flex items-center ${isCollapsed && !isMobile ? 'justify-center' : 'gap-3'} px-4 py-3 rounded-lg text-sm transition-colors
+                                    flex items-center gap-3 px-[22px] py-3 rounded-lg text-sm transition-colors
                                     ${isActive ? 'text-primary bg-primary-pale font-semibold' : 'text-gray hover:bg-gray-pale hover:text-primary'}
                                 `}
                                 title={isCollapsed && !isMobile ? item.title : ''}
                             >
                                 {item.icon}
-                                {(!isCollapsed || isMobile) && <span className="">{item.title}</span>}
+                                <span aria-hidden={textoOculto} className={claseTexto}>{item.title}</span>
                             </NavLink>
                         )}
                     </div>

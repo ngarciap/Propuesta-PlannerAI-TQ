@@ -67,6 +67,20 @@ describe('MainLayout', () => {
         expect(screen.getByTestId('layout-sidebar-container')).toHaveClass('w-20');
     });
 
+    it('un clic en la parte blanca del menú lo colapsa o lo abre, pero no al tocar una opción', async () => {
+        montar('/');
+        const menu = await screen.findByTestId('layout-sidebar-container');
+
+        await userEvent.click(await screen.findByTestId('layout-sidebar-nav-link-healthcheck'));
+        expect(menu).toHaveClass('w-72');
+
+        await userEvent.click(screen.getByTestId('layout-sidebar-nav'));
+        expect(menu).toHaveClass('w-20');
+
+        await userEvent.click(menu);
+        expect(menu).toHaveClass('w-72');
+    });
+
     it('abre y cierra el panel de notificaciones', async () => {
         montar('/');
 
