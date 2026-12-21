@@ -1,5 +1,5 @@
-import { act, render, waitFor } from '@testing-library/react';
-import { useEffect } from 'react';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { StrictMode, useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { planeacionService } from '../services/PlaneacionService';
 import type { Bloque, Contexto, Operacion } from '../types/planeacion.types';
@@ -31,5 +31,16 @@ describe('plan compartido entre SO Móvil y la cuadrícula', () => {
 
         await waitFor(() => expect(planeacionService.calcular).toHaveBeenCalledWith(CONTEXTO, [OPERACION]));
         expect(planeacionService.calcular).not.toHaveBeenCalledWith(CONTEXTO, []);
+    });
+
+    it('al abrir con planes guardados no hay cambios sin guardar, ni con la carga doble de StrictMode', async () => {
+        vi.spyOn(planeacionService, 'planes').mockImplementation(async () => [{ contexto: CONTEXTO, operaciones: [{ ...OPERACION }], version: 1 }]);
+        function Cambios() {
+            return <p data-testid="cambios">{usePlanes().cambios}</p>;
+        }
+        await act(async () => { render(<StrictMode><PlanesProvider><Cambios /></PlanesProvider></StrictMode>); });
+
+        await waitFor(() => expect(planeacionService.planes).toHaveBeenCalledTimes(2));
+        expect(screen.getByTestId('cambios').textContent).toBe('0');
     });
 });

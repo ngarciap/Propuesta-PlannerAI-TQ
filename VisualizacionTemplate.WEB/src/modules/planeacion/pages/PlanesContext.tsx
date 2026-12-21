@@ -8,10 +8,13 @@ export function PlanesProvider({ children }: { children: ReactNode }) {
     const { cargar, cambios } = estado;
 
     useEffect(() => {
+        // Solo la última carga aplica: dos cargas dejan planes y guardados con objetos distintos y todo figura sin guardar.
+        let vigente = true;
         planeacionService.planes()
-            .then(cargar)
+            .then((lista) => vigente && cargar(lista))
             .catch((e: Error) => console.warn('No se cargaron los planes guardados:', e.message))
-            .finally(() => setListo(true));
+            .finally(() => vigente && setListo(true));
+        return () => { vigente = false; };
     }, [cargar]);
 
     useEffect(() => {
