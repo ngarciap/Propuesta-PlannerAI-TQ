@@ -282,21 +282,17 @@ def _total_en_pantalla(t: Turno, mercado: str, en_periodo: np.ndarray) -> float 
     return previo if previo > 0 else "El período de comparación no tiene cifras: no se puede calcular un crecimiento."
 
 
-def _operacion(t: Turno, i: llm.Instruccion) -> tuple[s.FijarCeldas, str] | str:
-    if i.alcance == "mes":
-        valores = i.valores or {}
-        cifras = ", ".join(f"{MESES[mes - 1]} {_cifra(valor)}" for mes, valor in valores.items())
-        return s.FijarCeldas(tipo="fijar_celdas", variable="mercado", entidad=i.mercado, valores=valores), cifras
-    periodo, nombre = ("ano", "total año") if i.alcance == "ano" else (f"T{i.trimestre}", f"trimestre {i.trimestre}")
+def _periodo(t: Turno, mercado: str, p: llm.Periodo) -> tuple[dict[int, float], str] | str:
+    periodo, nombre = ("ano", "total año") if p.alcance == "ano" else (f"T{p.trimestre}", f"trimestre {p.trimestre}")
     en_periodo = plan.MESES_PERIODO[periodo]
-    objetivo, detalle = i.total, ""
-    if i.crecimiento_pct is not None:
-        previo = _total_en_pantalla(t, i.mercado, en_periodo)
+    objetivo, detalle = p.total, ""
+    if p.crecimiento_pct is not None:
+        previo = _total_en_pantalla(t, mercado, en_periodo)
         if isinstance(previo, str):
             return previo
-        objetivo = previo * (1 + i.crecimiento_pct / 100)
-        detalle = f" ({f'{i.crecimiento_pct:+.1f} %'.replace('.', ',')} frente a {_cifra(previo)})"
-    actual = np.nan_to_num(t.actual.merc[t.base.mercados.index(i.mercado)])
+        objetivo = previo * (1 + p.crecimiento_pct / 100)
+        detalle = f" ({f'{p.crecimiento_pct:+.1f} %'.replace('.', ',')} frente a {_cifra(previo)})"
+    actual = np.nan_to_num(t.actual.merc[t.base.mercados.index(mercado)])
     abiertos = en_periodo & ~t.base.cerrado
     residual = objetivo - float(actual[en_periodo & t.base.cerrado].sum())
     suma = float(actual[abiertos].sum())
@@ -305,8 +301,25 @@ def _operacion(t: Turno, i: llm.Instruccion) -> tuple[s.FijarCeldas, str] | str:
     if suma <= 0:
         return "No hay cifras actuales sobre las que repartir proporcionalmente."
     valores = {int(m) + 1: float(v) for m, v in zip(np.flatnonzero(abiertos), actual[abiertos] * residual / suma)}
-    return (s.FijarCeldas(tipo="fijar_celdas", variable="mercado", entidad=i.mercado, valores=valores),
-            f"{nombre} {_cifra(objetivo)}{detalle}, repartido proporcionalmente entre los meses")
+    return valores, f"{nombre} {_cifra(objetivo)}{detalle}, repartido proporcionalmente entre los meses"
+
+
+def _operacion(t: Turno, i: llm.Instruccion) -> tuple[s.FijarCeldas, str] | str:
+    valores: dict[int, float] = dict(i.valores or {})
+    partes = [", ".join(f"{MESES[mes - 1]} {_cifra(valor)}" for mes, valor in valores.items())] if valores else []
+    ocupados = np.zeros(plan.N_MESES, dtype=bool)
+    ocupados[[m - 1 for m in valores]] = True
+    for p in i.periodos:
+        en_periodo = plan.MESES_PERIODO["ano" if p.alcance == "ano" else f"T{p.trimestre}"]
+        if (ocupados & en_periodo).any():
+            return "Los períodos pedidos se solapan (un mes, un trimestre o el año repiten meses). Pida cada mes una sola vez."
+        ocupados |= en_periodo
+        resultado = _periodo(t, i.mercado, p)
+        if isinstance(resultado, str):
+            return resultado
+        valores.update(resultado[0])
+        partes.append(resultado[1])
+    return s.FijarCeldas(tipo="fijar_celdas", variable="mercado", entidad=i.mercado, valores=valores), "; ".join(partes)
 
 
 AGENTES: dict[str, Callable[[Turno], a.RespuestaAsistente]] = {

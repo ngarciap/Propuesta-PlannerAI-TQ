@@ -17,8 +17,9 @@ HOSTS_LOCALES = {"localhost", "127.0.0.1", "::1"}
 SISTEMA = (
     "Extraes instrucciones del Planner de TQ sobre la Nueva Proyección de un mercado. Trabajas únicamente sobre el plan que el Planner "
     "ve en pantalla: {pantalla}. Meses abiertos (número): {abiertos}. Siempre llamas exactamente una herramienta. Si el mensaje fija "
-    "cifras de un mercado, llama a " + HERRAMIENTA + ": con alcance «mes» da las cifras por mes en valores; con alcance «trimestre» "
-    "da el trimestre (1 a 4) y el total o el crecimiento_pct; con alcance «ano» da el total del año o el crecimiento_pct. El "
+    "cifras de un mercado, llama a " + HERRAMIENTA + ": las cifras por mes van en valores; cada trimestre o el año va como un elemento "
+    "de periodos, con el trimestre (1 a 4) si es trimestre y el total o el crecimiento_pct. Si el mensaje pide varios períodos a la vez "
+    "(por ejemplo un trimestre al 5 % y otro al 3 %, o uno en % y otro en valor) pon un elemento por período en la misma llamada. El "
     "crecimiento_pct es el % de crecimiento del período frente al mismo período del año anterior (por ejemplo «crezca el año 8 %» o "
     "«el crecimiento del trimestre 3 en 2 %» son 8 y 2). Incluye el mercado, el país, la línea, el tipo de venta o el año que el mensaje "
     "nombre aunque no coincida con la pantalla: el sistema lo valida. «Presupuesto» o «plan» es la Nueva Proyección. Nunca adivines el "
@@ -39,7 +40,6 @@ CHARLA = {
     "gracias": "¡Con gusto! Si necesita algo más del plan, aquí estoy.",
     "despedida": "¡Hasta pronto! Cuando quiera retomar el plan, aquí estaré.",
 }
-ALCANCES = ("mes", "trimestre", "ano")
 CIFRA = TypeAdapter(s.Cifra)
 
 
@@ -48,13 +48,18 @@ class ErrorLLM(Exception):
 
 
 @dataclass(frozen=True)
-class Instruccion:
-    mercado: str
+class Periodo:
     alcance: str
-    valores: dict[int, float] | None = None
     trimestre: int | None = None
     total: float | None = None
     crecimiento_pct: float | None = None
+
+
+@dataclass(frozen=True)
+class Instruccion:
+    mercado: str
+    valores: dict[int, float] | None = None
+    periodos: tuple[Periodo, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -87,10 +92,20 @@ def _herramientas() -> list[dict[str, Any]]:
                     "description": "Con alcance mes: número del mes (1 a 12) → cifra",
                     "additionalProperties": {"type": "number", "minimum": 0},
                 },
-                "alcance": {"type": "string", "enum": list(ALCANCES), "description": "mes (por defecto), trimestre o ano"},
-                "trimestre": {"type": "integer", "minimum": 1, "maximum": 4, "description": "Con alcance trimestre"},
-                "total": {"type": "number", "minimum": 0, "description": "Cifra total del trimestre o del año"},
-                "crecimiento_pct": {"type": "number", "description": "Con alcance trimestre o ano: crecimiento del período en %"},
+                "periodos": {
+                    "type": "array",
+                    "description": "Trimestres o año a fijar, uno por elemento",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "alcance": {"type": "string", "enum": ["trimestre", "ano"]},
+                            "trimestre": {"type": "integer", "minimum": 1, "maximum": 4, "description": "Con alcance trimestre"},
+                            "total": {"type": "number", "minimum": 0, "description": "Cifra total del período"},
+                            "crecimiento_pct": {"type": "number", "description": "Crecimiento del período en %"},
+                        },
+                        "required": ["alcance"],
+                    },
+                },
                 "ano": {"type": "integer", "description": "Solo si el mensaje nombra un año"},
                 "pais": {**texto, "description": "Solo si el mensaje nombra un país"},
                 "linea": {**texto, "description": "Solo si el mensaje nombra una línea"},
@@ -126,7 +141,7 @@ def interpretar(cliente: anthropic.Anthropic, modelo: str, mensaje: str, context
     pantalla += f", mercado {mercado_en_pantalla} (el único permitido)" if mercado_en_pantalla else f", mercados {', '.join(mercados)}"
     try:
         respuesta = cliente.messages.create(
-            model=modelo, max_tokens=300, thinking={"type": "disabled"}, system=SISTEMA.format(pantalla=pantalla, abiertos=", ".join(map(str, abiertos))),
+            model=modelo, max_tokens=600, thinking={"type": "disabled"}, system=SISTEMA.format(pantalla=pantalla, abiertos=", ".join(map(str, abiertos))),
             tools=_herramientas(), tool_choice={"type": "any"}, messages=[{"role": "user", "content": mensaje}],
         )
         if respuesta.stop_reason == "max_tokens":
@@ -152,25 +167,26 @@ def interpretar(cliente: anthropic.Anthropic, modelo: str, mensaje: str, context
             return Interpretacion(texto=FRASES["falta_mercado"].format(mercados=" o ".join(mercados)))
         if mercado not in mercados:
             return Interpretacion(texto=f"Solo puedo fijar cifras de {' o '.join(mercados)} en el plan que se ve; para otro mercado, cámbielo en el filtro.")
-        alcance = pedido.get("alcance", "mes")
         falta = Interpretacion(texto=FRASES["falta_mes_o_cifra"])
-        if alcance == "mes":
-            if not pedido.get("valores"):
-                return falta
+        valores = None
+        if pedido.get("valores"):
             valores = s.FijarCeldas.model_validate({"tipo": "fijar_celdas", "variable": "mercado", "entidad": mercado,
                                                     "valores": pedido["valores"]}).valores
-            return Interpretacion(Instruccion(mercado, "mes", valores=valores))
-        total, crecimiento = pedido.get("total"), pedido.get("crecimiento_pct")
-        if alcance == "trimestre":
-            if pedido.get("trimestre") not in (1, 2, 3, 4):
+        periodos = []
+        for p in pedido.get("periodos") or []:
+            total, crecimiento = p.get("total"), p.get("crecimiento_pct")
+            if p["alcance"] not in ("trimestre", "ano") or (p["alcance"] == "trimestre" and p.get("trimestre") not in (1, 2, 3, 4)):
                 return falta
-        if (total is None) == (crecimiento is None):
+            if (total is None) == (crecimiento is None):
+                return falta
+            if crecimiento is not None and crecimiento <= -100:
+                return Interpretacion(texto="El crecimiento no puede ser de -100 % o menos.")
+            periodos.append(Periodo(p["alcance"], p.get("trimestre") if p["alcance"] == "trimestre" else None,
+                                    None if total is None else CIFRA.validate_python(total),
+                                    None if crecimiento is None else float(crecimiento)))
+        if not valores and not periodos:
             return falta
-        if crecimiento is not None and crecimiento <= -100:
-            return Interpretacion(texto="El crecimiento no puede ser de -100 % o menos.")
-        return Interpretacion(Instruccion(mercado, alcance, trimestre=pedido.get("trimestre"),
-                                          total=None if total is None else CIFRA.validate_python(total),
-                                          crecimiento_pct=None if crecimiento is None else float(crecimiento)))
+        return Interpretacion(Instruccion(mercado, valores, tuple(periodos)))
     except (anthropic.APIError, ValidationError, KeyError, TypeError) as e:
         logger.warning("El LLM no devolvió una instrucción utilizable: %s", type(e).__name__)
         raise ErrorLLM from e

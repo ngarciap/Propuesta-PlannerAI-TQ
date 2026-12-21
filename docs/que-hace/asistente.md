@@ -64,4 +64,4 @@ Especificación: PAN-02 (RN-50 a RN-58, RN-97 a RN-102, RN-106, CA-02-01 a CA-02
 - Las demás respuestas con propuesta (participación, cobertura, marcas foco, eventos) siguen esperando la aprobación del Planner.
 - En la conversación por voz un error de transcripción se aplica sin revisión previa: queda pendiente hasta «Guardar» y se revierte con «Revertir».
 - Las cifras de un reparto quedan congeladas como números por mes: si después cambia el forecast, esos meses no se mueven.
-- Si un mensaje trae dos instrucciones (p. ej. un crecimiento y un total), el modelo toma una sola; la línea del chat dice cuál se aplicó.
+- Un mismo mensaje puede traer varios períodos (p. ej. «el trimestre 2 crece 5 % y el 3, 3 %», o uno en % y otro en valor, o un trimestre y un mes suelto): se aplican juntos en una sola propuesta y la línea del chat los lista separados por «;». Si dos períodos repiten meses (un trimestre y el año, o un trimestre y uno de sus meses) no se aplica ninguno y se pide repetir sin solapamiento; si uno falla, tampoco se aplica ninguno. Solo se admite un mercado por mensaje.
