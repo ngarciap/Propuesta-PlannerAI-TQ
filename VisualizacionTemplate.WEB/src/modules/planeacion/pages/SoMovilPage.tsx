@@ -3,10 +3,13 @@ import { planeacionService } from '../services/PlaneacionService';
 import {
     FILA_DE_EXCEL, RITMO_DE_EXCEL, celda, claveDeColumna, formatoRitmo, moneda, promedioSinAtipicos, ritmos, textoCelda,
 } from '../services/soMovil';
-import type { ColumnaSoMovil, Contextos, Escenario, Operacion, SoMovil } from '../types/planeacion.types';
-import { Celda } from './Cuadricula';
+import type { ColumnaSoMovil, Contextos, Escenario, FijarCeldas, Operacion, SoMovil } from '../types/planeacion.types';
+import { BotonesGuardado } from './BotonesGuardado';
+import { usePublicarContexto } from './useAsistente';
+import { Celda, PENDIENTE } from './Cuadricula';
 import { ANCHO_TABLA, CELDAS, COLUMNAS, COMBINADAS, ESTILOS, FILAS } from './plantillaSoMovil';
-import { claveDePlan, usePlanes, type Planes } from './usePlanes';
+import { useConfirmarSinGuardar } from './useConfirmarSinGuardar';
+import { claveDePlan, sinGuardar, usePlanes, type Planes } from './usePlanes';
 
 const ESCENARIOS: Escenario[] = ['PPTO', '1RA. REV.', '2DA. REV.', '3RA. REV.', '4TA. REV.'];
 const TODOS = '';
@@ -40,10 +43,12 @@ function Lista({ testId, etiqueta, valor, opciones, todos, onCambiar }: ListaPro
     );
 }
 
+const delMercado = (operaciones: Operacion[], mercado: string) =>
+    operaciones.filter((op): op is FijarCeldas => op.tipo === 'fijar_celdas' && op.variable === 'mercado' && op.entidad === mercado);
+
 function mesesFijados(operaciones: Operacion[], mercado: string): Set<number> {
     const fijados = new Set<number>();
-    for (const op of operaciones) {
-        if (op.tipo !== 'fijar_celdas' || op.variable !== 'mercado' || op.entidad !== mercado) continue;
+    for (const op of delMercado(operaciones, mercado)) {
         for (const [mes, valor] of Object.entries(op.valores)) {
             if (valor === null) fijados.delete(Number(mes)); else fijados.add(Number(mes));
         }
@@ -51,8 +56,12 @@ function mesesFijados(operaciones: Operacion[], mercado: string): Set<number> {
     return fijados;
 }
 
+const mesesTocados = (operaciones: Operacion[], mercado: string) =>
+    new Set(delMercado(operaciones, mercado).flatMap((op) => Object.keys(op.valores).map(Number)));
+
 export default function SoMovilPage() {
-    const [planes, setPlanes] = usePlanes();
+    const { planes, setPlanes, guardados, cambios, guardando, guardar, descartar } = usePlanes();
+    const { confirmar, aviso } = useConfirmarSinGuardar(cambios, descartar);
     const [contextos, setContextos] = useState<Contextos | null>(null);
     const [filtros, setFiltros] = useState<Filtros | null>(null);
     const [informe, setInforme] = useState<SoMovil | null>(null);
@@ -61,13 +70,17 @@ export default function SoMovilPage() {
     const ultimaSolicitud = useRef(0);
     const planesActuales = useRef(planes);
     planesActuales.current = planes;
+    const consultados = useRef<Planes | null>(null);
 
     const consultar = useCallback(async (f: Filtros, p: Planes) => {
         const id = ++ultimaSolicitud.current;
+        consultados.current = p;
         setCargando(true);
         try {
             const nuevo = await planeacionService.soMovil({ ...f, planes: Object.values(p) });
-            if (id === ultimaSolicitud.current) { setInforme(nuevo); setError(null); }
+            if (id !== ultimaSolicitud.current) return false;
+            setInforme(nuevo);
+            setError(null);
             return true;
         } catch (e) {
             if (id === ultimaSolicitud.current) setError((e as Error).message);
@@ -91,22 +104,41 @@ export default function SoMovilPage() {
         if (filtros) void consultar(filtros, planesActuales.current);
     }, [filtros, consultar]);
 
+    useEffect(() => {
+        if (filtros && consultados.current !== null && planes !== consultados.current) void consultar(filtros, planes);
+    }, [planes, filtros, consultar]);
+
     const porClave = useMemo(() => Object.fromEntries((informe?.columnas ?? []).map((c) => [c.clave, c])), [informe]);
     const contextoPlan = informe && filtros && informe.linea_del_mercado
         ? { pais: filtros.pais, linea: informe.linea_del_mercado, tipo_venta: filtros.tipo_venta, ano: informe.ano + 1 }
         : null;
     const operaciones = (contextoPlan && planes[claveDePlan(contextoPlan)]?.operaciones) || [];
+    const guardado = contextoPlan ? guardados[claveDePlan(contextoPlan)] : undefined;
+    usePublicarContexto(contextoPlan, filtros?.mercado ?? null, filtros?.escenario ?? null);
     const fijados = filtros?.mercado ? mesesFijados(operaciones, filtros.mercado) : new Set<number>();
+    const pendientes = filtros?.mercado ? mesesTocados(sinGuardar(operaciones, guardado), filtros.mercado) : new Set<number>();
+
+    const recalcularPlan = async (contexto: NonNullable<typeof contextoPlan>, ops: Operacion[]) => {
+        if (!filtros) return;
+        const nuevos = { ...planes, [claveDePlan(contexto)]: { contexto, operaciones: ops } };
+        if (await consultar(filtros, nuevos)) setPlanes(nuevos);
+    };
 
     const editar = async (mes: number, valor: number | null) => {
         if (!filtros?.mercado || !contextoPlan) return;
         const op: Operacion = { tipo: 'fijar_celdas', variable: 'mercado', entidad: filtros.mercado, valores: { [mes]: valor } };
-        const clave = claveDePlan(contextoPlan);
-        const nuevos = { ...planes, [clave]: { contexto: contextoPlan, operaciones: [...operaciones, op] } };
-        if (await consultar(filtros, nuevos)) setPlanes(nuevos);
+        await recalcularPlan(contextoPlan, [...operaciones, op]);
     };
 
-    const cambiar = (cambios: Partial<Filtros>) => filtros && setFiltros({ ...filtros, ...cambios });
+    const guardarPlanes = async () => {
+        try {
+            await guardar();
+        } catch (e) {
+            setError((e as Error).message);
+        }
+    };
+
+    const cambiar = (cambios: Partial<Filtros>) => confirmar(() => setFiltros((f) => f && { ...f, ...cambios }));
 
     const columnaDe = (letra: string): ColumnaSoMovil | undefined => {
         const clave = informe && claveDeColumna(letra, informe.revision_visible);
@@ -141,9 +173,6 @@ export default function SoMovilPage() {
             case 'AR18':
                 return <Lista testId="somovil-tipo-venta" etiqueta="Tipo venta" valor={filtros.tipo_venta} opciones={contextos.tipos_venta}
                     onCambiar={(v) => cambiar({ tipo_venta: v })} />;
-            case 'D19':
-            case 'M19':
-                return '(Todas)';
             default:
                 return undefined;
         }
@@ -188,11 +217,12 @@ export default function SoMovilPage() {
                     const clase = numerica ? aLaDerecha(estilo) : estilo;
                     if (columna?.editable && filaInforme?.tipo === 'mes' && informe) {
                         const mes = filaInforme.meses[0] + 1;
+                        const base = pendientes.has(mes) ? clase.replace(/\bbg-\S+/g, '') : clase;
                         return (
-                            <Celda key={letra} testId={testIdDe(letra, fila)!} variable="mercado" editable base={clase}
+                            <Celda key={letra} testId={testIdDe(letra, fila)!} variable="mercado" editable base={base}
                                 valor={celda(columna, filaInforme, porClave)}
-                                titulo={`${filaInforme.etiqueta} ${columna.subtitulo}${fijados.has(mes) ? ' · fijado' : ''}`}
-                                clase="" onCambiar={(v) => void editar(mes, v)} />
+                                titulo={`${filaInforme.etiqueta} ${columna.subtitulo}${pendientes.has(mes) ? ' · sin guardar' : fijados.has(mes) ? ' · fijado' : ''}`}
+                                clase={pendientes.has(mes) ? PENDIENTE : ''} onCambiar={(v) => void editar(mes, v)} />
                         );
                     }
                     const [ancho, altoCombinado] = COMBINADAS[id] ?? [1, 1];
@@ -232,6 +262,8 @@ export default function SoMovilPage() {
             {informe && (
                 <>
                     <section data-testid="planeacion-somovil-proyeccion" className="flex flex-wrap items-center gap-3 text-sm text-gray">
+                        <BotonesGuardado prefijo="somovil" cambios={cambios} guardando={guardando}
+                            puedeDeshacer={cambios > 0} onGuardar={() => void guardarPlanes()} onDeshacer={descartar} />
                         <span data-testid="somovil-estado-edicion">
                             {informe.editable
                                 ? `${fijados.size} mes(es) fijado(s) en ${filtros?.mercado}; borre una cifra para volver al forecast.`
@@ -250,6 +282,7 @@ export default function SoMovilPage() {
                     </section>
                 </>
             )}
+            {aviso}
         </div>
     );
 }

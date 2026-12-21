@@ -11,7 +11,7 @@ DESTINO = API / "data" / "parquet" / "data" / "base_plana.parquet"
 MODELO = "parquet"
 SEMILLA = 2026
 ULTIMO_MES = "2026-10"
-ULTIMO_PLAN = "2028-12"
+ULTIMO_PLAN = "2027-12"
 
 PAISES = {"Colombia": 1.0, "Ecuador": 0.35}
 TIPOS_VENTA = {"Comercial": 1.0, "Institucional": 0.3}
@@ -94,6 +94,10 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
                                 ppto[i], *(r[i] for r in revisiones),
                             ))
     return pd.DataFrame(filas, columns=COLUMNAS)
+
+
+def reiniciar(conexion) -> None:
+    conexion.cursor().execute("DELETE FROM PLANES")
 
 
 def main(argumentos: list[str] | None = None) -> int:

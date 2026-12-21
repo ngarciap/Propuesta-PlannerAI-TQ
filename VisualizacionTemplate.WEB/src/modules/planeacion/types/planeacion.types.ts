@@ -134,8 +134,11 @@ export interface Viabilidad {
     ganancia_competidores: number;
 }
 
+export type Agente = 'marcas_foco' | 'eventos' | 'viabilidad' | 'participacion' | 'cobertura' | 'forecast' | 'mercado' | 'cifras' | 'ayuda';
+
 export interface RespuestaAsistente {
     texto: string;
+    agente?: Agente | null;
     propuesta: Propuesta | null;
     viabilidad: Viabilidad | null;
     graficos: EspecificacionGrafico[];
@@ -146,6 +149,10 @@ export type Escenario = 'PPTO' | '1RA. REV.' | '2DA. REV.' | '3RA. REV.' | '4TA.
 export interface PlanDeContexto {
     contexto: Contexto;
     operaciones: Operacion[];
+}
+
+export interface PlanGuardado extends PlanDeContexto {
+    version: number;
 }
 
 export interface SolicitudSoMovil {

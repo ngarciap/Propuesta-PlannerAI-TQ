@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('SO Móvil', () => {
-    test('CA-09-03 el Planner digita la Nueva Proyección de un mercado y la cuadrícula la muestra', async ({ page }) => {
+    test('CA-09-03 el Planner digita la Nueva Proyección de un mercado, la guarda y la cuadrícula la muestra', async ({ page }) => {
         await page.goto('/');
         await page.getByTestId('layout-sidebar-nav-link-so-movil').click();
 
@@ -10,6 +10,7 @@ test.describe('SO Móvil', () => {
         await expect(page.getByTestId('somovil-estado-edicion')).toHaveText('Filtre un mercado para planear.');
         await expect(page.getByTestId('somovil-ritmo-t2-prom')).not.toHaveText('—');
 
+        await page.getByTestId('somovil-tipo-venta').selectOption('Institucional');
         await page.getByTestId('somovil-mercado').selectOption('Dolor y fiebre');
         await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 mes(es) fijado(s)');
         const totalAntes = await page.getByTestId('somovil-nueva_1-ano').textContent();
@@ -21,9 +22,238 @@ test.describe('SO Móvil', () => {
         await expect(page.getByTestId('somovil-nueva_1-m1')).toHaveText('99.999');
         await expect(page.getByTestId('somovil-estado-edicion')).toContainText('1 mes(es) fijado(s)');
         await expect(page.getByTestId('somovil-nueva_1-ano')).not.toHaveText(totalAntes ?? '');
+        await page.getByTestId('somovil-guardar').click();
+        await expect(page.getByTestId('somovil-guardar')).toBeDisabled();
 
         await page.getByTestId('layout-sidebar-nav-link-planeacion').click();
+        await page.getByTestId('contexto-tipo-venta').selectOption('Institucional');
         await expect(page.getByTestId('planeacion-cuadricula')).toHaveAttribute('data-estado', 'listo');
         await expect(page.getByTestId('celda-mercado-dolor-y-fiebre-1')).toHaveText('99.999');
+    });
+
+    test('CA-09-11 CA-09-12 CA-09-13 lo digitado queda en amarillo, se guarda en la base y deshacer vuelve a lo guardado', async ({ page }) => {
+        await page.goto('/');
+        await page.getByTestId('layout-sidebar-nav-link-so-movil').click();
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-pais').selectOption('Ecuador');
+        await page.getByTestId('somovil-linea').selectOption('Vitaminas');
+        await page.getByTestId('somovil-mercado').selectOption('Multivitamínicos');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 mes(es) fijado(s)');
+        const enero = page.getByTestId('somovil-nueva_1-m1');
+        const febrero = page.getByTestId('somovil-nueva_1-m2');
+        const marzo = page.getByTestId('somovil-nueva_1-m3');
+        const febreroForecast = await febrero.textContent();
+        const marzoForecast = await marzo.textContent();
+
+        await enero.click();
+        await page.getByTestId('somovil-nueva_1-m1-input').fill('77777');
+        await page.getByTestId('somovil-nueva_1-m1-input').press('Enter');
+
+        await expect(enero).toHaveText('77.777');
+        await expect(enero).toHaveClass(/bg-pending-soft/);
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
+
+        await page.getByTestId('somovil-guardar').click();
+        await expect(enero).not.toHaveClass(/bg-pending-soft/);
+        await expect(page.getByTestId('somovil-deshacer')).toBeDisabled();
+
+        await febrero.click();
+        await page.getByTestId('somovil-nueva_1-m2-input').fill('55555');
+        await page.getByTestId('somovil-nueva_1-m2-input').press('Enter');
+        await expect(febrero).toHaveClass(/bg-pending-soft/);
+        await marzo.click();
+        await page.getByTestId('somovil-nueva_1-m3-input').fill('44444');
+        await page.getByTestId('somovil-nueva_1-m3-input').press('Enter');
+        await expect(marzo).toHaveClass(/bg-pending-soft/);
+        await page.getByTestId('somovil-deshacer').click();
+        await expect(febrero).toHaveText(febreroForecast ?? '');
+        await expect(marzo).toHaveText(marzoForecast ?? '');
+        await expect(enero).toHaveText('77.777');
+        await expect(page.getByTestId('somovil-mercado')).toHaveValue('Multivitamínicos');
+        await expect(page.getByTestId('somovil-deshacer')).toBeDisabled();
+
+        await page.reload();
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-pais').selectOption('Ecuador');
+        await page.getByTestId('somovil-linea').selectOption('Vitaminas');
+        await page.getByTestId('somovil-mercado').selectOption('Multivitamínicos');
+        await expect(enero).toHaveText('77.777');
+        await expect(enero).not.toHaveClass(/bg-pending-soft/);
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('1 mes(es) fijado(s)');
+    });
+
+    test('CA-02-01 el asistente trabaja sobre el mercado filtrado y lo aprobado queda pendiente en amarillo', async ({ page }) => {
+        await page.goto('/so-movil');
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-tipo-venta').selectOption('Institucional');
+        await page.getByTestId('somovil-mercado').selectOption('Antigripales');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 mes(es) fijado(s)');
+
+        await page.getByTestId('layout-header-asistente-button').click();
+        await expect(page.getByTestId('asistente-contexto')).toHaveText('Plan: Colombia · Analgésicos · Institucional · 2027');
+        await page.getByTestId('asistente-entrada').fill('Llenado de piscina de Marca C en marzo por 500');
+        await page.getByTestId('asistente-enviar').click();
+        await expect(page.getByTestId('asistente-mensaje-1-agente')).toHaveText('Agente: Eventos');
+
+        await page.getByTestId('propuesta-1-aprobar').click();
+        await expect(page.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
+    });
+
+    test('CA-02-02 el Planner pide por chat una cifra de la Nueva Proyección, se aplica al instante y queda pendiente en amarillo', async ({ page }) => {
+        await page.goto('/so-movil');
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-tipo-venta').selectOption('Institucional');
+        await page.getByTestId('somovil-mercado').selectOption('Antigripales');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 mes(es) fijado(s)');
+
+        await page.getByTestId('layout-header-asistente-button').click();
+        await page.getByTestId('asistente-entrada').fill('Pon 1.200 en marzo para Antigripales');
+        await page.getByTestId('asistente-enviar').click();
+        await expect(page.getByTestId('asistente-mensaje-1-agente')).toHaveText('Agente: Cifras');
+
+        await expect(page.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
+        await expect(page.getByTestId('propuesta-1-impactos')).toHaveCount(0);
+        await expect(page.getByTestId('somovil-nueva_1-m3')).toHaveText('1.200');
+        await expect(page.getByTestId('somovil-nueva_1-m3')).toHaveClass(/bg-pending-soft/);
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
+    });
+
+    test('CA-02-03 con un mercado filtrado el asistente trabaja sobre ese mercado sin que el Planner lo nombre', async ({ page }) => {
+        await page.goto('/so-movil');
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-tipo-venta').selectOption('Institucional');
+        await page.getByTestId('somovil-mercado').selectOption('Antigripales');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 mes(es) fijado(s)');
+
+        await page.getByTestId('layout-header-asistente-button').click();
+        await page.getByTestId('asistente-entrada').fill('Pon 2.000 en abril');
+        await page.getByTestId('asistente-enviar').click();
+        await expect(page.getByTestId('asistente-mensaje-1-agente')).toHaveText('Agente: Cifras');
+
+        await expect(page.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
+        await expect(page.getByTestId('somovil-nueva_1-m4')).toHaveText('2.000');
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
+    });
+
+    test('CA-02-04 el Planner fija el total de un trimestre por chat y se reparte entre sus meses', async ({ page }) => {
+        await page.goto('/so-movil');
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-tipo-venta').selectOption('Institucional');
+        await page.getByTestId('somovil-mercado').selectOption('Antigripales');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 mes(es) fijado(s)');
+
+        await page.getByTestId('layout-header-asistente-button').click();
+        await page.getByTestId('asistente-entrada').fill('Pon el trimestre 2 en 9.000');
+        await page.getByTestId('asistente-enviar').click();
+
+        await expect(page.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
+        await expect(page.getByTestId('propuesta-1-impactos')).toHaveCount(0);
+        await expect(page.getByTestId('somovil-nueva_1-t2')).toHaveText('9.000');
+        await expect(page.getByTestId('somovil-nueva_1-m5')).toHaveClass(/bg-pending-soft/);
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(3\)/);
+    });
+
+    test('CA-02-05 el Planner pide por chat el crecimiento del año y el total se reparte entre los doce meses', async ({ page }) => {
+        await page.goto('/so-movil');
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-tipo-venta').selectOption('Institucional');
+        await page.getByTestId('somovil-mercado').selectOption('Antigripales');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 mes(es) fijado(s)');
+        const totalAntes = await page.getByTestId('somovil-nueva_1-ano').textContent();
+
+        await page.getByTestId('layout-header-asistente-button').click();
+        await page.getByTestId('asistente-entrada').fill('Que crezca el año 8 %');
+        await page.getByTestId('asistente-enviar').click();
+
+        await expect(page.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
+        await expect(page.getByTestId('asistente-mensaje-1')).toContainText('+8,0 % frente a');
+        await expect(page.getByTestId('somovil-nueva_1-ano')).not.toHaveText(totalAntes ?? '');
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(12\)/);
+    });
+
+    test('CA-02-06 el Planner pide por chat el crecimiento de un trimestre y se reparte entre sus meses', async ({ page }) => {
+        await page.goto('/so-movil');
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-tipo-venta').selectOption('Institucional');
+        await page.getByTestId('somovil-mercado').selectOption('Antigripales');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 mes(es) fijado(s)');
+        const trimestreAntes = await page.getByTestId('somovil-nueva_1-t3').textContent();
+
+        await page.getByTestId('layout-header-asistente-button').click();
+        await page.getByTestId('asistente-entrada').fill('Pon el crecimiento del trimestre 3 en 2 %');
+        await page.getByTestId('asistente-enviar').click();
+
+        await expect(page.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
+        await expect(page.getByTestId('asistente-mensaje-1')).toContainText('trimestre 3');
+        await expect(page.getByTestId('asistente-mensaje-1')).toContainText('+2,0 % frente a');
+        await expect(page.getByTestId('somovil-nueva_1-t3')).not.toHaveText(trimestreAntes ?? '');
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(3\)/);
+    });
+
+    test('CA-02-07 el Planner conversa por voz: lo dicho se transcribe en el chat, se aplica y la respuesta se lee', async ({ page }) => {
+        await page.addInitScript(() => {
+            const w = window as unknown as Record<string, unknown>;
+            w.__dictado = ['Pon 1.200 en marzo para Antigripales'];
+            w.__leido = '';
+            w.SpeechRecognition = w.webkitSpeechRecognition = class {
+                onresult: ((e: unknown) => void) | null = null;
+                onend: (() => void) | null = null;
+                start() {
+                    setTimeout(() => {
+                        const dicho = (w.__dictado as string[]).shift();
+                        if (dicho) this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: dicho } }] });
+                        this.onend?.();
+                    }, 50);
+                }
+                stop() { this.onend?.(); }
+            };
+            Object.defineProperty(window, 'speechSynthesis', {
+                value: {
+                    speak(f: { text: string; onend: (() => void) | null }) { w.__leido = f.text; setTimeout(() => f.onend?.(), 10); },
+                    cancel() {}, getVoices: () => [],
+                },
+            });
+        });
+        await page.goto('/so-movil');
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-tipo-venta').selectOption('Institucional');
+        await page.getByTestId('somovil-mercado').selectOption('Antigripales');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 mes(es) fijado(s)');
+
+        await page.getByTestId('layout-header-asistente-button').click();
+        await page.getByTestId('asistente-conversar').click();
+
+        await expect(page.getByTestId('asistente-mensaje-0')).toContainText('Pon 1.200 en marzo para Antigripales');
+        await expect(page.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
+        await expect(page.getByTestId('somovil-nueva_1-m3')).toHaveText('1.200');
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
+        expect(await page.evaluate(() => (window as unknown as { __leido: string }).__leido)).toContain('Queda pendiente hasta');
+        await expect(page.getByTestId('asistente-conversar')).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    test('CA-09-15 CA-09-16 con cifras sin guardar, cambiar el mercado o de pantalla avisa que se perderán', async ({ page }) => {
+        await page.goto('/so-movil');
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-mercado').selectOption('Dolor y fiebre');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 mes(es) fijado(s)');
+        const enero = page.getByTestId('somovil-nueva_1-m1');
+        await enero.click();
+        await page.getByTestId('somovil-nueva_1-m1-input').fill('33333');
+        await page.getByTestId('somovil-nueva_1-m1-input').press('Enter');
+        await expect(enero).toHaveClass(/bg-pending-soft/);
+
+        await page.getByTestId('somovil-mercado').selectOption('Antigripales');
+        await expect(page.getByTestId('sin-guardar')).toContainText('Si no guarda, lo que hizo en esta pantalla se perderá.');
+        await page.getByTestId('sin-guardar-cancel-button').click();
+        await expect(page.getByTestId('somovil-mercado')).toHaveValue('Dolor y fiebre');
+        await expect(enero).toHaveClass(/bg-pending-soft/);
+
+        await page.getByTestId('layout-sidebar-nav-link-planeacion').click();
+        await expect(page.getByTestId('sin-guardar')).toBeVisible();
+        await page.getByTestId('sin-guardar-confirm-button').click();
+        await expect(page.getByTestId('planeacion-cuadricula')).toHaveAttribute('data-estado', 'listo');
+        await expect(page.getByTestId('celda-mercado-dolor-y-fiebre-1')).not.toHaveText('33.333');
+        await expect(page.getByTestId('planeacion-guardar')).toBeDisabled();
     });
 });

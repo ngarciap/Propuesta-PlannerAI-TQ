@@ -1,0 +1,337 @@
+from types import SimpleNamespace
+
+import anthropic
+import httpx
+import pytest
+
+from modules.planeacion.schemas import FijarCeldas
+
+from core.config import Settings
+from modules.asistente import llm
+from modules.asistente import schemas as a
+from modules.asistente import service
+
+CTX = {"pais": "Colombia", "linea": "Analgésicos", "tipo_venta": "Comercial", "ano": 2027}
+
+
+class ClienteFalso:
+    def __init__(self, bloques=None, error=None):
+        self.bloques, self.error, self.llamadas = bloques or [], error, []
+        self.messages = SimpleNamespace(create=self._crear)
+
+    def _crear(self, **kw):
+        self.llamadas.append(kw)
+        if self.error:
+            raise self.error
+        return SimpleNamespace(content=self.bloques, stop_reason="end_turn")
+
+
+def llamada(mercado, valores=None, **filtros):
+    nombrado = {"mercado": mercado} if mercado else {}
+    con_valores = {"valores": valores} if valores is not None else {}
+    return SimpleNamespace(type="tool_use", name=llm.HERRAMIENTA, input={**nombrado, **con_valores, **filtros})
+
+
+def no_aplica(motivo):
+    return SimpleNamespace(type="tool_use", name=llm.NO_APLICA, input={"motivo": motivo})
+
+
+def responder(datos, mensaje, cliente, contexto=CTX, mercado=None, operaciones=(), escenario=None):
+    solicitud = a.SolicitudMensaje(contexto=contexto, operaciones=list(operaciones), mensaje=mensaje, mercado=mercado, escenario=escenario)
+    return service.responder(datos, solicitud, cliente=cliente, modelo="modelo-x")
+
+
+def test_rn_102_una_instruccion_de_cifras_llega_como_propuesta_simulada_sin_escribir(datos_plan):
+    cliente = ClienteFalso([llamada("M1", {"11": 1200, "12": 1350})])
+
+    r = responder(datos_plan, "Pon 1.200 en noviembre y 1.350 en diciembre para M1", cliente)
+
+    op = r.propuesta.operaciones[0]
+    assert (r.agente, op.tipo, op.variable, op.entidad, op.valores) == ("cifras", "fijar_celdas", "mercado", "M1", {11: 1200, 12: 1350})
+    assert r.propuesta.simulacion.valida
+    assert r.texto == "M1: noviembre 1.200, diciembre 1.350. Queda pendiente hasta «Guardar»."
+
+
+def test_los_mercados_y_filtros_viajan_en_el_prompt_y_el_mensaje_como_dato(datos_plan):
+    cliente = ClienteFalso()
+
+    responder(datos_plan, "Pon 5 en marzo para M1", cliente)
+
+    pedido = cliente.llamadas[0]
+    assert "mercados M1, M2" in pedido["system"] and "país Colombia" in pedido["system"]
+    assert pedido["messages"] == [{"role": "user", "content": "Pon 5 en marzo para M1"}]
+    assert pedido["model"] == "modelo-x"
+
+
+def test_rn_102_un_mes_cerrado_se_rechaza_en_la_simulacion(datos_plan):
+    r = responder(datos_plan, "pon 100 en enero para M1", ClienteFalso([llamada("M1", {"1": 100})]), {**CTX, "ano": 2026})
+
+    assert not r.propuesta.simulacion.valida
+    assert "cerrado" in r.propuesta.simulacion.errores[0]
+    assert r.texto.startswith("No se pudo aplicar:") and "cerrado" in r.texto
+
+
+@pytest.mark.parametrize("bloques", [
+    [],
+    [SimpleNamespace(type="text", text="Bogotá es la capital")],
+    [no_aplica("motivo_inventado")],
+    [SimpleNamespace(type="tool_use", name="herramienta_ajena", input={})],
+    [llamada("M1", {"11": -5})],
+    [llamada("M1", {"trece": 5})],
+])
+def test_sin_instruccion_utilizable_responde_la_ayuda_sin_propuesta(datos_plan, bloques):
+    r = responder(datos_plan, "pon algo", ClienteFalso(bloques))
+
+    assert r.propuesta is None
+    assert "Puedo ayudarle" in r.texto
+
+
+def test_si_falta_el_mercado_el_sistema_lo_pregunta_con_sus_opciones(datos_plan):
+    r = responder(datos_plan, "pon 35000 en noviembre", ClienteFalso([no_aplica("falta_mercado")]))
+
+    assert (r.agente, r.propuesta, r.texto) == ("cifras", None, "¿En qué mercado? Opciones: M1 o M2.")
+
+
+def test_si_falta_el_mes_o_la_cifra_el_sistema_da_un_ejemplo(datos_plan):
+    r = responder(datos_plan, "pon algo", ClienteFalso([no_aplica("falta_mes_o_cifra")]))
+
+    assert "Indíqueme el mes, el trimestre o el año y la cifra" in r.texto
+
+
+def test_un_mensaje_fuera_de_tema_recibe_la_ayuda_y_nunca_texto_del_modelo(datos_plan):
+    r = responder(datos_plan, "cuál es la capital de Colombia", ClienteFalso([no_aplica("fuera_de_tema")]))
+
+    assert (r.propuesta, r.texto) == (None, service.AYUDA)
+
+
+def test_el_modelo_siempre_debe_elegir_una_herramienta(datos_plan):
+    cliente = ClienteFalso()
+
+    responder(datos_plan, "hola", cliente)
+
+    pedido = cliente.llamadas[0]
+    assert pedido["tool_choice"] == {"type": "any"}
+    assert [h["name"] for h in pedido["tools"]] == [llm.HERRAMIENTA, llm.NO_APLICA]
+
+
+def test_sin_mercado_nombrado_y_varios_posibles_el_sistema_pregunta_en_lugar_de_adivinar(datos_plan):
+    r = responder(datos_plan, "pon 5 en noviembre", ClienteFalso([llamada(None, {"11": 5})]))
+
+    assert (r.propuesta, r.texto) == (None, "¿En qué mercado? Opciones: M1 o M2.")
+
+
+def test_con_un_mercado_filtrado_solo_se_permite_ese_y_el_prompt_dice_la_pantalla(datos_plan):
+    cliente = ClienteFalso([llamada(None, {"11": 5})])
+
+    r = responder(datos_plan, "pon 5 en noviembre", cliente, mercado="M1")
+
+    pedido = cliente.llamadas[0]
+    assert "mercado M1 (el único permitido)" in pedido["system"] and "año 2027" in pedido["system"]
+    assert r.propuesta.operaciones[0].entidad == "M1"
+
+
+def test_con_un_mercado_filtrado_pedir_otro_no_deja_propuesta(datos_plan):
+    r = responder(datos_plan, "pon 5 en noviembre para M2", ClienteFalso([llamada("M2", {"11": 5})]), mercado="M1")
+
+    assert r.propuesta is None
+    assert "Solo puedo fijar cifras de M1 en el plan que se ve" in r.texto
+
+
+def test_un_mercado_que_no_es_del_plan_que_se_ve_se_dice(datos_plan):
+    cliente = ClienteFalso()
+
+    r = responder(datos_plan, "pon 5 en noviembre", cliente, mercado="Otro")
+
+    assert (r.propuesta, cliente.llamadas) == (None, [])
+    assert "no es un mercado del plan que se ve" in r.texto
+
+
+@pytest.mark.parametrize("filtro, valor", [("ano", 2026), ("pais", "Ecuador"), ("linea", "Vitaminas"), ("tipo_venta", "Institucional")])
+def test_una_instruccion_de_otro_filtro_no_deja_propuesta_y_lo_dice(datos_plan, filtro, valor):
+    r = responder(datos_plan, "pon 5 en noviembre", ClienteFalso([llamada("M1", {"11": 5}, **{filtro: valor})]))
+
+    assert r.propuesta is None
+    assert "otro filtro" in r.texto and str(valor) in r.texto
+
+
+def test_un_filtro_igual_al_de_la_pantalla_no_estorba(datos_plan):
+    r = responder(datos_plan, "pon 5 en noviembre de 2027", ClienteFalso([llamada("M1", {"11": 5}, ano=2027, pais="colombia")]))
+
+    assert r.propuesta.operaciones[0].valores == {11: 5}
+
+
+def test_si_falla_el_proveedor_lo_dice_y_lo_registra(datos_plan, caplog):
+    error = anthropic.APIConnectionError(request=httpx.Request("POST", "https://x"))
+
+    r = responder(datos_plan, "pon 5 en noviembre para M1", ClienteFalso(error=error))
+
+    assert r.propuesta is None
+    assert r.texto.startswith("No pude interpretar")
+    assert "APIConnectionError" in caplog.text
+
+
+def test_una_regla_que_coincide_no_llama_al_llm(datos_plan):
+    cliente = ClienteFalso()
+
+    r = responder(datos_plan, "Fija la participación de Marca A en 18 %", cliente)
+
+    assert (r.agente, cliente.llamadas) == ("participacion", [])
+
+
+def test_sin_llave_no_hay_cliente_y_el_comportamiento_es_el_de_siempre(datos_plan):
+    assert llm.crear_cliente(Settings(BE_LLM_API_KEY="", _env_file=None)) is None
+    assert responder(datos_plan, "hola", None).agente == "ayuda"
+
+
+def test_la_url_del_proveedor_exige_https_salvo_en_local():
+    assert llm.crear_cliente(Settings(BE_LLM_API_KEY="k", BE_LLM_BASE_URL="http://127.0.0.1:8099", _env_file=None))
+    with pytest.raises(ValueError):
+        llm.crear_cliente(Settings(BE_LLM_API_KEY="k", BE_LLM_BASE_URL="http://proveedor.example.com", _env_file=None))
+
+
+@pytest.fixture
+def datos_escenarios(datos_plan):
+    return datos_plan.assign(mercado_ppto=3000.0, mercado_rev1=0.0, mercado_rev2=0.0, mercado_rev3=0.0, mercado_rev4=0.0)
+
+
+def valores_de(r):
+    return r.propuesta.operaciones[0].valores
+
+
+def test_rn_104_el_trimestre_se_reparte_proporcional_a_lo_que_se_ve_incluidos_los_meses_ya_digitados(datos_plan):
+    digitado = FijarCeldas(tipo="fijar_celdas", variable="mercado", entidad="M1", valores={4: 500})
+    cliente = ClienteFalso([llamada("M1", alcance="trimestre", trimestre=2, total=5000)])
+
+    r = responder(datos_plan, "pon el trimestre 2 en 5.000", cliente, operaciones=[digitado])
+
+    assert valores_de(r) == pytest.approx({4: 1000, 5: 2000, 6: 2000})
+    assert r.propuesta.simulacion.valida
+    assert r.texto.startswith("M1: trimestre 2 5.000, repartido proporcionalmente entre los meses")
+
+
+def test_rn_104_el_total_ano_se_reparte_entre_los_doce_meses(datos_plan):
+    r = responder(datos_plan, "pon el año en 24.000", ClienteFalso([llamada("M1", alcance="ano", total=24000)]))
+
+    assert valores_de(r) == pytest.approx({m: 2000 for m in range(1, 13)})
+    assert "total año 24.000" in r.texto
+
+
+def test_rn_104_el_crecimiento_ajusta_el_total_año_sobre_el_año_en_curso_que_se_ve(datos_escenarios):
+    cliente = ClienteFalso([llamada("M1", alcance="ano", crecimiento_pct=10)])
+
+    r = responder(datos_escenarios, "crezca el año 10 %", cliente, escenario="PPTO")
+
+    assert sum(valores_de(r).values()) == pytest.approx(17600)
+    assert valores_de(r)[1] == pytest.approx(17600 / 12)
+    assert "total año 17.600 (+10,0 % frente a 16.000)" in r.texto
+
+
+def test_rn_104_el_crecimiento_sigue_el_escenario_de_la_pantalla(datos_escenarios):
+    datos = datos_escenarios.assign(mercado_rev2=lambda d: d["mercado_ppto"] * 2)
+    cliente = ClienteFalso([llamada("M1", alcance="ano", crecimiento_pct=0)])
+
+    r = responder(datos, "no crezca el año", cliente, escenario="2DA. REV.")
+
+    assert sum(valores_de(r).values()) == pytest.approx(10 * 1000 + 2 * 6000)
+
+
+@pytest.mark.parametrize("contexto, escenario, frase", [
+    (CTX, None, "solo se puede pedir desde SO Móvil"),
+    ({**CTX, "ano": 2026}, "PPTO", "año siguiente al año en curso"),
+])
+def test_el_crecimiento_sin_la_pantalla_de_so_movil_se_rechaza_con_su_motivo(datos_escenarios, contexto, escenario, frase):
+    r = responder(datos_escenarios, "crezca el año 10 %", ClienteFalso([llamada("M1", alcance="ano", crecimiento_pct=10)]),
+                  contexto=contexto, escenario=escenario)
+
+    assert r.propuesta is None and frase in r.texto
+
+
+def test_un_total_menor_que_lo_ya_cerrado_se_rechaza(datos_plan):
+    r = responder(datos_plan, "pon el trimestre 4 en 500", ClienteFalso([llamada("M1", alcance="trimestre", trimestre=4, total=500)]),
+                  contexto={**CTX, "ano": 2026})
+
+    assert r.propuesta is None and "menor que lo ya cerrado" in r.texto
+
+
+def test_el_trimestre_con_meses_cerrados_solo_reparte_en_los_abiertos(datos_plan):
+    r = responder(datos_plan, "pon el trimestre 4 en 4.000", ClienteFalso([llamada("M1", alcance="trimestre", trimestre=4, total=4000)]),
+                  contexto={**CTX, "ano": 2026})
+
+    assert valores_de(r) == pytest.approx({11: 1500, 12: 1500})
+
+
+@pytest.mark.parametrize("llamada_modelo", [
+    llamada("M1", alcance="trimestre", trimestre=5, total=100),
+    llamada("M1", alcance="trimestre", trimestre=2),
+    llamada("M1", alcance="trimestre", trimestre=2, total=100, crecimiento_pct=5),
+    llamada("M1", alcance="ano"),
+    llamada("M1", alcance="ano", total=100, crecimiento_pct=5),
+    llamada("M1", alcance="mes"),
+])
+def test_una_instruccion_incompleta_pide_el_dato_con_un_ejemplo(datos_plan, llamada_modelo):
+    r = responder(datos_plan, "pon algo", ClienteFalso([llamada_modelo]))
+
+    assert r.propuesta is None and r.texto.startswith("Indíqueme el mes, el trimestre o el año")
+
+
+def test_un_crecimiento_de_menos_cien_por_ciento_o_peor_se_rechaza(datos_plan):
+    r = responder(datos_plan, "baje el año 100 %", ClienteFalso([llamada("M1", alcance="ano", crecimiento_pct=-100)]))
+
+    assert r.propuesta is None and "-100 %" in r.texto
+
+
+def test_un_total_negativo_no_pasa_la_validacion_del_esquema(datos_plan):
+    r = responder(datos_plan, "pon el año en -5", ClienteFalso([llamada("M1", alcance="ano", total=-5)]))
+
+    assert r.propuesta is None and r.texto.startswith("No pude interpretar")
+
+
+def test_con_un_mercado_en_pantalla_nunca_se_pregunta_el_mercado(datos_plan):
+    r = responder(datos_plan, "el crecimiento del trimestre 2 sea 3 %", ClienteFalso([no_aplica("falta_mercado")]), mercado="M1")
+
+    assert r.texto.startswith("Indíqueme el mes, el trimestre o el año")
+
+
+def test_rn_104_el_crecimiento_de_un_trimestre_se_mide_contra_el_mismo_trimestre_del_año_en_curso(datos_escenarios):
+    cliente = ClienteFalso([llamada("M1", alcance="trimestre", trimestre=3, crecimiento_pct=2)])
+
+    r = responder(datos_escenarios, "pon el crecimiento del trimestre 3 en 2 %", cliente, escenario="PPTO")
+
+    assert valores_de(r) == pytest.approx({7: 1020, 8: 1020, 9: 1020})
+    assert "trimestre 3 3.060 (+2,0 % frente a 3.000)" in r.texto
+
+
+def test_el_trimestre_con_meses_cerrados_crece_sobre_su_base_y_reparte_solo_en_los_abiertos(datos_escenarios):
+    cliente = ClienteFalso([llamada("M1", alcance="trimestre", trimestre=4, crecimiento_pct=10)])
+
+    r = responder(datos_escenarios, "el trimestre 4 crece 10 %", cliente, escenario="PPTO")
+
+    assert sum(valores_de(r).values()) == pytest.approx(7700)
+    assert set(valores_de(r)) == {10, 11, 12}
+    assert "frente a 7.000" in r.texto
+
+
+def test_el_crecimiento_de_un_trimestre_sin_escenario_se_rechaza(datos_escenarios):
+    r = responder(datos_escenarios, "pon el crecimiento del trimestre 3 en 2 %",
+                  ClienteFalso([llamada("M1", alcance="trimestre", trimestre=3, crecimiento_pct=2)]))
+
+    assert r.propuesta is None and "solo se puede pedir desde SO Móvil" in r.texto
+
+
+def test_un_mensaje_fuera_de_tema_se_etiqueta_como_ayuda_y_no_como_cifras(datos_plan):
+    r = responder(datos_plan, "¿Hola, cómo estás?", ClienteFalso([no_aplica("fuera_de_tema")]))
+
+    assert (r.agente, r.texto) == ("ayuda", service.AYUDA)
+
+
+@pytest.mark.parametrize("motivo", list(llm.CHARLA))
+def test_rn_106_la_charla_breve_recibe_una_frase_natural_fija_del_servidor_sin_propuesta(datos_plan, motivo):
+    r = responder(datos_plan, "¿Hola, cómo estás?", ClienteFalso([no_aplica(motivo)]))
+
+    assert (r.agente, r.propuesta, r.texto) == ("ayuda", None, llm.CHARLA[motivo])
+
+
+def test_rn_106_los_motivos_de_charla_viajan_en_el_esquema_de_la_herramienta():
+    esquema = next(h for h in llm._herramientas() if h["name"] == llm.NO_APLICA)
+
+    assert set(llm.CHARLA) <= set(esquema["input_schema"]["properties"]["motivo"]["enum"])

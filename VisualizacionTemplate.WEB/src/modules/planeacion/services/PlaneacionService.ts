@@ -2,7 +2,7 @@ import { BaseRepository } from '../../../core/repository/BaseRepository';
 import { urlApi } from '../../../core/env';
 import { requestJson } from '../../../shared/services/api.helper';
 import type {
-    Bloque, Contexto, Contextos, EspecificacionGrafico, Operacion, RespuestaAsistente, Simulacion, SoMovil, SolicitudSoMovil, Vista,
+    Bloque, Contexto, Contextos, Escenario, EspecificacionGrafico, Operacion, PlanGuardado, RespuestaAsistente, Simulacion, SoMovil, SolicitudSoMovil, Vista,
 } from '../types/planeacion.types';
 
 class PlaneacionRepository extends BaseRepository<never> {
@@ -38,11 +38,23 @@ class PlaneacionRepository extends BaseRepository<never> {
         return this.enviar('so-movil', solicitud);
     }
 
-    mensaje(contexto: Contexto, operaciones: Operacion[], mensaje: string): Promise<RespuestaAsistente> {
+    planes(): Promise<PlanGuardado[]> {
+        return requestJson<PlanGuardado[]>(`${this.baseUrl}/planes`, { headers: this.getAuthHeaders() });
+    }
+
+    guardarPlanes(planes: PlanGuardado[]): Promise<PlanGuardado[]> {
+        return requestJson<PlanGuardado[]>(`${this.baseUrl}/planes`, {
+            method: 'PUT',
+            headers: this.getAuthHeaders(),
+            body: JSON.stringify({ planes }),
+        });
+    }
+
+    mensaje(contexto: Contexto, operaciones: Operacion[], mensaje: string, pantalla?: { mercado: string | null; escenario: Escenario | null }): Promise<RespuestaAsistente> {
         return requestJson<RespuestaAsistente>(urlApi('Asistente/mensaje'), {
             method: 'POST',
             headers: this.getAuthHeaders(),
-            body: JSON.stringify({ contexto, operaciones, mensaje }),
+            body: JSON.stringify({ contexto, operaciones, mensaje, ...(pantalla?.mercado && { mercado: pantalla.mercado }), ...(pantalla?.escenario && { escenario: pantalla.escenario }) }),
         });
     }
 }

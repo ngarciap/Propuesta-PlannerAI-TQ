@@ -1,5 +1,5 @@
-import { render, waitFor } from '@testing-library/react';
-import { useEffect } from 'react';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { StrictMode, useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { planeacionService } from '../services/PlaneacionService';
 import type { Bloque, Contexto, Operacion } from '../types/planeacion.types';
@@ -12,7 +12,7 @@ const OPERACION: Operacion = { tipo: 'fijar_celdas', variable: 'mercado', entida
 const BLOQUE: Bloque = { meses: [], cerrados: [], marcas: {}, modos: {}, filas: [], alertas: [] };
 
 function PlanDeSoMovil() {
-    const [, setPlanes] = usePlanes();
+    const { setPlanes } = usePlanes();
     useEffect(() => setPlanes({ [claveDePlan(CONTEXTO)]: { contexto: CONTEXTO, operaciones: [OPERACION] } }), [setPlanes]);
     return null;
 }
@@ -22,13 +22,25 @@ describe('plan compartido entre SO Móvil y la cuadrícula', () => {
         vi.restoreAllMocks();
         vi.spyOn(planeacionService, 'contextos').mockResolvedValue({ paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027] });
         vi.spyOn(planeacionService, 'calcular').mockResolvedValue(BLOQUE);
+        vi.spyOn(planeacionService, 'planes').mockResolvedValue([]);
         vi.spyOn(planeacionService, 'tablero').mockRejectedValue(new Error('sin tablero'));
     });
 
     it('rn_79 la cuadrícula abre con el plan que ya existe para su contexto inicial', async () => {
-        render(<PlanesProvider><PlanDeSoMovil /><PlaneacionPage /></PlanesProvider>);
+        await act(async () => { render(<PlanesProvider><PlanDeSoMovil /><PlaneacionPage /></PlanesProvider>); });
 
         await waitFor(() => expect(planeacionService.calcular).toHaveBeenCalledWith(CONTEXTO, [OPERACION]));
         expect(planeacionService.calcular).not.toHaveBeenCalledWith(CONTEXTO, []);
+    });
+
+    it('al abrir con planes guardados no hay cambios sin guardar, ni con la carga doble de StrictMode', async () => {
+        vi.spyOn(planeacionService, 'planes').mockImplementation(async () => [{ contexto: CONTEXTO, operaciones: [{ ...OPERACION }], version: 1 }]);
+        function Cambios() {
+            return <p data-testid="cambios">{usePlanes().cambios}</p>;
+        }
+        await act(async () => { render(<StrictMode><PlanesProvider><Cambios /></PlanesProvider></StrictMode>); });
+
+        await waitFor(() => expect(planeacionService.planes).toHaveBeenCalledTimes(2));
+        expect(screen.getByTestId('cambios').textContent).toBe('0');
     });
 });

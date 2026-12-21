@@ -23,7 +23,7 @@ ado: pendiente
 
 ## Filtros
 
-**Qué ve:** el encabezado del libro: el título «MERCADO POSICIÓN UN (MILLONES DE PESOS) - <escenario>» y los recuadros PAÍS, ENTIDAD, MERCADO, EVACUACIÓN y TIPO VENTA, con cada lista desplegable en el lugar del valor. ENTIDAD y EVACUACIÓN muestran «(Todas)»; MERCADO lleva la línea y el mercado.
+**Qué ve:** el encabezado del libro: el título «MERCADO POSICIÓN UN (MILLONES DE PESOS) - <escenario>» y los recuadros PAÍS, MERCADO y TIPO VENTA, con cada lista desplegable en el lugar del valor; MERCADO lleva la línea y el mercado.
 **Filtros:**
 - Escenario: selección simple entre PPTO, 1RA. REV., 2DA. REV., 3RA. REV. y 4TA. REV.; predeterminado PPTO. Afecta la Nueva Proyección del año en curso (RN-84).
 - País: selección simple; predeterminado el primero de la lista.
@@ -38,12 +38,13 @@ ado: pendiente
 ## Informe
 
 **Qué ve:** la hoja «SO Movil» del libro con su formato: colores, bordes, anchos y altos al 100 % (salvo los espaciadores vacíos, angostos) y la columna de meses entre los históricos y el PPTO. En filas, los meses, cada trimestre con su % ∆, los acumulados de 6 y 9 meses y el total año con su % ∆; debajo, los ritmos.
-Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del año; la revisión visible (PTE. AÑO) con su Cump. % contra el PPTO y su APROX. (PROX. AÑO); REAL del año con Cump. % contra el PPTO, % ∆ contra el año anterior y Cump. % contra la revisión vigente; PPTO año+1; Nueva Proyección (año, año+1); Proyección Pronóstico (año, año+1, año+2).
+Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del año; la revisión visible (PTE. AÑO) con su Cump. % contra el PPTO y su APROX. (PROX. AÑO); REAL del año con Cump. % contra el PPTO, % ∆ contra el año anterior y Cump. % contra la revisión vigente; PPTO año+1; Nueva Proyección (año, año+1); Proyección Pronóstico (año, año+1).
 **Indicadores:** IND-01 en las cifras, IND-14 en Cump. %, IND-15 en % ∆, en tabla.
 **Captura:** `planeacion-somovil-informe`
 
 - **RN-82** retirado
 - **RN-83** 🟩 Lo que el libro tiene oculto no se muestra: las otras revisiones, el PPTO año+2, la Nueva Proyección año+2, el año móvil, las tendencias y los límites de los ritmos.
+- **RN-96** 🟩 El MOCK planea el presupuesto del año siguiente (2027): la Proyección Pronóstico no muestra el año+2 y los datos sintéticos llegan hasta diciembre del año siguiente — porque 2028 no se planea en este ciclo.
 - **RN-84** 🟩 La Nueva Proyección del año en curso muestra el real en los meses cerrados y, en los abiertos, la cifra del escenario elegido (PPTO o la revisión). La del año+1 es el plan de mercado (RN-79, RN-81).
 - **RN-89** 🟨 Supuesto: se ve una sola revisión, la siguiente al último trimestre cerrado (corte hasta febrero la 1RA., de marzo a mayo la 2DA., de junio a agosto la 3RA., desde septiembre la 4TA.), en el bloque fijo del libro — porque cada revisión trae cifras desde el trimestre siguiente a su elaboración y con corte en septiembre el libro muestra la 4TA.
 - **RN-90** 🟩 Formatos del libro: una cifra sin dato se muestra 0; un Cump. % o un ritmo sin dato queda en blanco; el % ∆ se escribe «10,5% ∆» con un decimal como máximo; el Cump. % sin decimales y el ritmo con un decimal; toda cifra va alineada a la derecha. Las columnas espaciadoras vacías entre bloques se angostan para no abrir huecos. La fuente es la de la aplicación.
@@ -60,23 +61,33 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 
 ## Nueva Proyección
 
-**Qué ve:** la Nueva Proyección del año siguiente editable cuando hay un mercado filtrado, con los meses fijados resaltados, cuántos meses están fijados y el mes de corte; los trimestres, totales, % ∆ y ritmos se recalculan al instante.
+**Qué ve:** la Nueva Proyección del año siguiente editable cuando hay un mercado filtrado, con los meses sin guardar en amarillo claro, cuántos meses están fijados y el mes de corte; los trimestres, totales, % ∆ y ritmos se recalculan al instante. Arriba, «Guardar (N)» con los cambios pendientes y «Deshacer».
 **Qué puede hacer:**
 1. Filtra hasta un mercado.
-2. Digita la cifra de un mes del año siguiente y confirma con Enter.
+2. Digita la cifra de un mes del año siguiente y confirma con Enter (RN-92).
 3. Borra una cifra para volver al forecast.
-**Escribe:** el plan de mercado del mes en el motor de PAN-01 (RN-79). El plan vive en el navegador como el de PAN-01: se pierde al recargar la página.
+4. Presiona «Deshacer» para descartar todas las cifras sin guardar y volver a lo guardado, con los mismos filtros (RN-94).
+5. Presiona «Guardar» para guardar los cambios pendientes del plan (RN-93).
+6. Cambia de filtro o de pantalla con cambios sin guardar: confirma si los descarta (RN-101).
+**Escribe:** el plan de mercado del mes en el motor de PAN-01 (RN-79); al guardar, el plan en la base de datos con quién y cuándo (RN-93).
 **Si falla:**
 - Cifra negativa o que no es un número → la celda queda en rojo y no se guarda; no deja rastro.
 - El motor rechaza la cifra → se muestra su motivo y el plan queda como estaba; no deja rastro.
+- Otro Planner guardó el mismo plan antes → se lee que el plan cambió y que debe recargar; no se guarda nada y lo digitado sigue en amarillo (RN-95).
 **Captura:** `planeacion-somovil-proyeccion`
 
 **Insumo:** mercado «Dolor y fiebre» de Analgésicos, Colombia, Comercial.
 - **CA-09-01** Mercado «(Todos)» → las celdas no se editan y se lee «Filtre un mercado para planear.»
 - **CA-09-02** Sin cifras digitadas → la Nueva Proyección del año siguiente es igual al forecast.
-- **CA-09-03** Digita 99.999 en enero del año siguiente → la celda muestra 99.999, el total año cambia y la cuadrícula de PAN-01 de ese año muestra 99.999 en el mercado.
+- **CA-09-03** Digita 99.999 en enero del año siguiente → la celda muestra 99.999 y el total año cambia; al guardar, la cuadrícula de PAN-01 de ese año muestra 99.999 en el mercado.
 - **CA-09-05** Digita «-5» → la celda queda en rojo y el plan no cambia.
 - **CA-09-06** Borra la cifra de enero → enero vuelve al forecast y se lee «0 mes(es) fijado(s)».
+- **CA-09-11** Digita 999 en enero del año siguiente → la celda queda en amarillo claro y se lee «Guardar (1)».
+- **CA-09-12** Digita 999 en enero y guarda → la celda deja el amarillo y, al volver a abrir la aplicación, enero muestra 999.
+- **CA-09-13** Guarda enero, digita febrero y marzo y presiona «Deshacer» una vez → febrero y marzo vuelven al forecast, enero queda y «Deshacer» se deshabilita.
+- **CA-09-14** Otro Planner guardó el mismo plan antes → «Guardar» muestra que el plan cambió y que debe recargar, y enero sigue en amarillo.
+- **CA-09-15** Digita enero y cambia el mercado → se lee «Si no guarda, lo que hizo en esta pantalla se perderá»; con «Seguir editando» el mercado no cambia y enero sigue en amarillo, y con «Continuar sin guardar» cambia el mercado sin cambios pendientes.
+- **CA-09-16** Digita enero y va a Planeación desde el menú → se lee el mismo aviso; con «Continuar sin guardar» abre Planeación sin la cifra de enero.
 
 ## Ritmos históricos
 
@@ -98,3 +109,6 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.2 | 2026-12-05 | RN-82, RN-83, RN-85 y RN-86 🟩; RN-84 con el comportamiento por año; RN-87 y RN-88 supuestos; CA-09-01 a CA-09-08; pasa a mock | Respuestas del Planner y MOCK iteración 1 | — | Líder del proyecto |
 | 0.3 | 2026-12-05 | Formato idéntico al libro; RN-82 retirado; RN-83 y RN-84 con lo oculto en el libro; RN-89 supuesto; RN-90 y RN-91; CA-09-09 y CA-09-10 | Revisión del Planner contra el libro | — | Líder del proyecto |
 | 0.4 | 2026-12-05 | RN-90: cifras a la derecha y espaciadores angostos | Revisión del Planner del formato | — | Líder del proyecto |
+| 0.5 | 2026-12-05 | Encabezado sin ENTIDAD ni EVACUACIÓN; Guardar y Deshacer (RN-92 a RN-95) y CA-09-11 a CA-09-14 | Pedido del Planner | — | Líder del proyecto |
+| 0.6 | 2026-12-05 | RN-96: sin año+2 en el Pronóstico ni en los datos sintéticos | Pedido del Planner | — | Líder del proyecto |
+| 0.7 | 2026-12-05 | «Deshacer» vuelve a lo guardado de una vez (RN-94); aviso al cambiar de filtro o pantalla (RN-101); CA-09-03 y CA-09-13 ajustados; CA-09-15 y CA-09-16 | Pedido del Planner | — | Líder del proyecto |

@@ -41,9 +41,27 @@ describe('planeacionService', () => {
         expect(llamada()).toEqual({ url: '/api/Asistente/mensaje', metodo: 'POST', cuerpo: { contexto: CONTEXTO, operaciones: [], mensaje: 'hola' } });
     });
 
+    it('envía al asistente el mercado y el escenario de la pantalla solo cuando los hay', async () => {
+        await planeacionService.mensaje(CONTEXTO, [], 'pon 5 en marzo', { mercado: 'Dolor y fiebre', escenario: 'PPTO' });
+        await planeacionService.mensaje(CONTEXTO, [], 'pon 5 en marzo', { mercado: null, escenario: '2DA. REV.' });
+
+        expect(llamada(0).cuerpo).toEqual({ contexto: CONTEXTO, operaciones: [], mensaje: 'pon 5 en marzo', mercado: 'Dolor y fiebre', escenario: 'PPTO' });
+        expect(llamada(1).cuerpo).toEqual({ contexto: CONTEXTO, operaciones: [], mensaje: 'pon 5 en marzo', escenario: '2DA. REV.' });
+    });
+
     it('una contradicción del motor llega como error con su mensaje', async () => {
         fetchMock.mockResolvedValue(Response.json({ success: false, data: null, message: 'Las marcas foco superan el total línea.' }, { status: 422 }));
 
         await expect(planeacionService.calcular(CONTEXTO, [])).rejects.toThrow('superan el total línea');
+    });
+
+    it('carga y guarda los planes', async () => {
+        const plan = { contexto: CONTEXTO, operaciones: [], version: 1 };
+
+        await planeacionService.planes();
+        await planeacionService.guardarPlanes([plan]);
+
+        expect(llamada(0)).toEqual({ url: '/api/Planeacion/planes', metodo: 'GET', cuerpo: undefined });
+        expect(llamada(1)).toEqual({ url: '/api/Planeacion/planes', metodo: 'PUT', cuerpo: { planes: [plan] } });
     });
 });

@@ -13,7 +13,7 @@ def test_cubre_cada_mes_marca_pais_y_tipo_venta():
     marcas = sum(len(m) + COMPETIDORES_POR_MERCADO for mercados in LINEAS.values() for m in mercados.values())
 
     assert datos["periodo"].iloc[0] == "2026-08"
-    assert datos["periodo"].max() == "2028-12"
+    assert datos["periodo"].max() == "2027-12"
     assert len(datos) == datos["periodo"].nunique() * marcas * len(PAISES) * len(TIPOS_VENTA)
 
 

@@ -1,37 +1,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
-import type { Bloque, Contexto, Contextos, Operacion, Propuesta } from '../types/planeacion.types';
-import { claveDePlan as clave, usePlanes } from './usePlanes';
-
-export type EstadoPropuesta = 'pendiente' | 'invalida' | 'aplicada' | 'rechazada' | 'revertida';
-
-export interface PropuestaEnCurso {
-    id: number;
-    propuesta: Propuesta;
-    estado: EstadoPropuesta;
-    version: number;
-}
+import type { Bloque, Contexto, Contextos, Operacion } from '../types/planeacion.types';
+import { usePublicarContexto } from './useAsistente';
+import { claveDePlan as clave, sinGuardar, usePlanes } from './usePlanes';
 
 const SIN_OPERACIONES: Operacion[] = [];
 
 export function usePlaneacion() {
     const [contextos, setContextos] = useState<Contextos | null>(null);
     const [contexto, setContexto] = useState<Contexto | null>(null);
-    // shortcut: el plan vive en memoria del navegador por contexto; se pierde al recargar hasta tener versiones en SQL Server (DESA).
-    const [planes, setPlanes] = usePlanes();
+    const { planes, setPlanes, guardados, cambios, guardando, guardar, descartar } = usePlanes();
     const [bloque, setBloque] = useState<Bloque | null>(null);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [propuestas, setPropuestas] = useState<PropuestaEnCurso[]>([]);
-    const siguienteId = useRef(1);
     const ultimaSolicitud = useRef(0);
+    const calculadas = useRef<Operacion[] | null>(null);
     const planesActuales = useRef(planes);
     planesActuales.current = planes;
 
     const operaciones = useMemo(() => (contexto && planes[clave(contexto)]?.operaciones) || SIN_OPERACIONES, [contexto, planes]);
+    const guardado = contexto ? guardados[clave(contexto)] : undefined;
+    const pendientes = useMemo(() => sinGuardar(operaciones, guardado), [operaciones, guardado]);
+
+    usePublicarContexto(contexto);
 
     const recalcular = useCallback(async (ctx: Contexto, ops: Operacion[]) => {
         const id = ++ultimaSolicitud.current;
+        calculadas.current = ops;
         setCargando(true);
         try {
             const nuevo = await planeacionService.calcular(ctx, ops);
@@ -69,47 +64,20 @@ export function usePlaneacion() {
         return recalcular(contexto, [...operaciones, ...nuevas]);
     }, [contexto, operaciones, recalcular]);
 
-    const deshacer = useCallback(() => {
-        if (contexto && operaciones.length) void recalcular(contexto, operaciones.slice(0, -1));
-    }, [contexto, operaciones, recalcular]);
-
-    const recibirPropuesta = useCallback((propuesta: Propuesta) => {
-        const nueva: PropuestaEnCurso = {
-            id: siguienteId.current++, propuesta, version: operaciones.length,
-            estado: propuesta.simulacion.valida ? 'pendiente' : 'invalida',
-        };
-        setPropuestas((p) => [nueva, ...p]);
-        return nueva.id;
-    }, [operaciones.length]);
-
-    const cambiarEstado = (id: number, estado: EstadoPropuesta, cambios: Partial<PropuestaEnCurso> = {}) =>
-        setPropuestas((p) => p.map((x) => (x.id === id ? { ...x, ...cambios, estado } : x)));
-
-    const aprobar = useCallback(async (id: number) => {
-        const item = propuestas.find((p) => p.id === id);
-        if (!item || !contexto) return;
-        if (item.version !== operaciones.length) {
-            const simulacion = await planeacionService.simular(contexto, operaciones, item.propuesta.operaciones);
-            cambiarEstado(id, simulacion.valida ? 'pendiente' : 'invalida', {
-                version: operaciones.length, propuesta: { ...item.propuesta, simulacion },
-            });
-            setError('El plan cambió desde que se simuló la propuesta: revise el impacto actualizado antes de aprobar.');
-            return;
+    const guardarPlanes = useCallback(async () => {
+        try {
+            await guardar();
+        } catch (e) {
+            setError((e as Error).message);
         }
-        if (await aplicar(item.propuesta.operaciones)) cambiarEstado(id, 'aplicada');
-    }, [propuestas, contexto, operaciones, aplicar]);
+    }, [guardar]);
 
-    const rechazar = useCallback((id: number) => cambiarEstado(id, 'rechazada'), []);
-
-    const revertir = useCallback(async (id: number) => {
-        const item = propuestas.find((p) => p.id === id);
-        if (!item || !contexto) return;
-        const suyas = new Set(item.propuesta.operaciones);
-        if (await recalcular(contexto, operaciones.filter((op) => !suyas.has(op)))) cambiarEstado(id, 'revertida');
-    }, [propuestas, contexto, operaciones, recalcular]);
+    useEffect(() => {
+        if (contexto && calculadas.current !== null && operaciones !== calculadas.current) void recalcular(contexto, operaciones);
+    }, [contexto, operaciones, recalcular]);
 
     return {
         contextos, contexto, cambiarContexto, bloque, operaciones, cargando, error, setError,
-        aplicar, deshacer, propuestas, recibirPropuesta, aprobar, rechazar, revertir,
+        aplicar, deshacer: descartar, pendientes, cambios, guardando, guardar: guardarPlanes,
     };
 }

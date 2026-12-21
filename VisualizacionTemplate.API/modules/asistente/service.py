@@ -1,12 +1,19 @@
+import logging
 import re
 import unicodedata
+from dataclasses import dataclass
+from typing import Callable, Protocol
 
 import numpy as np
 import pandas as pd
+from anthropic import Anthropic
 
+from modules.asistente import llm
 from modules.asistente import schemas as a
 from modules.planeacion import schemas as s
 from modules.planeacion import service as plan
+
+logger = logging.getLogger(__name__)
 
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 MARGEN_AMARILLO = 0.01  # RN-76
@@ -70,55 +77,100 @@ def _proponer(df, contexto, operaciones, titulo, razonamiento, propuesta) -> a.P
     return a.Propuesta(titulo=titulo, razonamiento=razonamiento, operaciones=propuesta, simulacion=simulacion)
 
 
-def responder(df: pd.DataFrame, solicitud: a.SolicitudMensaje) -> a.RespuestaAsistente:
-    contexto, operaciones = solicitud.contexto, solicitud.operaciones
-    base, actual = plan.calcular(df, contexto, operaciones)
-    texto = _normalizar(solicitud.mensaje)
-    marca = _marca_mencionada(base, texto)
+@dataclass(frozen=True)
+class Turno:
+    df: pd.DataFrame
+    contexto: s.Contexto
+    operaciones: list[s.Operacion]
+    base: plan.Base
+    actual: plan.Resultado
+    texto: str
+    marca: str | None
+    mensaje: str = ""
+    cliente: Anthropic | None = None
+    modelo: str = ""
+    mercado_visible: str | None = None
+    escenario: str | None = None
 
-    if "foco" in texto or "reparte" in texto:
-        return _marcas_foco(df, contexto, operaciones, base, texto)
-    if "llenado" in texto or "piscina" in texto or "evento" in texto:
-        return _evento(df, contexto, operaciones, marca, texto)
-    if "viab" in texto or "alcanzable" in texto:
-        if not marca:
-            return a.RespuestaAsistente(texto="¿De qué marca quiere evaluar la viabilidad?")
-        b = base.marcas.index(marca)
-        propuesta = float(actual.evac[b].sum() / actual.merc[base.idx_mercado[b]].sum())
-        v = viabilidad(base, marca, propuesta)
-        return a.RespuestaAsistente(texto=_texto_viabilidad(v, marca), viabilidad=v,
-                                    graficos=[plan.tablero(df, contexto, operaciones, "competidores", base.mercado_de[b])])
-    if "participacion" in texto:
-        porcentaje = re.search(NUMERO + r"\s*%", texto)
-        if not marca or not porcentaje:
-            return a.RespuestaAsistente(texto="Indíqueme la marca y la participación, por ejemplo: «fija la participación de Marca A en 18 %».")
-        valor = _numero(porcentaje.group(1)) / 100
-        v = viabilidad(base, marca, valor)
-        op = s.FijarRestriccion(tipo="fijar_restriccion", variable="participacion", entidad=marca, periodo="ano", valor=valor)
-        propuesta = _proponer(df, contexto, operaciones, f"Participación {base.ano} de {marca} en {_pct(valor)}",
-                              _texto_viabilidad(v, marca) + " El motor reparte la participación siguiendo la curva del mercado.", [op])
-        return a.RespuestaAsistente(texto="Preparé la propuesta; revise el impacto antes de aprobarla.", propuesta=propuesta, viabilidad=v)
-    if "cobertura" in texto:
-        if not marca:
-            return a.RespuestaAsistente(texto="¿Para qué marca sugiero la cobertura?")
-        b = base.marcas.index(marca)
-        historica, (minimo, maximo) = float(base.cob_hist[b]), base.rango_dias[b]
-        op = s.FijarRestriccion(tipo="fijar_restriccion", variable="cobertura", entidad=marca, periodo="resto", valor=historica)
-        razon = (f"La cobertura de los últimos {plan.VENTANA_COBERTURA} meses de {marca} es {historica:.2f}".replace(".", ",", 1)
-                 + f"; con ella los días de inventario se mantienen cerca de su rango histórico ({minimo:.0f} a {maximo:.0f} días).")
-        propuesta = _proponer(df, contexto, operaciones, f"Cobertura histórica para {marca}", razon, [op])
-        if not propuesta.simulacion.impactos:
-            return a.RespuestaAsistente(texto=f"La cobertura de {marca} ya es la histórica; no hay cambios que proponer. {razon}")
-        return a.RespuestaAsistente(texto="Le sugiero volver a la cobertura histórica.", propuesta=propuesta,
-                                    graficos=[plan.tablero(df, contexto, operaciones, "inventario", marca)])
-    if "forecast" in texto or "pronostico" in texto or "por que" in texto:
-        return _explicar_forecast(df, contexto, operaciones, base)
-    if "mercado" in texto or "competen" in texto:
-        return _mercado(df, contexto, operaciones, base)
+
+def _viabilidad(t: Turno) -> a.RespuestaAsistente:
+    if not t.marca:
+        return a.RespuestaAsistente(texto="¿De qué marca quiere evaluar la viabilidad?")
+    b = t.base.marcas.index(t.marca)
+    propuesta = float(t.actual.evac[b].sum() / t.actual.merc[t.base.idx_mercado[b]].sum())
+    v = viabilidad(t.base, t.marca, propuesta)
+    return a.RespuestaAsistente(texto=_texto_viabilidad(v, t.marca), viabilidad=v,
+                                graficos=[plan.tablero(t.df, t.contexto, t.operaciones, "competidores", t.base.mercado_de[b])])
+
+
+def _participacion(t: Turno) -> a.RespuestaAsistente:
+    porcentaje = re.search(NUMERO + r"\s*%", t.texto)
+    if not t.marca or not porcentaje:
+        return a.RespuestaAsistente(texto="Indíqueme la marca y la participación, por ejemplo: «fija la participación de Marca A en 18 %».")
+    valor = _numero(porcentaje.group(1)) / 100
+    v = viabilidad(t.base, t.marca, valor)
+    op = s.FijarRestriccion(tipo="fijar_restriccion", variable="participacion", entidad=t.marca, periodo="ano", valor=valor)
+    propuesta = _proponer(t.df, t.contexto, t.operaciones, f"Participación {t.base.ano} de {t.marca} en {_pct(valor)}",
+                          _texto_viabilidad(v, t.marca) + " El motor reparte la participación siguiendo la curva del mercado.", [op])
+    return a.RespuestaAsistente(texto="Preparé la propuesta; revise el impacto antes de aprobarla.", propuesta=propuesta, viabilidad=v)
+
+
+def _cobertura(t: Turno) -> a.RespuestaAsistente:
+    if not t.marca:
+        return a.RespuestaAsistente(texto="¿Para qué marca sugiero la cobertura?")
+    b = t.base.marcas.index(t.marca)
+    historica, (minimo, maximo) = float(t.base.cob_hist[b]), t.base.rango_dias[b]
+    op = s.FijarRestriccion(tipo="fijar_restriccion", variable="cobertura", entidad=t.marca, periodo="resto", valor=historica)
+    razon = (f"La cobertura de los últimos {plan.VENTANA_COBERTURA} meses de {t.marca} es {historica:.2f}".replace(".", ",", 1)
+             + f"; con ella los días de inventario se mantienen cerca de su rango histórico ({minimo:.0f} a {maximo:.0f} días).")
+    propuesta = _proponer(t.df, t.contexto, t.operaciones, f"Cobertura histórica para {t.marca}", razon, [op])
+    if not propuesta.simulacion.impactos:
+        return a.RespuestaAsistente(texto=f"La cobertura de {t.marca} ya es la histórica; no hay cambios que proponer. {razon}")
+    return a.RespuestaAsistente(texto="Le sugiero volver a la cobertura histórica.", propuesta=propuesta,
+                                graficos=[plan.tablero(t.df, t.contexto, t.operaciones, "inventario", t.marca)])
+
+
+def _ayuda(_t: Turno) -> a.RespuestaAsistente:
     return a.RespuestaAsistente(texto=AYUDA)
 
 
-def _marcas_foco(df, contexto, operaciones, base: plan.Base, texto: str) -> a.RespuestaAsistente:
+class Enrutador(Protocol):
+    def elegir(self, texto: str) -> str: ...
+
+
+class EnrutadorPorReglas:
+    REGLAS = (
+        (("foco", "reparte"), "marcas_foco"),
+        (("llenado", "piscina", "evento"), "eventos"),
+        (("viab", "alcanzable"), "viabilidad"),
+        (("participacion",), "participacion"),
+        (("cobertura",), "cobertura"),
+        (("forecast", "pronostico", "por que"), "forecast"),
+        (("mercado", "competen"), "mercado"),
+    )
+
+    def elegir(self, texto: str) -> str:
+        return next((agente for claves, agente in self.REGLAS if any(c in texto for c in claves)), "ayuda")
+
+
+def responder(df: pd.DataFrame, solicitud: a.SolicitudMensaje, enrutador: Enrutador = EnrutadorPorReglas(),
+              cliente: Anthropic | None = None, modelo: str = "") -> a.RespuestaAsistente:
+    base, actual = plan.calcular(df, solicitud.contexto, solicitud.operaciones)
+    texto = _normalizar(solicitud.mensaje)
+    turno = Turno(df, solicitud.contexto, solicitud.operaciones, base, actual, texto, _marca_mencionada(base, texto),
+                  solicitud.mensaje, cliente, modelo, solicitud.mercado, solicitud.escenario)
+    agente = enrutador.elegir(texto)
+    if agente == "ayuda" and cliente:
+        agente = "cifras"
+    if agente not in AGENTES:
+        logger.warning("El enrutador eligió un agente inexistente: %s", agente)
+        agente = "ayuda"
+    respuesta = AGENTES[agente](turno)
+    return respuesta.model_copy(update={"agente": respuesta.agente or agente})
+
+
+def _marcas_foco(t: Turno) -> a.RespuestaAsistente:
+    base, texto = t.base, t.texto
     focos = {}
     for m in base.marcas:
         encontrado = re.search(re.escape(_normalizar(m)) + r"\s*(?:en|=|:)?\s*" + NUMERO, texto)
@@ -133,18 +185,19 @@ def _marcas_foco(df, contexto, operaciones, base: plan.Base, texto: str) -> a.Re
     nombre_metodo = "la proporción del forecast" if metodo == "forecast" else "el peso histórico de los últimos 12 meses"
     razon = (f"Fijo la evacuación {base.ano} de {', '.join(focos)} y reparto el residual del total línea entre las demás marcas "
              f"según {nombre_metodo}; cada marca se mensualiza con su estacionalidad.")
-    propuesta = _proponer(df, contexto, operaciones, "Marcas foco y total línea", razon, [op])
+    propuesta = _proponer(t.df, t.contexto, t.operaciones, "Marcas foco y total línea", razon, [op])
     return a.RespuestaAsistente(texto="Preparé la redistribución por marcas.", propuesta=propuesta)
 
 
-def _evento(df, contexto, operaciones, marca: str | None, texto: str) -> a.RespuestaAsistente:
+def _evento(t: Turno) -> a.RespuestaAsistente:
+    marca, texto = t.marca, t.texto
     mes = next((i + 1 for i, nombre in enumerate(MESES) if nombre in texto), None)
     monto = re.search(r"por\s*" + NUMERO, texto)
     if not marca or not mes or not monto:
         return a.RespuestaAsistente(texto="Indíqueme la marca, el mes y el monto, por ejemplo: «llenado de piscina de Marca B en marzo por 5.000».")
     op = s.RegistrarEvento(tipo="registrar_evento", entidad=marca, mes=mes, nombre="Llenado de piscina", monto=_numero(monto.group(1)))
     razon = f"El llenado suma {_cifra(op.monto)} a la colocación y al inventario de {marca} en {MESES[mes - 1]}, y se refleja en su cobertura."
-    propuesta = _proponer(df, contexto, operaciones, f"Llenado de piscina de {marca}", razon, [op])
+    propuesta = _proponer(t.df, t.contexto, t.operaciones, f"Llenado de piscina de {marca}", razon, [op])
     return a.RespuestaAsistente(texto="Registré el evento como propuesta.", propuesta=propuesta)
 
 
@@ -154,7 +207,8 @@ def _crecimiento(serie: pd.Series) -> float | None:
     return float(serie.iloc[-12:].sum() / serie.iloc[-24:-12].sum() - 1)
 
 
-def _mercado(df, contexto, operaciones, base: plan.Base) -> a.RespuestaAsistente:
+def _mercado(t: Turno) -> a.RespuestaAsistente:
+    df, contexto, operaciones, base = t.df, t.contexto, t.operaciones, t.base
     reales = base.datos.dropna(subset=["mercado_real"])
     partes = []
     for mercado in base.mercados:
@@ -173,7 +227,8 @@ def _mercado(df, contexto, operaciones, base: plan.Base) -> a.RespuestaAsistente
     return a.RespuestaAsistente(texto=texto, graficos=graficos)
 
 
-def _explicar_forecast(df, contexto, operaciones, base: plan.Base) -> a.RespuestaAsistente:
+def _explicar_forecast(t: Turno) -> a.RespuestaAsistente:
+    df, contexto, operaciones, base = t.df, t.contexto, t.operaciones, t.base
     abiertos = ~base.cerrado
     pesos = np.nanmean(base.estacionalidad_merc, axis=0)
     pico = MESES[int(np.argmax(pesos))]
@@ -189,3 +244,72 @@ def _explicar_forecast(df, contexto, operaciones, base: plan.Base) -> a.Respuest
              f"y supone que cada marca mantiene la participación promedio de sus últimos {plan.VENTANA_COBERTURA} meses. "
              "Si su cifra es distinta, el supuesto a cambiar es el crecimiento del mercado o la participación.")
     return a.RespuestaAsistente(texto=texto, graficos=[plan.tablero(df, contexto, operaciones, "plan_vs_forecast", None)])
+
+
+def _cifras(t: Turno) -> a.RespuestaAsistente:
+    if t.mercado_visible and t.mercado_visible not in t.base.mercados:
+        return a.RespuestaAsistente(texto=f"«{t.mercado_visible}» no es un mercado del plan que se ve.")
+    mercados = [t.mercado_visible] if t.mercado_visible else t.base.mercados
+    abiertos = [m + 1 for m in range(plan.N_MESES) if not t.base.cerrado[m]]
+    try:
+        r = llm.interpretar(t.cliente, t.modelo, t.mensaje, t.contexto, mercados, abiertos, t.mercado_visible)
+    except llm.ErrorLLM:
+        return a.RespuestaAsistente(texto="No pude interpretar la instrucción en este momento. " + AYUDA)
+    if r.instruccion is None:
+        if r.charla:
+            return a.RespuestaAsistente(texto=r.texto, agente="ayuda")
+        return a.RespuestaAsistente(texto=r.texto) if r.texto else _ayuda(t).model_copy(update={"agente": "ayuda"})
+    resultado = _operacion(t, r.instruccion)
+    if isinstance(resultado, str):
+        return a.RespuestaAsistente(texto=resultado)
+    op, descripcion = resultado
+    razon = f"Fijo la Nueva Proyección {t.contexto.ano} de {op.entidad}: {descripcion}. Cada mes sigue siendo editable hasta guardar."
+    propuesta = _proponer(t.df, t.contexto, t.operaciones, f"Nueva Proyección de {op.entidad}", razon, [op])
+    if not propuesta.simulacion.valida:
+        return a.RespuestaAsistente(texto="No se pudo aplicar: " + " ".join(propuesta.simulacion.errores), propuesta=propuesta)
+    return a.RespuestaAsistente(texto=f"{op.entidad}: {descripcion}. Queda pendiente hasta «Guardar».", propuesta=propuesta)
+
+
+def _total_en_pantalla(t: Turno, mercado: str, en_periodo: np.ndarray) -> float | str:
+    if t.escenario is None:
+        return "El crecimiento solo se puede pedir desde SO Móvil."
+    sol = s.SolicitudSoMovil(escenario=t.escenario, pais=t.contexto.pais, tipo_venta=t.contexto.tipo_venta, linea=t.contexto.linea, mercado=mercado)
+    informe = plan.so_movil(t.df, sol)
+    if informe.ano + 1 != t.contexto.ano:
+        return f"El crecimiento se calcula sobre el año siguiente al año en curso ({informe.ano}); la pantalla está en {t.contexto.ano}."
+    columna = next(c for c in informe.columnas if c.clave == "nueva_0").valores
+    previo = sum(v for m, v in enumerate(columna) if en_periodo[m] and v is not None)
+    return previo if previo > 0 else "El período de comparación no tiene cifras: no se puede calcular un crecimiento."
+
+
+def _operacion(t: Turno, i: llm.Instruccion) -> tuple[s.FijarCeldas, str] | str:
+    if i.alcance == "mes":
+        valores = i.valores or {}
+        cifras = ", ".join(f"{MESES[mes - 1]} {_cifra(valor)}" for mes, valor in valores.items())
+        return s.FijarCeldas(tipo="fijar_celdas", variable="mercado", entidad=i.mercado, valores=valores), cifras
+    periodo, nombre = ("ano", "total año") if i.alcance == "ano" else (f"T{i.trimestre}", f"trimestre {i.trimestre}")
+    en_periodo = plan.MESES_PERIODO[periodo]
+    objetivo, detalle = i.total, ""
+    if i.crecimiento_pct is not None:
+        previo = _total_en_pantalla(t, i.mercado, en_periodo)
+        if isinstance(previo, str):
+            return previo
+        objetivo = previo * (1 + i.crecimiento_pct / 100)
+        detalle = f" ({f'{i.crecimiento_pct:+.1f} %'.replace('.', ',')} frente a {_cifra(previo)})"
+    actual = np.nan_to_num(t.actual.merc[t.base.mercados.index(i.mercado)])
+    abiertos = en_periodo & ~t.base.cerrado
+    residual = objetivo - float(actual[en_periodo & t.base.cerrado].sum())
+    suma = float(actual[abiertos].sum())
+    if residual < 0:
+        return f"{_cifra(objetivo)} es menor que lo ya cerrado en el {nombre}."
+    if suma <= 0:
+        return "No hay cifras actuales sobre las que repartir proporcionalmente."
+    valores = {int(m) + 1: float(v) for m, v in zip(np.flatnonzero(abiertos), actual[abiertos] * residual / suma)}
+    return (s.FijarCeldas(tipo="fijar_celdas", variable="mercado", entidad=i.mercado, valores=valores),
+            f"{nombre} {_cifra(objetivo)}{detalle}, repartido proporcionalmente entre los meses")
+
+
+AGENTES: dict[str, Callable[[Turno], a.RespuestaAsistente]] = {
+    "marcas_foco": _marcas_foco, "eventos": _evento, "viabilidad": _viabilidad, "participacion": _participacion,
+    "cobertura": _cobertura, "forecast": _explicar_forecast, "mercado": _mercado, "cifras": _cifras, "ayuda": _ayuda,
+}

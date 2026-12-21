@@ -8,16 +8,16 @@ Especificación: PAN-09 y MOD-01 (IND-01, IND-14 a IND-17) en `especificaciones/
   su formato: colores, bordes, anchos y altos al 100 % y la columna de meses en el medio. Las columnas espaciadoras vacías entre bloques
   miden 16 px para no abrir huecos; las cifras, porcentajes y ritmos van a la derecha y los encabezados centrados. La fuente es la de la
   aplicación.
-- **Encabezado y filtros:** título con la moneda del país y el escenario (PPTO o 1RA. a 4TA. REV.); recuadros PAÍS, ENTIDAD, MERCADO
-  (línea › mercado; «(Todas)» y «(Todos)» suman), EVACUACIÓN y TIPO VENTA, con las listas en el lugar del valor. ENTIDAD y EVACUACIÓN
-  dicen «(Todas)».
+- **Encabezado y filtros:** título con la moneda del país y el escenario (PPTO o 1RA. a 4TA. REV.); recuadros PAÍS, MERCADO
+  (línea › mercado; «(Todas)» y «(Todos)» suman) y TIPO VENTA, con las listas en el lugar del valor.
 - **Columnas visibles:** cinco años de real, PPTO del año, la revisión que corresponde al corte con su Cump. % y su aproximación del año
   siguiente, REAL con Cump. % contra el PPTO, % ∆ y Cump. % contra la revisión vigente, PPTO del año siguiente, Nueva Proyección de dos
-  años y Proyección Pronóstico de tres. Filas: meses, trimestres, acumulados de 6 y 9 meses y total año, cada resumen con su % ∆. Lo que
+  años y Proyección Pronóstico de dos (el año en curso y el siguiente; 2028 no se muestra). Filas: meses, trimestres, acumulados de 6 y 9 meses y total año, cada resumen con su % ∆. Lo que
   el libro tiene oculto (otras revisiones, año+2 del PPTO y de la Nueva Proyección, año móvil, tendencias) no se muestra.
 - **Nueva Proyección:** el año en curso es real en los meses cerrados y el escenario en los abiertos; el año+1 es el plan de mercado del
   motor de PAN-01 y arranca en el forecast. Solo el año+1 se edita, y solo con un mercado filtrado: escribir una cifra fija ese mes;
-  dejarla vacía la libera.
+  dejarla vacía la libera. Lo digitado queda en amarillo hasta «Guardar»; «Deshacer» vuelve a lo guardado de una vez y
+  cambiar un filtro con cifras sin guardar pide confirmación ([Guardar y deshacer](guardar-planes.md)).
 - **Ritmos históricos:** bajo cada columna, el ritmo de cada trimestre frente al anterior; en la columna de meses, el PROM 5 AÑOS de los
   históricos sin atípicos.
 - No muestra el bloque SOM del libro.
@@ -37,7 +37,8 @@ Especificación: PAN-09 y MOD-01 (IND-01, IND-14 a IND-17) en `especificaciones/
   fijos y celdas combinadas), sin cifras. Si el libro cambia de formato, ese archivo se vuelve a extraer.
 - El API entrega todas las revisiones y `revision_visible`, la que se dibuja en el bloque de revisión del libro.
 - El plan es el mismo de la cuadrícula: un proveedor de React (`PlanesProvider`, alrededor del layout) lo guarda por contexto, de modo
-  que lo digitado aquí aparece en `/planeacion` y viceversa. Se pierde al recargar la página.
+  que lo guardado aquí aparece en `/planeacion` y viceversa; lo no guardado se descarta al salir de la pantalla. Lo guardado se carga
+  al abrir la aplicación.
 - El endpoint exige el rol Planner y solo existe con `BE_USE_MOCK=BACK_MOCK`. Un mercado que no es de la línea responde 400.
 
 ## Datos

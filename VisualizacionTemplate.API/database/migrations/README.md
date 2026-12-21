@@ -7,8 +7,8 @@ mecanismo.
 
 ## Cómo se aplican
 
-- **Al arrancar la API.** Con base de datos (`BE_USE_MOCK` distinto de `BACK_MOCK`), el ciclo de vida de `main.py` ejecuta `alembic upgrade head` antes de atender
-  solicitudes, con la cuenta de la aplicación (`BE_DB_USER`), que necesita permisos de lectura, escritura y DDL sobre la base. Con `BACK_MOCK` no se migra. El pipeline no
+- **Al arrancar la API.** Con base de datos (`BE_USE_MOCK` distinto de `BACK_MOCK`, o `BACK_MOCK` con `BE_DB_NAME` configurado: ADR 0002), el ciclo de vida de `main.py` ejecuta `alembic upgrade head` antes de atender
+  solicitudes, con la cuenta de la aplicación (`BE_DB_USER`), que necesita permisos de lectura, escritura y DDL sobre la base. Con `BACK_MOCK` y sin `BE_DB_NAME` no se migra. El pipeline no
   ejecuta nada.
 - **Una sola vez aunque arranquen varios procesos.** `env.py` toma un bloqueo exclusivo de SQL Server (`sp_getapplock`, recurso `alembic-upgrade`) sobre la conexión de
   la migración. Los demás workers, instancias o slots esperan lo que tarde y, al obtenerlo, encuentran la base al día. La espera no tiene límite propio: el tope es

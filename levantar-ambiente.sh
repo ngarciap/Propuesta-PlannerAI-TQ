@@ -2,6 +2,7 @@
 # Ambiente local: SQL Server en Colima, API FastAPI (8001) y frontend Vite (4200).
 #   ./levantar-ambiente.sh iniciar   levanta la base, el API y el frontend
 #   ./levantar-ambiente.sh detener   apaga el frontend, el API y la base (y Colima si no queda otro contenedor)
+#   ./levantar-ambiente.sh detener sbd   apaga el frontend y el API; la base sigue arriba
 #   ./levantar-ambiente.sh estado    muestra qué está arriba
 set -euo pipefail
 
@@ -122,11 +123,15 @@ iniciar() {
     paso "Ambiente arriba: http://localhost:$PUERTO_WEB/planeacion"
 }
 
-detener() {
+detener_app() {
     mkdir -p "$ESTADO"
     paso "Deteniendo la aplicación"
     detener_proceso web
     detener_proceso api
+}
+
+detener() {
+    detener_app
     paso "Deteniendo la base de datos"
     if colima status >/dev/null 2>&1; then
         "${COMPOSE[@]}" stop
@@ -156,7 +161,12 @@ estado() {
 
 case "${1:-}" in
     iniciar) iniciar ;;
-    detener) detener ;;
+    detener)
+        case "${2:-}" in
+            "") detener ;;
+            sbd) detener_app; paso "Aplicación detenida; la base de datos sigue arriba" ;;
+            *) echo "Uso: $0 detener [sbd]" >&2; exit 2 ;;
+        esac ;;
     estado) estado ;;
-    *) echo "Uso: $0 {iniciar|detener|estado}" >&2; exit 2 ;;
+    *) echo "Uso: $0 {iniciar|detener [sbd]|estado}" >&2; exit 2 ;;
 esac

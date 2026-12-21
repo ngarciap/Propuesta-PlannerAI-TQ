@@ -13,6 +13,7 @@ const ROL = process.env.E2E_ROL?.toLowerCase() ?? '';
 if (ROL && !CLAIMS[ROL]) throw new Error(`E2E_ROL=${ROL} no está en ROLES de src/auth/roles.ts.`);
 const ROLES = ROL ? CLAIMS[ROL] : '';
 const PUERTO_API = process.env.E2E_API_PORT ?? '8001';
+const PUERTO_LLM = process.env.E2E_LLM_PORT ?? '8099';
 
 // Los workers vuelven a cargar este archivo: la variable evita sembrar los datos más de una vez por corrida.
 if (!process.env.E2E_ENTORNO_API) {
@@ -33,10 +34,18 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
+      command: `node tests/e2e/llm-falso.mjs ${PUERTO_LLM}`,
+      url: `http://127.0.0.1:${PUERTO_LLM}`,
+      reuseExistingServer: false,
+    },
+    {
       command: `"${PYTHON}" -m uvicorn main:app --port ${PUERTO_API}`,
       cwd: API,
       url: `http://127.0.0.1:${PUERTO_API}/health`,
-      env: { ...ENTORNO_API, BE_AUTH_DISABLED: 'true', BE_AUTH_DISABLED_ROLES: ROLES },
+      env: {
+        ...ENTORNO_API, BE_AUTH_DISABLED: 'true', BE_AUTH_DISABLED_ROLES: ROLES,
+        BE_LLM_API_KEY: 'LLAVE_FALSA_SOLO_E2E', BE_LLM_BASE_URL: `http://127.0.0.1:${PUERTO_LLM}`,
+      },
       reuseExistingServer: false,
       timeout: 180_000,
     },

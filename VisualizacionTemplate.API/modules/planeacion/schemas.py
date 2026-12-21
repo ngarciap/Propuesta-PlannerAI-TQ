@@ -158,6 +158,21 @@ class PlanDeContexto(BaseModel):
     operaciones: Operaciones
 
 
+class PlanGuardado(PlanDeContexto):
+    version: Annotated[int, Field(ge=0, description="0 = el plan nunca se ha guardado")]
+
+
+class SolicitudGuardarPlanes(BaseModel):
+    planes: Annotated[list[PlanGuardado], Field(min_length=1, max_length=50)]
+
+    @model_validator(mode="after")
+    def contextos_unicos(self):
+        contextos = [p.contexto for p in self.planes]
+        if len({(c.pais, c.linea, c.tipo_venta, c.ano) for c in contextos}) != len(contextos):
+            raise ValueError("Cada plan se envía una sola vez.")
+        return self
+
+
 class SolicitudSoMovil(BaseModel):
     escenario: Escenario = "PPTO"
     pais: Nombre

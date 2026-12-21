@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { User } from 'oidc-client-ts';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -167,5 +167,64 @@ describe('App', () => {
         expect(await screen.findByTestId('auth-pantalla-denegada')).toBeInTheDocument();
         expect(screen.getByTestId('layout-sidebar-nav')).toBeInTheDocument();
         window.history.pushState({}, '', '/');
+    });
+
+    it('rn_98 solo el Planner tiene el botón del asistente junto a la campana', async () => {
+        vi.spyOn(userManager, 'getUser').mockResolvedValue(LUIS);
+        render(<AuthProvider><App /></AuthProvider>);
+        expect(await screen.findByTestId('layout-header-asistente-button')).toBeInTheDocument();
+    });
+
+    it('rn_98 el botón del asistente lleva el ícono «AI» con destello', async () => {
+        vi.spyOn(userManager, 'getUser').mockResolvedValue(LUIS);
+        render(<AuthProvider><App /></AuthProvider>);
+        const boton = await screen.findByTestId('layout-header-asistente-button');
+        expect(within(boton).getByTestId('icono-asistente')).toBeInTheDocument();
+    });
+
+    it('rn_98 el Administrador no ve el botón del asistente', async () => {
+        vi.spyOn(userManager, 'getUser').mockResolvedValue(ANA);
+        render(<AuthProvider><App /></AuthProvider>);
+        await screen.findByTestId('inicio-informes');
+        expect(screen.queryByTestId('layout-header-asistente-button')).not.toBeInTheDocument();
+    });
+});
+
+describe('MainLayout con asistente', () => {
+    const montarConAsistente = () =>
+        render(
+            <AuthProvider>
+                <MemoryRouter>
+                    <Routes>
+                        <Route path="/" element={<MainLayout asistente={(cerrar) => <button data-testid="panel-cerrar" onClick={cerrar}>panel</button>} />}>
+                            <Route index element={<p>inicio</p>} />
+                        </Route>
+                    </Routes>
+                </MemoryRouter>
+            </AuthProvider>,
+        );
+
+    beforeEach(() => {
+        localStorage.clear();
+        window.innerWidth = 1280;
+        vi.spyOn(userManager, 'getUser').mockResolvedValue(LUIS);
+    });
+
+    it('rn_98 el botón abre y cierra el panel lateral y la aplicación lo recuerda', async () => {
+        const { unmount } = montarConAsistente();
+        const boton = await screen.findByTestId('layout-header-asistente-button');
+        expect(screen.queryByTestId('layout-asistente')).not.toBeInTheDocument();
+
+        await userEvent.click(boton);
+        expect(screen.getByTestId('layout-asistente')).toBeInTheDocument();
+        expect(boton).toHaveAttribute('aria-pressed', 'true');
+
+        unmount();
+        montarConAsistente();
+        expect(await screen.findByTestId('layout-asistente')).toBeInTheDocument();
+
+        await userEvent.click(screen.getByTestId('panel-cerrar'));
+        expect(screen.queryByTestId('layout-asistente')).not.toBeInTheDocument();
+        expect(localStorage.getItem('asistente-abierto')).toBe('false');
     });
 });

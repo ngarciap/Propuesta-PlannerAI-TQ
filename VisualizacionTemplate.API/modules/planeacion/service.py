@@ -4,8 +4,13 @@ from functools import lru_cache
 
 import numpy as np
 import pandas as pd
+from pydantic import TypeAdapter
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from modules.planeacion import schemas as s
+from modules.planeacion.models import Plan
 
 N_MESES = 12
 VENTANA_COBERTURA = 6  # RN-16
@@ -32,6 +37,53 @@ class ContradiccionError(ValueError):
 
 class ContextoInvalido(ValueError):
     pass
+
+
+class PlanDesactualizado(ValueError):
+    pass
+
+
+_OPERACIONES = TypeAdapter(s.Operaciones)
+
+
+def _plan_guardado(fila: Plan) -> s.PlanGuardado:
+    return s.PlanGuardado(
+        contexto=s.Contexto(pais=fila.pais, linea=fila.linea, tipo_venta=fila.tipo_venta, ano=fila.ano),
+        operaciones=_OPERACIONES.validate_json(fila.operaciones),
+        version=fila.version,
+    )
+
+
+def planes_guardados(db: Session) -> list[s.PlanGuardado]:
+    return [_plan_guardado(fila) for fila in db.scalars(select(Plan).order_by(Plan.id))]
+
+
+def guardar_planes(db: Session, planes: list[s.PlanGuardado]) -> list[s.PlanGuardado]:
+    filas = []
+    for plan in planes:
+        c = plan.contexto
+        fila = db.scalars(
+            select(Plan)
+            .where(Plan.pais == c.pais, Plan.linea == c.linea, Plan.tipo_venta == c.tipo_venta, Plan.ano == c.ano)
+            .with_for_update()
+        ).one_or_none()
+        if (fila.version if fila else 0) != plan.version:
+            db.rollback()
+            raise PlanDesactualizado(
+                f"El plan {c.pais} · {c.linea} · {c.tipo_venta} · {c.ano} cambió desde que lo abrió: recargue la página para ver lo guardado."
+            )
+        if fila is None:
+            fila = Plan(pais=c.pais, linea=c.linea, tipo_venta=c.tipo_venta, ano=c.ano, version=0)
+            db.add(fila)
+        fila.operaciones = _OPERACIONES.dump_json(plan.operaciones).decode()
+        fila.version += 1
+        filas.append(fila)
+    try:
+        db.commit()
+    except IntegrityError as e:
+        db.rollback()
+        raise PlanDesactualizado("Otro usuario guardó el mismo plan al mismo tiempo: recargue la página para ver lo guardado.") from e
+    return [_plan_guardado(fila) for fila in filas]
 
 
 def ruta_base(parquet_dir: str) -> str:
@@ -686,10 +738,10 @@ def so_movil(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.SoMovil:
 
     nueva = np.where(cerrado, meses("mercado_real", ano), meses(escenario, ano))
     if sol.escenario == "PPTO":
-        titulos = [("REAL", str(ano)), ("PPTO", str(ano + 1)), ("PPTO", str(ano + 2))]
+        titulos = [("REAL", str(ano)), ("PPTO", str(ano + 1))]
     else:
         o = sol.escenario.split(".")[0]
-        titulos = [(f"{o}. REV.", "PTE. AÑO"), (f"{o}. APROX.", "PROX. AÑO"), (f"{o}. APROX.", "PROX. AÑO")]
+        titulos = [(f"{o}. REV.", "PTE. AÑO"), (f"{o}. APROX.", "PROX. AÑO")]
     cifra("ppto_1", "PPTO", str(ano + 1), meses("mercado_ppto", ano + 1), "nueva_0")
     cifra("nueva_0", *titulos[0], nueva, "real_1")
     cifra("nueva_1", *titulos[1], _plan_mercado_ano_siguiente(df, sol, d, ano + 1),
@@ -697,7 +749,6 @@ def so_movil(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.SoMovil:
     pronostico = np.where(cerrado, meses("mercado_real", ano), meses("mercado_fcst", ano))
     cifra("pron_0", *titulos[0], pronostico, "real_1")
     cifra("pron_1", *titulos[1], meses("mercado_fcst", ano + 1), "pron_0")
-    cifra("pron_2", *titulos[2], meses("mercado_fcst", ano + 2), "pron_1")
 
     return s.SoMovil(
         ano=ano, mes_corte=corte, escenario=sol.escenario, revision_visible=min(4, corte // 3 + 1),
