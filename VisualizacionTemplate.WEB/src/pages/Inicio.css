@@ -1,6 +1,4 @@
 .boton-inicio {
-  position: relative;
-  overflow: hidden;
   display: flex;
   align-items: center;
   flex: 1;
@@ -11,14 +9,7 @@
   font-weight: 700;
   letter-spacing: 0.01em;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgb(14 36 67 / 0.12);
-  transition: background-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
-}
-
-.boton-inicio:hover,
-.boton-inicio:focus-visible {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgb(14 36 67 / 0.22);
+  transition: background-color 0.3s ease;
 }
 
 .boton-inicio:focus-visible {
@@ -49,69 +40,4 @@
 
 .boton-informes[aria-disabled='true'] {
   cursor: default;
-}
-
-.muneco {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  height: 75%;
-  pointer-events: none;
-}
-
-.muneco [data-parte] {
-  transform-box: view-box;
-}
-
-.muneco-trazo {
-  stroke: currentColor;
-  stroke-width: 3.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  fill: none;
-}
-
-.muneco-atras {
-  opacity: 0.55;
-}
-
-.muneco-cabeza {
-  fill: var(--color-secondary);
-}
-
-.boton-informes .muneco-cabeza,
-.muneco-tabla {
-  fill: #fff;
-}
-
-.muneco-fino {
-  stroke-width: 1.4;
-}
-
-.muneco-nube {
-  fill: var(--color-secondary);
-}
-
-.muneco-relleno {
-  fill: currentColor;
-  stroke: none;
-}
-
-[data-parte='respira'] { transform-origin: 50px 98px; }
-[data-parte='cuerpo'],
-[data-parte^='muslo'] { transform-origin: 50px 66px; }
-[data-parte='cabeza'],
-[data-parte='mirada'] { transform-origin: 50px 37px; }
-[data-parte^='brazo'] { transform-origin: 50px 41px; }
-[data-parte^='antebrazo'] { transform-origin: 50px 53px; }
-[data-parte^='pierna'] { transform-origin: 50px 82px; }
-[data-parte='tabla'] { transform-origin: 33px 48px; }
-[data-parte='hoja'] { transform-origin: 33px 44px; }
-[data-parte='nube'] { transform-origin: 34px 19px; }
-
-[data-parte='gafas'],
-[data-parte='tabla'],
-[data-parte='burbujas'],
-[data-parte='nube'] {
-  opacity: 0;
 }
