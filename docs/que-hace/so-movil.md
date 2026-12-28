@@ -11,7 +11,7 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
 - **Tres tablas** con las mismas filas y columnas, una debajo de otra: Mercado (azul petróleo), Participación o SOM (vinotinto) y Evacuación (magenta).
   Cada una usa tres tonos: oscuro en los encabezados y la columna de meses, claro en los meses de los escenarios y medio en sus
   trimestres. El amarillo es solo para lo que está sin guardar. En la Nueva Proyección, los meses y trimestres
-  que ya son todo real van en blanco.
+  que ya son todo real van en blanco con el marco gris de los reales históricos.
 - **Evacuación:** la de TQ; sus trimestres, acumulados y total año suman los meses. **Participación:** en puntos con un decimal, sin el símbolo %; cualquier
   período o nivel agregado es la suma de la evacuación entre la suma del mercado de los meses que tienen ambas. Su % ∆ y su Cump. % son
   relativos, y sin dato queda en blanco.

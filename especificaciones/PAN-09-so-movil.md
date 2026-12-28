@@ -57,14 +57,14 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 - **RN-91** 🟩 Los títulos de la Nueva Proyección y el Pronóstico siguen el escenario como en el libro: con PPTO, «REAL» del año y «PPTO» de los siguientes; con una revisión, «PTE. AÑO» de esa revisión y su «PROX. AÑO».
 - **RN-112** 🟩 El % ∆ y el Cump. % de la participación son relativos: de 10 % a 11 % es 10 % ∆, no un punto porcentual.
 - **RN-113** 🟩 Una participación sin mercado o sin evacuación queda en blanco; las demás llevan un decimal y no muestran el símbolo %: 25,2 % se escribe 25,2.
-- **RN-124** 🟩 En la Nueva Proyección, los meses y trimestres con todos sus meses en real van en fondo blanco; los estimados y el año siguiente conservan el color de su tabla — porque el color señala lo que todavía no ocurre.
+- **RN-124** 🟩 En la Nueva Proyección, los meses y trimestres con todos sus meses en real van en fondo blanco con el marco gris de los reales históricos, igual que sus acumulados; los estimados y el año siguiente conservan el color de su tabla — porque el color señala lo que todavía no ocurre.
 - **RN-85** 🟩 En el MOCK las revisiones 1RA. a 4TA. y sus APROX. son datos sintéticos de solo lectura, hasta que PAN-05 cree versiones reales.
 - **RN-87** 🟨 Supuesto: cada columna se compara (% ∆ y año móvil) así: los años y las revisiones del año contra el año anterior; cada APROX. contra su revisión; el PPTO año+1 contra la Nueva Proyección del año; el PPTO año+2 contra el PPTO año+1; la Nueva Proyección y el Pronóstico contra la columna anterior de su bloque — porque el libro compara el PPTO año+1 contra el real del año, que aún no tiene noviembre ni diciembre.
 - **RN-88** 🟨 Supuesto: el Cump. % (Rev.N) del REAL compara contra la revisión vigente según el mes de corte (hasta marzo la 1RA., hasta junio la 2DA., hasta septiembre la 3RA., después la 4TA.) — porque el libro rotula la revisión vigente pero su fórmula siempre usa la 1RA. REV.
 
 **Insumo:** datos sintéticos con real hasta octubre de 2026.
 - **CA-09-04** Escenario «2DA. REV.» → la Nueva Proyección 2026 muestra el real de enero a octubre y la 2DA. REV. en noviembre y diciembre.
-- **CA-09-23** Corte en octubre → en la Nueva Proyección 2026, enero a octubre y los trimestres 1 a 3 van en blanco; noviembre, diciembre, el trimestre 4 y todo 2027 conservan el color.
+- **CA-09-23** Corte en octubre → en la Nueva Proyección 2026, enero a octubre y los trimestres 1 a 3 van en blanco y con marco, como los años anteriores; noviembre, diciembre, el trimestre 4 y todo 2027 conservan el color.
 - **CA-09-20** Participación de un trimestre, de 6 o 9 meses o del año → es la evacuación del período dividida entre el mercado del mismo período.
 - **CA-09-08** Corte en octubre → el Cump. % del REAL se rotula «(Rev.4)» y compara contra la 4TA. REV.
 - **CA-09-09** Corte en octubre → el bloque de revisión muestra «4TA. REV.» con cifras de octubre a diciembre y su Cump. % solo en 4 TRIM y TOTAL AÑO.
@@ -133,3 +133,4 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.11 | 2026-12-28 | Abre con el primer mercado y la primera marca elegidos (CA-09-22) | Pedido del Planner | — | Líder del proyecto |
 | 0.12 | 2026-12-28 | Todos los filtros compartidos con la Gráfica (RN-121) y paso a ella sin guardar (RN-101) | Pedido del Planner | — | Líder del proyecto |
 | 0.13 | 2026-12-28 | RN-124 y CA-09-23: reales de la Nueva Proyección en fondo blanco | Pedido del Planner | — | Líder del proyecto |
+| 0.14 | 2026-12-28 | RN-124: los reales de la Nueva Proyección conservan el marco de los históricos | Pedido del Planner | — | Líder del proyecto |

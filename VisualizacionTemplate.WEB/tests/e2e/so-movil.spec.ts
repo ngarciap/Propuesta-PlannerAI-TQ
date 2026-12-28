@@ -327,6 +327,13 @@ test.describe('SO Móvil', () => {
                 ['nueva_0-m11', mes], ['nueva_0-m12', mes], ['nueva_0-t4', trimestre], ['nueva_1-m1', mes], ['nueva_1-t1', trimestre],
                 ['pron_0-m1', mes],
             ]) await expect(page.getByTestId(`${prefijo}-${celda}`)).toHaveCSS('background-color', fondo);
+            for (const fila of ['m1', 'm10', 't1', '6m', '9m']) {
+                for (const lado of ['top', 'right', 'bottom', 'left']) {
+                    const real = page.getByTestId(`${prefijo}-nueva_0-${fila}`);
+                    await expect(real).toHaveCSS(`border-${lado}-color`, 'rgb(166, 166, 166)');
+                    await expect(real).toHaveCSS(`border-${lado}-width`, '1px');
+                }
+            }
         }
     });
 
