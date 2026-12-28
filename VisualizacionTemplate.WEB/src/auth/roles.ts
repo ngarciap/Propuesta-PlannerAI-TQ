@@ -6,10 +6,6 @@ export const ROLES = {
 
 export const ALLOWED_ROLES: string[] = [ROLES.ADMIN, ROLES.PLANNER];
 
-export function hasRequiredRole(userRoles: string[]): boolean {
-    return userRoles.some(r => ALLOWED_ROLES.includes(r));
-}
-
 export function hasRole(userRoles: string[], role: string): boolean {
     return userRoles.includes(role);
 }

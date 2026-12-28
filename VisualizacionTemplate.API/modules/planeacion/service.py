@@ -25,9 +25,6 @@ MESES_PERIODO = {
     "T4": np.arange(N_MESES) >= 9,
     "ano": np.ones(N_MESES, dtype=bool),
 }
-NOMBRE_VARIABLE = {
-    "mercado": "mercado", "participacion": "participación", "evacuacion": "evacuación", "cobertura": "cobertura",
-}
 
 
 class ContradiccionError(ValueError):

@@ -178,7 +178,6 @@ Las versiones exactas están en `package.json` y `package-lock.json`. Una depend
 │   │   │   └── useEntity.ts
 │   │   └── services/
 │   │       └── api.helper.ts  # Helper central de API
-│   ├── App.css               # Estilos de App
 │   ├── App.tsx               # Componente raíz (Router limpio)
 │   ├── index.css             # Estilos globales + Design System
 │   └── main.tsx              # Entry point
