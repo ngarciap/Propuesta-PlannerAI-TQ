@@ -23,6 +23,7 @@ test.describe('SO Móvil', () => {
         await expect(page.getByTestId('somovil-estado-edicion')).toContainText('1 mes(es) fijado(s)');
         await expect(page.getByTestId('somovil-nueva_1-ano')).not.toHaveText(totalAntes ?? '');
         await page.getByTestId('somovil-guardar').click();
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar$/);
         await expect(page.getByTestId('somovil-guardar')).toBeDisabled();
 
         await page.getByTestId('layout-sidebar-nav-link-planeacion-tabla').click();
@@ -115,6 +116,7 @@ test.describe('SO Móvil', () => {
         }
 
         await page.getByTestId('somovil-guardar').click();
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar$/);
         await expect(page.getByTestId('somovil-guardar')).toBeDisabled();
         await page.getByTestId('layout-sidebar-nav-link-planeacion-tabla').click();
         await page.getByTestId('contexto-pais').selectOption('Ecuador');
