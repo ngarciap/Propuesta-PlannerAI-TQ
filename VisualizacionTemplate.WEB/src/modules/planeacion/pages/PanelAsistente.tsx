@@ -4,7 +4,7 @@ import { Icon } from '../../../components/Common/Icon';
 import { IconoAsistente } from '../../../components/Common/IconoAsistente';
 import { opcionDesdeEspecificacion } from '../services/chartOptions';
 import { formatear } from '../services/formato';
-import type { Agente, VariableFila } from '../types/planeacion.types';
+import type { AccionAsistente, VariableFila } from '../types/planeacion.types';
 import { useAsistente, type EstadoPropuesta, type PropuestaEnCurso } from './useAsistente';
 import { useVoz } from './useVoz';
 
@@ -17,10 +17,15 @@ const SUGERENCIAS = [
 const SEMAFORO = {
     verde: 'bg-success-soft text-success-fore', amarillo: 'bg-warning-soft text-warning-fore', rojo: 'bg-error-soft text-error-fore',
 };
-const AGENTE: Record<Agente, string> = {
-    mercado: 'Mercado y competencia', forecast: 'Forecast', viabilidad: 'Viabilidad', participacion: 'Participación',
-    cobertura: 'Cobertura', marcas_foco: 'Marcas foco', eventos: 'Eventos', cifras: 'Cifras', copiar_forecast: 'Copiar forecast', ayuda: 'Ayuda',
+const AGENTE: Record<AccionAsistente['agente'], string> = { orquestador: 'Orquestador', analista: 'Analista', planificador: 'Planificador' };
+const HERRAMIENTA: Record<string, string> = {
+    consultar_mercado: 'Consultar mercado', analizar_competidores: 'Analizar competidores', explicar_forecast: 'Explicar forecast',
+    evaluar_viabilidad: 'Evaluar viabilidad', calcular_cobertura_historica: 'Calcular cobertura histórica', fijar_celdas: 'Fijar celdas',
+    copiar_forecast: 'Copiar forecast', fijar_restriccion: 'Fijar meta', redistribuir_marcas: 'Redistribuir marcas',
+    cambiar_modo_calculo: 'Cambiar modo de cálculo', registrar_evento: 'Registrar evento', pedir_dato: 'Pedir dato', conversar: 'Conversar',
 };
+const quienes = (acciones: AccionAsistente[]) =>
+    [...new Set(acciones.map((a) => `${AGENTE[a.agente]} → ${HERRAMIENTA[a.herramienta] ?? a.herramienta}`))].join(' · ');
 const ESTADO: Record<EstadoPropuesta, string> = {
     pendiente: 'Pendiente de revisión', invalida: 'Inválida', aplicada: 'Aplicada', rechazada: 'Rechazada', revertida: 'Revertida',
 };
@@ -120,8 +125,8 @@ export function PanelAsistente({ onCerrar }: { onCerrar: () => void }) {
                 )}
                 {mensajes.map((m, i) => (
                     <div key={i} data-testid={`asistente-mensaje-${i}`} className={m.autor === 'planner' ? 'text-right' : ''}>
-                        {m.respuesta?.agente && (
-                            <p data-testid={`asistente-mensaje-${i}-agente`} className="mb-0.5 text-xs text-gray">Agente: {AGENTE[m.respuesta.agente]}</p>
+                        {!!m.respuesta?.acciones.length && (
+                            <p data-testid={`asistente-mensaje-${i}-agente`} className="mb-0.5 text-xs text-gray">{quienes(m.respuesta.acciones)}</p>
                         )}
                         <p className={`inline-block max-w-[90%] rounded-lg px-3 py-2 text-left text-sm ${m.autor === 'planner' ? 'bg-secondary-pale text-secondary-fore' : 'bg-gray-pale text-gray-fore'}`}>
                             {m.texto}

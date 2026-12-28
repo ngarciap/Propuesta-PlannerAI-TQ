@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
-import type { Agente, Contexto, EspecificacionGrafico, Escenario, Propuesta, RespuestaAsistente } from '../types/planeacion.types';
+import type { Contexto, EspecificacionGrafico, Escenario, Propuesta, RespuestaAsistente, TurnoAnterior } from '../types/planeacion.types';
 import { claveDePlan, usePlanes } from './usePlanes';
 
-const SIN_APROBACION: (Agente | null | undefined)[] = ['cifras', 'copiar_forecast'];
+const TURNOS_DE_HISTORIAL = 6;
 
 export type EstadoPropuesta = 'pendiente' | 'invalida' | 'aplicada' | 'rechazada' | 'revertida';
 
@@ -45,6 +45,11 @@ export interface EstadoAsistente {
     setError: (error: string | null) => void;
 }
 
+function historialDe(mensajes: Mensaje[]): TurnoAnterior[] {
+    return mensajes.flatMap((m, i) => (m.autor === 'planner' ? [{ mensaje: m.texto, acciones: mensajes[i + 1]?.respuesta?.acciones ?? [] }] : []))
+        .slice(-TURNOS_DE_HISTORIAL);
+}
+
 export const AsistenteContext = createContext<EstadoAsistente | null>(null);
 
 export function useEstadoAsistente(): EstadoAsistente {
@@ -78,22 +83,22 @@ export function useEstadoAsistente(): EstadoAsistente {
     const enviar = useCallback(async (mensaje: string) => {
         const ctx = actual.current.contexto;
         if (!mensaje.trim() || !ctx) return null;
-        const tema = actual.current.mensajes.at(-1)?.respuesta?.tema;
+        const historial = historialDe(actual.current.mensajes);
         setMensajes((m) => [...m, { autor: 'planner', texto: mensaje }]);
         setPensando(true);
         try {
             const operaciones = operacionesDe(ctx);
             const { pantalla: enPantalla } = actual.current;
             const enCurso = actual.current.planes[claveDePlan({ ...ctx, ano: ctx.ano - 1 })];
-            const respuesta = enPantalla.mercado || enPantalla.escenario || tema
-                ? await planeacionService.mensaje(ctx, operaciones, mensaje, { ...enPantalla, ...(enCurso?.operaciones.length && { planes: [enCurso] }), ...(tema && { tema }) })
+            const respuesta = enPantalla.mercado || enPantalla.escenario || historial.length
+                ? await planeacionService.mensaje(ctx, operaciones, mensaje, { ...enPantalla, ...(enCurso?.operaciones.length && { planes: [enCurso] }), ...(historial.length && { historial }) })
                 : await planeacionService.mensaje(ctx, operaciones, mensaje);
             let propuestaId: number | undefined;
             if (respuesta.propuesta) {
                 propuestaId = siguienteId.current++;
                 const valida = respuesta.propuesta.simulacion.valida;
                 const visible = actual.current.contexto;
-                const inmediata = SIN_APROBACION.includes(respuesta.agente) && valida && !!visible && claveDePlan(visible) === claveDePlan(ctx)
+                const inmediata = valida && !!visible && claveDePlan(visible) === claveDePlan(ctx)
                     && operacionesDe(ctx).length === operaciones.length;
                 const nueva: PropuestaEnCurso = {
                     id: propuestaId, contexto: ctx, propuesta: respuesta.propuesta, version: operaciones.length,

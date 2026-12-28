@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Espacio de planeación', () => {
-    test('el Planner fija una cifra, aprueba una propuesta del asistente y la revierte', async ({ page }) => {
+    test('el Planner fija una cifra, le pide otra al asistente y la revierte', async ({ page }) => {
         await page.goto('/');
         await page.getByTestId('layout-sidebar-nav-child-tabla').click();
 
@@ -22,10 +22,6 @@ test.describe('Espacio de planeación', () => {
         await page.getByTestId('asistente-entrada').fill('Fija la participación de Marca A en 15 %');
         await page.getByTestId('asistente-enviar').click();
         const propuesta = page.getByTestId('propuesta-1');
-        await expect(propuesta).toHaveAttribute('data-estado-propuesta', 'pendiente');
-        await expect(page.getByTestId('propuesta-1-impactos')).toBeVisible();
-
-        await page.getByTestId('propuesta-1-aprobar').click();
         await expect(propuesta).toHaveAttribute('data-estado-propuesta', 'aplicada');
         await expect(page.getByTestId('total-marca-marca-a-participacion-ano')).toHaveText('15,0 %');
         await expect(page.getByTestId('planeacion-cambios')).toContainText('2 cambio(s)');

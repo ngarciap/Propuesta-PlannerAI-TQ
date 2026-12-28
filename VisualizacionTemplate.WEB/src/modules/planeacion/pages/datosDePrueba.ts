@@ -23,6 +23,7 @@ export const GRAFICO: EspecificacionGrafico = {
 };
 export const RESPUESTA: RespuestaAsistente = {
     texto: 'Preparé la propuesta.',
+    acciones: [{ agente: 'planificador', herramienta: 'fijar_celdas', parametros: { variable: 'participacion' } }],
     viabilidad: { semaforo: 'verde', propuesta: 0.15, techo: 0.16, maximo_historico: 0.18, ganancia_competidores: 0.02 },
     graficos: [],
     propuesta: {

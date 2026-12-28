@@ -1,19 +1,42 @@
-from typing import Annotated, Literal, Optional
+import json
+from typing import Annotated, Any, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from modules.planeacion.schemas import Escenario, EspecificacionGrafico, Nombre, Operacion, PlanDeContexto, SolicitudCalculo, Simulacion
 
+Agente = Literal["orquestador", "analista", "planificador"]
+MAX_PARAMETROS = 10_000
+MAX_ACCIONES = 100
 
-Tema = Literal["copiar_forecast"]
+
+class Accion(BaseModel):
+    agente: Agente
+    herramienta: Annotated[str, Field(max_length=60)]
+    parametros: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("parametros")
+    @classmethod
+    def parametros_acotados(cls, valor: dict[str, Any]) -> dict[str, Any]:
+        if len(json.dumps(valor, ensure_ascii=False)) > MAX_PARAMETROS:
+            raise ValueError("Los parámetros de una acción son demasiado largos.")
+        return valor
+
+
+Mensaje = Annotated[str, Field(min_length=1, max_length=500)]
+
+
+class TurnoAnterior(BaseModel):
+    mensaje: Mensaje
+    acciones: Annotated[list[Accion], Field(max_length=MAX_ACCIONES)] = Field(default_factory=list)
 
 
 class SolicitudMensaje(SolicitudCalculo):
-    mensaje: Annotated[str, Field(min_length=1, max_length=500)]
+    mensaje: Mensaje
     mercado: Optional[Nombre] = None
     escenario: Optional[Escenario] = None
-    tema: Optional[Tema] = Field(None, description="el tema de la última respuesta, que este mensaje puede continuar")
     planes: Annotated[list[PlanDeContexto], Field(max_length=50, description="planes del año en curso que se ven en pantalla")] = Field(default_factory=list)
+    historial: Annotated[list[TurnoAnterior], Field(max_length=6, description="últimos mensajes del Planner y qué hizo el asistente, sin resultados")] = Field(default_factory=list)
 
 
 class Propuesta(BaseModel):
@@ -31,13 +54,9 @@ class Viabilidad(BaseModel):
     ganancia_competidores: float
 
 
-Agente = Literal["marcas_foco", "eventos", "viabilidad", "participacion", "cobertura", "forecast", "mercado", "cifras", "copiar_forecast", "ayuda"]
-
-
 class RespuestaAsistente(BaseModel):
     texto: str
-    agente: Optional[Agente] = None
-    tema: Optional[Tema] = Field(None, description="sigue abierto: el panel lo devuelve con el siguiente mensaje")
+    acciones: list[Accion] = Field(default_factory=list)
     propuesta: Optional[Propuesta] = None
     viabilidad: Optional[Viabilidad] = None
     graficos: list[EspecificacionGrafico] = Field(default_factory=list)

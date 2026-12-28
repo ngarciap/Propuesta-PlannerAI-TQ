@@ -47,7 +47,7 @@ Qué ve y qué hace el usuario en cada pantalla o proceso, y qué se verifica. E
 - **Días de inventario:** cuántos días de evacuación cubre el inventario proyectado del cliente.
 - **Resto de año:** los meses abiertos del año en curso.
 - **Marca foco:** marca cuya cifra fija el Planner; las demás reciben el residual del total línea.
-- **Propuesta:** cambio de cifras que arma el asistente y que solo se aplica si el Planner lo aprueba.
+- **Propuesta:** cambio de cifras que arma el asistente; entra al plan como pendiente y llega a la base solo con «Guardar».
 - **SO Móvil:** informe del mercado por años y meses con la Nueva Proyección; se escribe siempre «SO Móvil».
 - **Ritmo trimestral:** cuánto pesa un trimestre frente al anterior.
 - **Nueva Proyección:** cifras de mercado que el Planner digita para el año en curso y los siguientes.

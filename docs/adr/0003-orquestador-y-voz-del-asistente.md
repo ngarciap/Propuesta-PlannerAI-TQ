@@ -1,6 +1,6 @@
 # ADR 0003 · Orquestador de agentes con enrutador intercambiable y voz del navegador
 
-- **Estado:** aceptada
+- **Estado:** reemplazado en parte por el [ADR 0007](0007-agentes-de-ia-en-capas.md): el enrutador por reglas; la voz sigue vigente
 - **Fecha:** 2026-12-05
 - **Aprobó:** Líder del proyecto
 

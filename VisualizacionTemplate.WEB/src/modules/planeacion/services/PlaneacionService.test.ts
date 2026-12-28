@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Contexto } from '../types/planeacion.types';
+import type { Contexto, TurnoAnterior } from '../types/planeacion.types';
 import { planeacionService } from './PlaneacionService';
 
 const CONTEXTO: Contexto = { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 };
@@ -49,10 +49,11 @@ describe('planeacionService', () => {
         expect(llamada(1).cuerpo).toEqual({ contexto: CONTEXTO, operaciones: [], mensaje: 'pon 5 en marzo', escenario: '2DA. REV.' });
     });
 
-    it('RN-133 envía el tema que sigue abierto', async () => {
-        await planeacionService.mensaje(CONTEXTO, [], 'todas', { mercado: null, escenario: null, tema: 'copiar_forecast' });
+    it('RN-137 envía los turnos anteriores', async () => {
+        const TURNOS: TurnoAnterior[] = [{ mensaje: 'copia el forecast', acciones: [{ agente: 'planificador', herramienta: 'copiar_forecast', parametros: {} }] }];
+        await planeacionService.mensaje(CONTEXTO, [], 'todas', { mercado: null, escenario: null, historial: TURNOS });
 
-        expect(llamada().cuerpo).toEqual({ contexto: CONTEXTO, operaciones: [], mensaje: 'todas', tema: 'copiar_forecast' });
+        expect(llamada().cuerpo).toEqual({ contexto: CONTEXTO, operaciones: [], mensaje: 'todas', historial: TURNOS });
     });
 
     it('una contradicción del motor llega como error con su mensaje', async () => {

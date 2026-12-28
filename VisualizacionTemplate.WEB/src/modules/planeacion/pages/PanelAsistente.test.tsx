@@ -26,19 +26,15 @@ describe('PanelAsistente', () => {
         vi.spyOn(planeacionService, 'tablero').mockResolvedValue(GRAFICO);
     });
 
-    it('rn_54 la propuesta del asistente se aprueba y queda aplicada; luego se puede revertir', async () => {
+    it('rn_103 lo que pide el Planner se aplica al instante, con su viabilidad; luego se puede revertir', async () => {
         vi.spyOn(planeacionService, 'mensaje').mockResolvedValue(RESPUESTA);
         await montar();
         await userEvent.type(await screen.findByTestId('asistente-entrada'), 'fija la participación de Marca A en 15 %');
         await userEvent.click(screen.getByTestId('asistente-enviar'));
 
         const tarjeta = await screen.findByTestId('propuesta-1');
-        expect(within(tarjeta).getByTestId('propuesta-1-impactos')).toHaveTextContent('1.800');
+        expect(tarjeta).toHaveAttribute('data-estado-propuesta', 'aplicada');
         expect(screen.getByTestId('asistente-viabilidad')).toHaveTextContent('verde');
-        expect(planeacionService.calcular).toHaveBeenCalledTimes(1);
-
-        await userEvent.click(within(tarjeta).getByTestId('propuesta-1-aprobar'));
-        await waitFor(() => expect(tarjeta).toHaveAttribute('data-estado-propuesta', 'aplicada'));
         expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.anything(), RESPUESTA.propuesta!.operaciones);
 
         await userEvent.click(within(tarjeta).getByTestId('propuesta-1-revertir'));
@@ -46,38 +42,49 @@ describe('PanelAsistente', () => {
         expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.anything(), []);
     });
 
-    it('rn_26 una propuesta simulada sobre un plan que cambió se vuelve a simular antes de aprobar', async () => {
-        vi.spyOn(planeacionService, 'mensaje').mockResolvedValue(RESPUESTA);
-        const simular = vi.spyOn(planeacionService, 'simular').mockResolvedValue(RESPUESTA.propuesta!.simulacion);
+    async function pedirYEditarMientrasResponde() {
+        let responder: (r: typeof RESPUESTA) => void = () => {};
+        vi.spyOn(planeacionService, 'mensaje').mockReturnValue(new Promise((resolver) => { responder = resolver; }));
         await montar();
-        await userEvent.type(await screen.findByTestId('asistente-entrada'), 'propuesta');
-        await userEvent.click(screen.getByTestId('asistente-enviar'));
-        await screen.findByTestId('propuesta-1');
-
+        await userEvent.type(await screen.findByTestId('asistente-entrada'), 'propuesta{Enter}');
         await userEvent.click(screen.getByTestId('celda-mercado-m1-2'));
         await userEvent.type(screen.getByTestId('celda-mercado-m1-2-input'), '9{Enter}');
         await waitFor(() => expect(screen.getByTestId('planeacion-cambios')).toHaveTextContent('1 cambio(s)'));
+        await act(async () => responder(RESPUESTA));
+        expect(await screen.findByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'pendiente');
+        expect(screen.getByTestId('propuesta-1-impactos')).toHaveTextContent('1.800');
+    }
+
+    it('rn_26 si el plan cambia mientras el asistente responde, queda pendiente y se vuelve a simular antes de aprobar', async () => {
+        const simular = vi.spyOn(planeacionService, 'simular').mockResolvedValue(RESPUESTA.propuesta!.simulacion);
+        await pedirYEditarMientrasResponde();
+
         await userEvent.click(screen.getByTestId('propuesta-1-aprobar'));
 
         expect(simular).toHaveBeenCalled();
         expect(await screen.findByTestId('asistente-error')).toHaveTextContent('El plan cambió');
         expect(screen.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'pendiente');
+        await userEvent.click(screen.getByTestId('propuesta-1-aprobar'));
+        await waitFor(() => expect(screen.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada'));
     });
 
-    it('RN-101 una propuesta de otro plan no se aprueba desde el plan de la pantalla', async () => {
+    it('RN-101 una propuesta de otro plan no se revierte desde el plan de la pantalla', async () => {
+        vi.spyOn(planeacionService, 'guardarPlanes').mockImplementation((planes) =>
+            Promise.resolve(planes.map((plan) => ({ ...plan, version: plan.version + 1 }))));
         vi.spyOn(planeacionService, 'mensaje').mockResolvedValue(RESPUESTA);
         await montar();
-        await userEvent.type(await screen.findByTestId('asistente-entrada'), 'propuesta');
-        await userEvent.click(screen.getByTestId('asistente-enviar'));
+        await userEvent.type(await screen.findByTestId('asistente-entrada'), 'propuesta{Enter}');
         await screen.findByTestId('propuesta-1');
 
+        await waitFor(() => expect(screen.getByTestId('planeacion-guardar')).toBeEnabled());
+        await userEvent.click(screen.getByTestId('planeacion-guardar'));
+        await waitFor(() => expect(screen.getByTestId('planeacion-guardar')).toBeDisabled());
         await userEvent.selectOptions(screen.getByTestId('contexto-ano'), '2026');
         await waitFor(() => expect(screen.getByTestId('asistente-contexto')).toHaveTextContent('2026'));
-        await userEvent.click(screen.getByTestId('propuesta-1-aprobar'));
+        await userEvent.click(screen.getByTestId('propuesta-1-revertir'));
 
         expect(await screen.findByTestId('asistente-error')).toHaveTextContent('Esta propuesta es de otro plan');
-        expect(screen.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'pendiente');
-        expect(screen.getByTestId('planeacion-guardar')).toBeDisabled();
+        expect(screen.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
     });
 
     it('rn_59 y rn_60 cambia de vista, elige la marca y fija un gráfico del asistente', async () => {
@@ -105,39 +112,34 @@ describe('PanelAsistente', () => {
         expect(screen.getByTestId('asistente-microfono')).toBeDisabled();
     });
 
-    it('rn_97 muestra qué agente respondió y trabaja sobre el plan de la pantalla', async () => {
-        const mensaje = vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({ ...RESPUESTA, agente: 'participacion' });
+    it('rn_97 muestra qué agente actuó y con qué herramienta, y trabaja sobre el plan de la pantalla', async () => {
+        const mensaje = vi.spyOn(planeacionService, 'mensaje').mockResolvedValue(RESPUESTA);
         await montar();
         await waitFor(() => expect(screen.getByTestId('asistente-contexto')).toHaveTextContent('Colombia · Analgésicos · Comercial · 2027'));
 
         await userEvent.type(screen.getByTestId('asistente-entrada'), 'fija la participación{Enter}');
 
-        expect(await screen.findByTestId('asistente-mensaje-1-agente')).toHaveTextContent('Participación');
+        expect(await screen.findByTestId('asistente-mensaje-1-agente')).toHaveTextContent('Planificador → Fijar celdas');
         expect(mensaje).toHaveBeenCalledWith({ pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 }, [], 'fija la participación');
     });
 
-    it('RN-133 el mensaje siguiente lleva el tema abierto; si la respuesta no lo mantiene, el que sigue ya no', async () => {
+    it('RN-137 cada mensaje lleva los seis anteriores con lo que hizo el asistente, sin sus respuestas', async () => {
+        const accion = { agente: 'planificador' as const, herramienta: 'pedir_dato', parametros: { falta: 'variable' } };
         const mensaje = vi.spyOn(planeacionService, 'mensaje')
-            .mockResolvedValueOnce({ texto: '¿Qué variable?', agente: 'copiar_forecast', tema: 'copiar_forecast', propuesta: null, viabilidad: null, graficos: [] })
-            .mockResolvedValue({ ...RESPUESTA, agente: 'copiar_forecast' });
+            .mockResolvedValue({ texto: '¿Qué variable?', acciones: [accion], propuesta: null, viabilidad: null, graficos: [] });
         await montar();
         await waitFor(() => expect(screen.getByTestId('asistente-contexto')).toHaveTextContent('2027'));
 
-        await userEvent.type(screen.getByTestId('asistente-entrada'), 'copia el forecast{Enter}');
-        expect(await screen.findByTestId('asistente-mensaje-1-agente')).toHaveTextContent('Copiar forecast');
-        await userEvent.type(screen.getByTestId('asistente-entrada'), 'todas{Enter}');
-        expect(await screen.findByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
-        expect(screen.queryByTestId('propuesta-1-aprobar')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('propuesta-1-impactos')).not.toBeInTheDocument();
-        expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.anything(), RESPUESTA.propuesta!.operaciones);
-        expect(mensaje.mock.lastCall![3]).toMatchObject({ tema: 'copiar_forecast' });
+        for (let i = 0; i < 8; i++) {
+            await userEvent.type(screen.getByTestId('asistente-entrada'), `mensaje ${i}{Enter}`);
+            await screen.findByTestId(`asistente-mensaje-${2 * i + 1}`);
+        }
 
-        await userEvent.type(screen.getByTestId('asistente-entrada'), 'gracias{Enter}');
-        await screen.findByTestId('propuesta-2');
-        expect(mensaje.mock.lastCall![3]).toBeUndefined();
+        expect(mensaje.mock.calls[0][3]).toBeUndefined();
+        expect(mensaje.mock.lastCall![3]?.historial).toEqual([1, 2, 3, 4, 5, 6].map((i) => ({ mensaje: `mensaje ${i}`, acciones: [accion] })));
     });
 
-    it('CA-02-01 aprobar desde SO Móvil deja la cifra pendiente en amarillo y el informe recalculado', async () => {
+    it('CA-02-01 lo pedido desde SO Móvil deja la cifra pendiente en amarillo y el informe recalculado', async () => {
         const op = { tipo: 'fijar_celdas' as const, variable: 'mercado' as const, entidad: 'Dolor y fiebre', valores: { 1: 999 } };
         vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({
             ...RESPUESTA, propuesta: { ...RESPUESTA.propuesta!, operaciones: [op] }, viabilidad: null,
@@ -153,7 +155,6 @@ describe('PanelAsistente', () => {
         await waitFor(() => expect(screen.getByTestId('asistente-contexto')).toHaveTextContent('2027'));
 
         await userEvent.type(screen.getByTestId('asistente-entrada'), 'fija enero en 999{Enter}');
-        await userEvent.click(await screen.findByTestId('propuesta-1-aprobar'));
 
         await waitFor(() => expect(soMovil.mock.lastCall![0].planes[0].operaciones).toEqual([op]));
         await waitFor(() => expect(screen.getByTestId('somovil-nueva_1-m1')).toHaveClass('bg-pending-soft'));
@@ -161,7 +162,7 @@ describe('PanelAsistente', () => {
     });
 
     it('rn_102 el asistente recibe el mercado filtrado y el escenario de SO Móvil, y deja de recibir el mercado al volver a «(Todos)»', async () => {
-        const mensaje = vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({ ...RESPUESTA, agente: 'cifras', propuesta: null, viabilidad: null });
+        const mensaje = vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({ ...RESPUESTA, propuesta: null, viabilidad: null });
         const informe = (sol: SolicitudSoMovil): SoMovil => ({
             ano: 2026, mes_corte: 10, escenario: sol.escenario, revision_visible: 4, linea_del_mercado: sol.mercado ? 'Analgésicos' : null,
             mercados: ['Dolor y fiebre'], marcas: [], evacuacion: [], editable: sol.mercado !== null,
@@ -179,11 +180,11 @@ describe('PanelAsistente', () => {
         await userEvent.selectOptions(screen.getByTestId('somovil-mercado'), '(Todos)');
         await userEvent.type(screen.getByTestId('asistente-entrada'), 'pon 6 en enero{Enter}');
         await waitFor(() => expect(mensaje).toHaveBeenCalledTimes(2));
-        expect(mensaje.mock.lastCall![3]).toEqual({ mercado: null, escenario: 'PPTO' });
+        expect(mensaje.mock.lastCall![3]).toMatchObject({ mercado: null, escenario: 'PPTO' });
     });
 
     it('rn_104 el asistente recibe los estimados del año en curso digitados en la pantalla', async () => {
-        const mensaje = vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({ ...RESPUESTA, agente: 'cifras', propuesta: null, viabilidad: null });
+        const mensaje = vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({ ...RESPUESTA, propuesta: null, viabilidad: null });
         vi.spyOn(planeacionService, 'soMovil').mockImplementation((sol) => Promise.resolve({
             ano: 2026, mes_corte: 10, escenario: sol.escenario, revision_visible: 4, linea_del_mercado: 'Analgésicos',
             mercados: ['Dolor y fiebre'], marcas: [], evacuacion: [], editable: true,
@@ -206,7 +207,7 @@ describe('PanelAsistente', () => {
     it('rn_103 las cifras de un mercado se aplican al plan al instante, sin tabla de impacto, y se pueden revertir', async () => {
         const op = { tipo: 'fijar_celdas' as const, variable: 'mercado' as const, entidad: 'M1', valores: { 3: 1500 } };
         vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({
-            ...RESPUESTA, agente: 'cifras', texto: 'M1: marzo 1.500. Queda pendiente hasta «Guardar».', viabilidad: null,
+            ...RESPUESTA, texto: 'M1: marzo 1.500. Queda pendiente hasta «Guardar».', viabilidad: null,
             propuesta: { ...RESPUESTA.propuesta!, operaciones: [op] },
         });
         await montar();
@@ -228,7 +229,7 @@ describe('PanelAsistente', () => {
     it('rn_103 una instrucción de cifras inválida no se aplica: queda inválida con su motivo y el plan no cambia', async () => {
         const op = { tipo: 'fijar_celdas' as const, variable: 'mercado' as const, entidad: 'M1', valores: { 1: 1500 } };
         vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({
-            ...RESPUESTA, agente: 'cifras', texto: 'No se pudo aplicar: enero está cerrado.', viabilidad: null,
+            ...RESPUESTA, texto: 'No se pudo aplicar: enero está cerrado.', viabilidad: null,
             propuesta: { ...RESPUESTA.propuesta!, operaciones: [op], simulacion: { valida: false, errores: ['enero está cerrado.'], impactos: [] } },
         });
         await montar();

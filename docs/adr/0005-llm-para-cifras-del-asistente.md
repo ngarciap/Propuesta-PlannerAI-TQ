@@ -1,6 +1,6 @@
 # ADR 0005 · LLM de cuenta propia para extraer cifras de SO Móvil, solo con datos sintéticos
 
-- **Estado:** aceptada
+- **Estado:** reemplazado en parte por el [ADR 0007](0007-agentes-de-ia-en-capas.md): el alcance del modelo y el respaldo por reglas; el proveedor y los límites de datos siguen vigentes
 - **Fecha:** 2026-12-17
 - **Aprobó:** Líder del proyecto
 - **Relación:** completa el [ADR 0003](0003-orquestador-y-voz-del-asistente.md) para un agente; no lo reemplaza.
