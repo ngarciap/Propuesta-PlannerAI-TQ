@@ -2,7 +2,7 @@ import { BaseRepository } from '../../../core/repository/BaseRepository';
 import { urlApi } from '../../../core/env';
 import { requestJson } from '../../../shared/services/api.helper';
 import type {
-    Bloque, Contexto, Contextos, Escenario, EspecificacionGrafico, Grafica, Operacion, PlanGuardado, RespuestaAsistente, Simulacion, SoMovil, SolicitudGrafica, SolicitudSoMovil, Vista,
+    Bloque, Contexto, Contextos, Escenario, EspecificacionGrafico, Grafica, Operacion, PlanGuardado, RespuestaAsistente, Simulacion, SoMovil, SolicitudSoMovil, Vista,
 } from '../types/planeacion.types';
 
 class PlaneacionRepository extends BaseRepository<never> {
@@ -38,7 +38,7 @@ class PlaneacionRepository extends BaseRepository<never> {
         return this.enviar('so-movil', solicitud);
     }
 
-    grafica(solicitud: SolicitudGrafica): Promise<Grafica> {
+    grafica(solicitud: SolicitudSoMovil): Promise<Grafica> {
         return this.enviar('grafica', solicitud);
     }
 

@@ -52,7 +52,7 @@ describe('opcionGrafica', () => {
 
         expect(nombres).not.toEqual(expect.arrayContaining(['Resto de Competidores']));
         expect(nombres).not.toEqual(expect.arrayContaining(['Total TQ Corp']));
-        expect(nombres).not.toEqual(expect.arrayContaining(['Evacuación Marca A (IV Rev)']));
+        expect(nombres).not.toEqual(expect.arrayContaining(['Evac. Marca A (IV Rev)']));
         expect(nombres.slice(-2)).toEqual(['Tendencia de largo plazo', 'Tendencia de corto plazo']);
     });
 });

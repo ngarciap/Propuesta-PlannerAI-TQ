@@ -52,7 +52,7 @@ export const GRAFICA_DE_PRUEBA: Grafica = {
         filaGrafica('total_tq', 'Total TQ Corp', 0.1, 0, 16),
         filaGrafica('obj_ppto', 'Marca A (Obj Ppto 2026)', 0.11, 6, 18),
         filaGrafica('obj_escenario', 'Marca A (Obj IV Rev)', 0.12, 15),
-        filaGrafica('evacuacion', 'Evacuación Marca A (IV Rev)', 5_640, 15),
+        filaGrafica('evacuacion', 'Evac. Marca A (IV Rev)', 5_640, 15),
     ],
     tendencia_corta: mensual(48_000, 3), tendencia_larga: mensual(47_500), tendencia_anual: Array(7).fill(44_000), total_ano: 540_000,
 };

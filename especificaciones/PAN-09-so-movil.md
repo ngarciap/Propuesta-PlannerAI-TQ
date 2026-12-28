@@ -28,7 +28,7 @@ ado: pendiente
 
 **Qué ve:** el encabezado del libro: el título «MERCADO POSICIÓN UN (MILLONES DE PESOS) - <escenario>» y los recuadros PAÍS, MERCADO, MARCA y TIPO VENTA, con cada lista desplegable en el lugar del valor; MERCADO lleva la línea y el mercado.
 **Filtros:**
-- Escenario: selección simple entre PPTO, 1RA. REV., 2DA. REV., 3RA. REV. y 4TA. REV.; predeterminado PPTO. Afecta la Nueva Proyección del año en curso (RN-84).
+- Escenario: selección simple entre PPTO, 1RA. REV., 2DA. REV., 3RA. REV. y 4TA. REV.; predeterminado PPTO y compartido con la Gráfica (RN-121). Afecta la Nueva Proyección del año en curso (RN-84).
 - País: selección simple; predeterminado el primero de la lista.
 - Tipo venta: selección simple; predeterminado Comercial.
 - Línea: selección simple con «(Todas)»; predeterminado la primera línea.
@@ -126,3 +126,4 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.7 | 2026-12-05 | «Deshacer» vuelve a lo guardado de una vez (RN-94); aviso al cambiar de filtro o pantalla (RN-101); CA-09-03 y CA-09-13 ajustados; CA-09-15 y CA-09-16 | Pedido del Planner | — | Líder del proyecto |
 | 0.8 | 2026-12-28 | Evacuación y participación por marca, filtro Marca y un color por tabla: RN-109 a RN-113 y CA-09-17 a CA-09-21 | Pedido del Planner | — | Líder del proyecto |
 | 0.9 | 2026-12-28 | Colores y orden de las tres tablas (Mercado, SOM, Evacuación) definidos por el Planner; la participación sin el símbolo % (RN-113) | Pedido del Planner | — | Líder del proyecto |
+| 0.10 | 2026-12-28 | El escenario se comparte con la Gráfica (RN-121) | Pedido del Planner | — | Líder del proyecto |

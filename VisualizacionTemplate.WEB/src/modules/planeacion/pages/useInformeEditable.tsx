@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
 import { ESCENARIOS, type Contextos, type Escenario, type FijarCeldas, type Operacion, type PlanDeContexto } from '../types/planeacion.types';
 import { Lista } from './Lista';
@@ -7,8 +7,8 @@ import { usePublicarContexto } from './useAsistente';
 import { useConfirmarSinGuardar } from './useConfirmarSinGuardar';
 import { claveDePlan, sinGuardar, usePlanes, type Planes } from './usePlanes';
 
-export interface Filtros<E> {
-    escenario: E;
+export interface Filtros {
+    escenario: Escenario;
     pais: string;
     tipo_venta: string;
     linea: string | null;
@@ -18,7 +18,6 @@ export interface Filtros<E> {
 
 interface Informe {
     ano: number;
-    escenario: Escenario;
     linea_del_mercado: string | null;
     mercados: string[];
     marcas: string[];
@@ -40,13 +39,14 @@ function mesesDe(operaciones: Operacion[], variable: VariableSoMovil, entidad: s
     return meses;
 }
 
-export function useInformeEditable<T extends Informe, E extends Escenario | null>(
-    pedir: (solicitud: Filtros<E> & { planes: PlanDeContexto[] }) => Promise<T>, escenario: E, prefijo: string,
+export function useInformeEditable<T extends Informe>(
+    pedir: (solicitud: Filtros & { planes: PlanDeContexto[] }) => Promise<T>, prefijo: string,
 ) {
-    const { planes, setPlanes, guardados, cambios, guardando, guardar, descartar } = usePlanes();
+    const { planes, setPlanes, guardados, cambios, guardando, guardar, descartar, escenario, setEscenario } = usePlanes();
     const { confirmar, aviso } = useConfirmarSinGuardar(cambios, descartar);
     const [contextos, setContextos] = useState<Contextos | null>(null);
-    const [filtros, setFiltros] = useState<Filtros<E> | null>(null);
+    const [seleccion, setSeleccion] = useState<Omit<Filtros, 'escenario'> | null>(null);
+    const filtros = useMemo<Filtros | null>(() => seleccion && { ...seleccion, escenario }, [seleccion, escenario]);
     const [informe, setInforme] = useState<T | null>(null);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -55,7 +55,7 @@ export function useInformeEditable<T extends Informe, E extends Escenario | null
     planesActuales.current = planes;
     const consultados = useRef<Planes | null>(null);
 
-    const consultar = useCallback(async (f: Filtros<E>, p: Planes) => {
+    const consultar = useCallback(async (f: Filtros, p: Planes) => {
         const id = ++ultimaSolicitud.current;
         consultados.current = p;
         setCargando(true);
@@ -78,10 +78,10 @@ export function useInformeEditable<T extends Informe, E extends Escenario | null
             .then((c) => {
                 setContextos(c);
                 const tipoVenta = c.tipos_venta.includes('Comercial') ? 'Comercial' : c.tipos_venta[0];
-                setFiltros({ escenario, pais: c.paises[0], tipo_venta: tipoVenta, linea: c.lineas[0], mercado: null, marca: null });
+                setSeleccion({ pais: c.paises[0], tipo_venta: tipoVenta, linea: c.lineas[0], mercado: null, marca: null });
             })
             .catch((e: Error) => { setError(e.message); setCargando(false); });
-    }, [escenario]);
+    }, []);
 
     useEffect(() => {
         if (filtros) void consultar(filtros, planesActuales.current);
@@ -96,7 +96,7 @@ export function useInformeEditable<T extends Informe, E extends Escenario | null
         : null;
     const operaciones = (contextoPlan && planes[claveDePlan(contextoPlan)]?.operaciones) || [];
     const guardado = contextoPlan ? guardados[claveDePlan(contextoPlan)] : undefined;
-    usePublicarContexto(contextoPlan, filtros?.mercado ?? null, filtros?.escenario ?? informe?.escenario ?? null);
+    usePublicarContexto(contextoPlan, filtros?.mercado ?? null, filtros?.escenario ?? null);
     const nuevas = sinGuardar(operaciones, guardado);
     const entidadDe = (variable: VariableSoMovil) => (variable === 'mercado' ? filtros?.mercado : filtros?.marca) ?? null;
     const fijadosDe = (variable: VariableSoMovil) => mesesDe(operaciones, variable, entidadDe(variable), false);
@@ -123,7 +123,7 @@ export function useInformeEditable<T extends Informe, E extends Escenario | null
         }
     };
 
-    const cambiar = (cambios: Partial<Filtros<E>>) => confirmar(() => setFiltros((f) => f && { ...f, ...cambios }));
+    const cambiar = (cambios: Partial<Omit<Filtros, 'escenario'>>) => confirmar(() => setSeleccion((f) => f && { ...f, ...cambios }));
 
     const estadoEdicion = () => {
         if (!filtros?.mercado || !contextoPlan) return 'Filtre un mercado para planear.';
@@ -137,7 +137,7 @@ export function useInformeEditable<T extends Informe, E extends Escenario | null
         <Lista testId={`${prefijo}-${campo}`} etiqueta={etiqueta} valor={valor} opciones={opciones} todos={todos} onCambiar={onCambiar} />
     );
     const listas = contextos && filtros && informe ? {
-        escenario: lista('escenario', 'Escenario', filtros.escenario ?? informe.escenario, ESCENARIOS, (v) => cambiar({ escenario: v as E })),
+        escenario: lista('escenario', 'Escenario', filtros.escenario, ESCENARIOS, (v) => confirmar(() => setEscenario(v as Escenario))),
         pais: lista('pais', 'País', filtros.pais, contextos.paises, (v) => cambiar({ pais: v, mercado: null, marca: null })),
         linea: lista('linea', 'Línea', filtros.linea, contextos.lineas, (v) => cambiar({ linea: v || null, mercado: null, marca: null }), '(Todas)'),
         mercado: lista('mercado', 'Mercado', filtros.mercado, informe.mercados, (v) => cambiar({ mercado: v || null, marca: null }), '(Todos)'),

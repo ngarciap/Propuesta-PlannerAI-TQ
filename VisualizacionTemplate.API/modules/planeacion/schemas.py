@@ -183,10 +183,6 @@ class SolicitudSoMovil(BaseModel):
     planes: Annotated[list[PlanDeContexto], Field(max_length=50)] = Field(default_factory=list)
 
 
-class SolicitudGrafica(SolicitudSoMovil):
-    escenario: Optional[Escenario] = Field(None, description="null = la revisión vigente según el corte")
-
-
 class ColumnaSoMovil(BaseModel):
     clave: str
     tipo: Literal["cifra", "cumplimiento", "variacion"]

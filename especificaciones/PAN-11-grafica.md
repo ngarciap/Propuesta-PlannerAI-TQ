@@ -23,9 +23,12 @@ ado: pendiente
 
 **Qué ve:** Escenario, País, Tipo venta, Línea, Mercado y Marca en una fila.
 **Filtros:**
-- Escenario: selección simple entre PPTO, 1RA. REV., 2DA. REV., 3RA. REV. y 4TA. REV.; predeterminado la revisión que corresponde al corte (RN-89). Afecta las barras y los objetivos azules.
+- Escenario: selección simple entre PPTO, 1RA. REV., 2DA. REV., 3RA. REV. y 4TA. REV.; predeterminado PPTO, compartido con PAN-09 (RN-121). Afecta las barras y los objetivos azules.
 - País, Tipo venta, Línea, Mercado y Marca: los de PAN-09, con sus predeterminados y dependencias.
 **Captura:** `planeacion-grafica-filtros`
+
+- **RN-121** 🟩 El escenario es una sola selección para la Gráfica y SO Móvil: elegirlo en una lo cambia en la otra. Al abrir o recargar la aplicación es PPTO.
+- **CA-11-09** Elige «2DA. REV.» en SO Móvil y abre la Gráfica → la Gráfica muestra «2DA. REV.»; al recargar, ambas abren en PPTO.
 
 ## Gráfica y tabla
 
@@ -51,7 +54,7 @@ ado: pendiente
 **Insumo:** datos sintéticos con real hasta octubre de 2026.
 - **CA-11-01** Abre la pantalla → siete años, un espacio y los meses de jul-25 a dic-27, con cada columna de la tabla bajo su barra.
 - **CA-11-02** Doce marcas en el mercado → la tabla lista diez de mayor a menor participación y suma las demás en «Resto de Competidores».
-- **CA-11-03** Sin elegir escenario → muestra «Mcdo IV Rev» desde oct-26, y el real termina en oct-26.
+- **CA-11-03** Escenario «4TA. REV.» → muestra «Mcdo IV Rev» desde oct-26, y el real termina en oct-26.
 - **CA-11-04** Mercado «(Todos)» → no se edita y se lee «Filtre un mercado para planear.»; con mercado se edita solo el mercado del año siguiente, y con marca también su participación y evacuación.
 - **CA-11-05** Con una marca, digita mercado 88,0 y participación 25,0 en dic-27 → las celdas quedan en amarillo, la evacuación muestra 22,0 y se mueven la barra y el rombo.
 - **CA-11-06** Compara con la presentación → cada serie usa su mismo color y forma.
@@ -68,3 +71,4 @@ ado: pendiente
 | Versión | Fecha | Cambio | Justificación | PR o ADO | Aprobó |
 |---|---|---|---|---|---|
 | 0.1 | 2026-12-28 | Versión inicial desde la presentación «Gráficas Mercados TQ» | Pedido del Planner | — | Líder del proyecto |
+| 0.2 | 2026-12-28 | RN-121 y CA-11-09: escenario compartido con SO Móvil, predeterminado PPTO; CA-11-03 ajustado | Pedido del Planner | — | Líder del proyecto |

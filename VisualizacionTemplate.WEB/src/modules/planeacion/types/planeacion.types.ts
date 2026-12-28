@@ -166,8 +166,6 @@ export interface SolicitudSoMovil {
     planes: PlanDeContexto[];
 }
 
-export type SolicitudGrafica = Omit<SolicitudSoMovil, 'escenario'> & { escenario: Escenario | null };
-
 export type GrupoGrafica = 'real' | 'ppto' | 'escenario' | 'normalizada' | 'tq' | 'competidor' | 'resto' | 'total_tq'
     | 'obj_ppto' | 'obj_escenario' | 'evacuacion';
 

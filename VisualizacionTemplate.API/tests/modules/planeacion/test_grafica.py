@@ -42,7 +42,7 @@ def datos():
 
 def graficar(datos, *operaciones, **cambios) -> s.Grafica:
     planes = [s.PlanDeContexto(contexto=s.Contexto(pais="Colombia", linea="L1", tipo_venta="Comercial", ano=2027), operaciones=list(operaciones))]
-    return service.grafica(datos, s.SolicitudGrafica(**{"pais": "Colombia", "tipo_venta": "Comercial", "planes": planes, **cambios}))
+    return service.grafica(datos, s.SolicitudSoMovil(**{"pais": "Colombia", "tipo_venta": "Comercial", "escenario": "4TA. REV.", "planes": planes, **cambios}))
 
 
 def fila(g: s.Grafica, grupo: str, nombre: str | None = None) -> s.FilaGrafica:
@@ -76,7 +76,7 @@ def test_ca_11_02_filas_en_el_orden_de_la_grafica_con_diez_marcas_por_participac
     assert mes(g, fila(g, "total_tq"), "2026-10") == pytest.approx(0.255)
 
 
-def test_ca_11_03_sin_escenario_usa_la_revision_vigente_desde_su_primer_mes(datos):
+def test_ca_11_03_la_revision_se_dibuja_desde_el_primer_mes_de_su_trimestre(datos):
     g = graficar(datos)
     escenario, real = fila(g, "escenario"), fila(g, "real")
 
@@ -160,7 +160,7 @@ def test_ca_11_04_solo_se_edita_el_mercado_y_la_marca_filtrados(datos):
 def test_coincide_con_so_movil_en_el_plan(datos):
     filtros = {"pais": "Colombia", "tipo_venta": "Comercial", "mercado": "M1", "marca": "Marca A", "escenario": "4TA. REV."}
     movil = service.so_movil(datos, s.SolicitudSoMovil(**filtros))
-    g = service.grafica(datos, s.SolicitudGrafica(**filtros))
+    g = service.grafica(datos, s.SolicitudSoMovil(**filtros))
 
     assert fila(g, "escenario").mensual[-12:] == next(c for c in movil.columnas if c.clave == "nueva_1").valores
     assert fila(g, "evacuacion").mensual[-12:] == next(c for c in movil.evacuacion if c.clave == "nueva_1").valores
@@ -178,5 +178,5 @@ def test_endpoint_responde_y_rechaza_filtros_invalidos(cliente, monkeypatch, tmp
     invalido = cliente.post("/api/Planeacion/grafica", json={**cuerpo, "mercado": "M1", "marca": "Comp 01"})
 
     assert ok.status_code == 200
-    assert ok.json()["data"]["escenario"] == "4TA. REV."
+    assert ok.json()["data"]["escenario"] == "PPTO"
     assert invalido.status_code == 400

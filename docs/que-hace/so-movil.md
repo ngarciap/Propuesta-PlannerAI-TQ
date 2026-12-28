@@ -14,7 +14,8 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
 - **Evacuación:** la de TQ; sus trimestres, acumulados y total año suman los meses. **Participación:** en puntos con un decimal, sin el símbolo %; cualquier
   período o nivel agregado es la suma de la evacuación entre la suma del mercado de los meses que tienen ambas. Su % ∆ y su Cump. % son
   relativos, y sin dato queda en blanco.
-- **Encabezado y filtros:** título con la moneda del país y el escenario (PPTO o 1RA. a 4TA. REV.); recuadros PAÍS, MERCADO
+- **Encabezado y filtros:** título con la moneda del país y el escenario (PPTO o 1RA. a 4TA. REV.; abre en PPTO y se
+  comparte con la [Gráfica](grafica.md)); recuadros PAÍS, MERCADO
   (línea › mercado; «(Todas)» y «(Todos)» suman), MARCA y TIPO VENTA, con las listas en el lugar del valor. MARCA
   ofrece las marcas TQ del mercado elegido, filtra solo la evacuación y la participación, y vuelve a «(Todas)» al cambiar país, línea o
   mercado. Las tablas de evacuación y participación repiten los filtros como texto.

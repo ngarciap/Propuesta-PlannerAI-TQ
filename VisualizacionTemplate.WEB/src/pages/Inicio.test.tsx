@@ -15,6 +15,7 @@ const plan = (linea: string, operaciones: Operacion[]): PlanGuardado =>
 const estadoCon = (planes: PlanGuardado[]): EstadoPlanes => ({
     planes: {}, setPlanes: () => { }, guardados: Object.fromEntries(planes.map((p) => [claveDePlan(p.contexto), p])),
     listo: true, cargar: () => { }, cambios: 0, guardando: false, guardar: async () => { }, descartar: () => { },
+    escenario: 'PPTO', setEscenario: () => { },
 });
 
 const montar = (roles: string[], planes: PlanGuardado[] = []) =>

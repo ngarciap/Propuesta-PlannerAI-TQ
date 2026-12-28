@@ -16,15 +16,16 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
   evacuación con una marca. Es el mismo plan de [SO Móvil](so-movil.md) y [Planeación Tabla](espacio-de-planeacion.md), con el mismo
   amarillo, «Guardar», «Deshacer» y aviso ([Guardar y deshacer](guardar-planes.md)). En las cifras la coma es decimal; sin coma, el
   punto también lo es.
-- **Escenario:** abre en la revisión que corresponde al corte. Cada revisión se ve desde su trimestre; PPTO, solo en el año siguiente. En
+- **Escenario:** es el mismo que esté elegido en SO Móvil, y cambiarlo aquí lo cambia allá. Al abrir o recargar la aplicación es PPTO. Cada revisión se ve desde su trimestre; PPTO, solo en el año siguiente. En
   el año siguiente el azul siempre es el plan, sin importar el escenario.
 
 ## Cómo funciona
 
-- `POST /api/Planeacion/grafica` recibe los mismos filtros y planes de `/so-movil` (sin escenario usa la revisión vigente) y devuelve los
+- `POST /api/Planeacion/grafica` recibe los mismos filtros y planes de `/so-movil` y devuelve los
   ejes, las filas ya calculadas y las tendencias. El navegador no calcula cifras: solo escala, da formato y dibuja.
 - `services/grafica.ts` arma las opciones de ECharts y el formato; `pages/TablaGrafica.tsx`, la tabla; `pages/GraficaPage.tsx`, la página.
-- `pages/useInformeEditable.tsx` lleva los filtros, la consulta y la edición, y lo comparten SO Móvil y esta pantalla.
+- El escenario compartido vive en `pages/usePlanes.ts`, junto a los planes.
+- `pages/useInformeEditable.tsx` lleva los demás filtros, la consulta y la edición, y lo comparten SO Móvil y esta pantalla.
 - La alineación depende de que el margen de la gráfica y el ancho de la columna de nombres usen los mismos porcentajes en
   `grafica.ts` y `TablaGrafica.tsx`; la prueba E2E de CA-11-01 la revisa.
 - Los colores son los tokens `--color-grafica-*` de `src/index.css`.

@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { planeacionService } from '../services/PlaneacionService';
-import type { Grafica, SolicitudGrafica } from '../types/planeacion.types';
+import type { Grafica, SolicitudSoMovil } from '../types/planeacion.types';
 import { GRAFICA_DE_PRUEBA } from './datosDePrueba';
 import GraficaPage from './GraficaPage';
 
@@ -10,9 +10,9 @@ vi.mock('../../../components/Common/Chart', () => ({ Chart: () => <div data-test
 
 const EDITABLE_CON: Partial<Record<string, 'mercado' | 'marca'>> = { escenario: 'mercado', obj_escenario: 'marca', evacuacion: 'marca' };
 
-function responder(s: SolicitudGrafica): Grafica {
+function responder(s: SolicitudSoMovil): Grafica {
     return {
-        ...GRAFICA_DE_PRUEBA, escenario: s.escenario ?? '4TA. REV.',
+        ...GRAFICA_DE_PRUEBA, escenario: s.escenario,
         linea_del_mercado: s.mercado && 'Analgésicos', marcas: s.mercado ? ['Marca A'] : [],
         filas: GRAFICA_DE_PRUEBA.filas.map((f) => ({ ...f, editable: !!EDITABLE_CON[f.grupo] && !!s[EDITABLE_CON[f.grupo]!] })),
     };
@@ -46,11 +46,11 @@ describe('GraficaPage', () => {
         vi.spyOn(planeacionService, 'grafica').mockImplementation(async (s) => responder(s));
     });
 
-    it('abre con la revisión vigente y muestra la tabla con el formato de la gráfica', async () => {
+    it('CA-11-09 abre con el escenario PPTO y muestra la tabla con el formato de la gráfica', async () => {
         render(<GraficaPage />);
 
-        expect(await screen.findByTestId('grafica-escenario')).toHaveValue('4TA. REV.');
-        expect(vi.mocked(planeacionService.grafica).mock.calls[0][0].escenario).toBeNull();
+        expect(await screen.findByTestId('grafica-escenario')).toHaveValue('PPTO');
+        expect(vi.mocked(planeacionService.grafica).mock.calls[0][0].escenario).toBe('PPTO');
         expect(screen.getByTestId('grafica-real-2025-07')).toHaveTextContent('45,0');
         expect(screen.getByTestId('grafica-real-2026-11')).toBeEmptyDOMElement();
         expect(screen.getByTestId('grafica-marca-a-2026-10')).toHaveTextContent('10,0');

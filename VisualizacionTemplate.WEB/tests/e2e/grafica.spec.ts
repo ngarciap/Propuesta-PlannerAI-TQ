@@ -37,6 +37,23 @@ test.describe('Gráfica', () => {
         await expect(page.getByTestId('somovil-evacuacion-nueva_1-m12')).toHaveText('22.000');
     });
 
+    test('CA-11-09 la Gráfica y SO Móvil comparten el escenario y abren en PPTO', async ({ page }) => {
+        await page.goto('/so-movil');
+        await expect(page.getByTestId('somovil-escenario')).toHaveValue('PPTO');
+        await page.getByTestId('somovil-escenario').selectOption('2DA. REV.');
+
+        await page.getByTestId('layout-sidebar-nav-link-grafica').click();
+        await expect(page.getByTestId('grafica-escenario')).toHaveValue('2DA. REV.');
+        await expect(page.getByTestId('planeacion-grafica-informe')).toContainText('Mcdo II Rev');
+        await page.getByTestId('grafica-escenario').selectOption('4TA. REV.');
+
+        await page.getByTestId('layout-sidebar-nav-link-planeacion-somovil').click();
+        await expect(page.getByTestId('somovil-escenario')).toHaveValue('4TA. REV.');
+
+        await page.goto('/grafica');
+        await expect(page.getByTestId('grafica-escenario')).toHaveValue('PPTO');
+    });
+
     test('CA-11-01 cada columna de la tabla queda debajo de su mes en la gráfica', async ({ page }) => {
         await page.setViewportSize({ width: 1920, height: 1080 });
         await page.goto('/grafica');

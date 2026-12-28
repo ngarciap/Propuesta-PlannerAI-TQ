@@ -2,19 +2,18 @@ import { useMemo } from 'react';
 import { Chart } from '../../../components/Common/Chart';
 import { etiquetaMes, mostrarCifra, opcionGrafica, unidad } from '../services/grafica';
 import { planeacionService } from '../services/PlaneacionService';
-import type { Escenario, SolicitudGrafica } from '../types/planeacion.types';
+import type { SolicitudSoMovil } from '../types/planeacion.types';
 import { BotonesGuardado } from './BotonesGuardado';
 import { TablaGrafica } from './TablaGrafica';
 import { useInformeEditable } from './useInformeEditable';
 
-const pedirGrafica = (solicitud: SolicitudGrafica) => planeacionService.grafica(solicitud);
-const SIN_ELEGIR = null as Escenario | null;
+const pedirGrafica = (solicitud: SolicitudSoMovil) => planeacionService.grafica(solicitud);
 
 export default function GraficaPage() {
     const {
         listas, filtros, informe: grafica, cargando, error, setError, estadoEdicion, editar, fijadosDe, pendientesDe,
         cambios, guardando, guardar, descartar, aviso,
-    } = useInformeEditable(pedirGrafica, SIN_ELEGIR, 'grafica');
+    } = useInformeEditable(pedirGrafica, 'grafica');
     const opcion = useMemo(() => grafica && opcionGrafica(grafica), [grafica]);
 
     return (

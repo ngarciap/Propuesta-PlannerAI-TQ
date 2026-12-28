@@ -827,13 +827,12 @@ def _tendencia(valores: np.ndarray, ultimos: int) -> np.ndarray:
     return np.where(eje >= puntos[0], pendiente * eje + origen, np.nan)
 
 
-def grafica(df: pd.DataFrame, sol: s.SolicitudGrafica) -> s.Grafica:
+def grafica(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.Grafica:
     f = _filtrar(df, sol)
     ano, d = f.ano, f.datos
     tq_total = d[d["es_tq"]]
-    escenario = sol.escenario or f"{ORDINALES[f.revision_visible - 1]}. REV."
-    clave = SERIE_ESCENARIO[escenario]
-    revision = None if escenario == "PPTO" else int(clave[-1])
+    clave = SERIE_ESCENARIO[sol.escenario]
+    revision = None if sol.escenario == "PPTO" else int(clave[-1])
     nombre_escenario = f"Ppto {ano + 1}" if revision is None else f"{ROMANOS[revision - 1]} Rev"
 
     periodos = [p for a in range(ano - ANOS_HISTORIA, ano + 2) for p in _meses_ano(a)]
@@ -912,11 +911,11 @@ def grafica(df: pd.DataFrame, sol: s.SolicitudGrafica) -> s.Grafica:
     editable = sol.marca is not None
     fila("obj_ppto", f"{nombre_foco} (Obj Ppto {ano})", presupuesto(foco), mercado_ppto)
     fila("obj_escenario", f"{nombre_foco} (Obj {nombre_escenario})", evacuacion_objetivo, mercado_objetivo, editable=editable)
-    fila("evacuacion", f"Evacuación {nombre_foco} ({nombre_escenario})", evacuacion_objetivo, editable=editable)
+    fila("evacuacion", f"Evac. {nombre_foco} ({nombre_escenario})", evacuacion_objetivo, editable=editable)
 
     anual = _por_ano(mercado_estimado)
     return s.Grafica(
-        ano=ano, mes_corte=f.corte, escenario=escenario, linea_del_mercado=f.linea_del_mercado, mercados=f.mercados, marcas=f.marcas,
+        ano=ano, mes_corte=f.corte, escenario=sol.escenario, linea_del_mercado=f.linea_del_mercado, mercados=f.mercados, marcas=f.marcas,
         anos=list(range(ano - ANOS_HISTORIA, ano + 2)), periodos=periodos[visibles], filas=filas,
         tendencia_corta=_lista(_tendencia(mercado["real"], MESES_TENDENCIA_CORTA)[visibles]),
         tendencia_larga=_lista(_tendencia(mercado["real"], MESES_TENDENCIA_LARGA)[visibles]),

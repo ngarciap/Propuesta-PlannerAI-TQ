@@ -1,6 +1,6 @@
 import type { BarSeriesOption, EChartsOption, LineSeriesOption } from 'echarts';
 import {
-    GRAFICA_EJE, GRAFICA_ESCENARIO, GRAFICA_GUIA, GRAFICA_NORMALIZADA, GRAFICA_OBJ_ESCENARIO, GRAFICA_PPTO, GRAFICA_REAL, GRAFICA_ROTULO,
+    GRAFICA_EJE, GRAFICA_ESCENARIO, GRAFICA_GUIA, GRAFICA_NORMALIZADA, GRAFICA_OBJ_ESCENARIO, GRAFICA_PPTO, GRAFICA_REAL, GRAFICA_TITULO,
     GRAFICA_SERIE_1, GRAFICA_SERIE_10, GRAFICA_SERIE_2, GRAFICA_SERIE_3, GRAFICA_SERIE_4, GRAFICA_SERIE_5, GRAFICA_SERIE_6, GRAFICA_SERIE_7,
     GRAFICA_SERIE_8, GRAFICA_SERIE_9, GRAFICA_TENDENCIA_CORTA, GRAFICA_TENDENCIA_LARGA, GRAFICA_TQ,
 } from '../../../shared/constants/colors';
@@ -85,7 +85,7 @@ export function opcionGrafica(g: Grafica): EChartsOption {
 
     const eje = {
         type: 'value' as const, min: 0, nameLocation: 'middle' as const, nameRotate: 90,
-        nameTextStyle: { color: GRAFICA_ROTULO, fontWeight: 'bold' as const, fontSize: 12 }, axisLine: { show: false }, axisTick: { show: false },
+        nameTextStyle: { color: GRAFICA_TITULO, fontWeight: 'bold' as const, fontSize: 12 }, axisLine: { show: false }, axisTick: { show: false },
     };
     const etiqueta = { color: GRAFICA_EJE, fontWeight: 'bold' as const, fontSize: 11 };
     return {

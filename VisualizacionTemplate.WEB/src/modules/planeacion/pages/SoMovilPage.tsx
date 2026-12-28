@@ -2,19 +2,18 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { planeacionService } from '../services/PlaneacionService';
 import { columnasDeParticipacion, moneda } from '../services/soMovil';
-import type { Escenario, SoMovil, SolicitudSoMovil } from '../types/planeacion.types';
+import type { SoMovil, SolicitudSoMovil } from '../types/planeacion.types';
 import { BotonesGuardado } from './BotonesGuardado';
 import { TablaSoMovil, type VariableSoMovil } from './TablaSoMovil';
 import { useInformeEditable, type Filtros } from './useInformeEditable';
 
-type FiltrosSoMovil = Filtros<Escenario>;
 const pedirInforme = (solicitud: SolicitudSoMovil) => planeacionService.soMovil(solicitud);
 
 export default function SoMovilPage() {
     const {
         listas, filtros, informe, cargando, error, setError, estadoEdicion, editar, fijadosDe, pendientesDe,
         cambios, guardando, guardar, descartar, aviso,
-    } = useInformeEditable(pedirInforme, 'PPTO' as Escenario, 'somovil');
+    } = useInformeEditable(pedirInforme, 'somovil');
     const informeRef = useRef<HTMLElement>(null);
     const asistenteAbierto = useOutletContext<{ asistenteAbierto: boolean } | null>()?.asistenteAbierto ?? false;
     const hayInforme = informe !== null;
@@ -32,14 +31,14 @@ export default function SoMovilPage() {
 
     const participacion = useMemo(() => (informe ? columnasDeParticipacion(informe.evacuacion, informe.columnas) : []), [informe]);
 
-    const encabezadoConFiltros = (f: FiltrosSoMovil, l: NonNullable<typeof listas>): Record<string, ReactNode> => ({
+    const encabezadoConFiltros = (f: Filtros, l: NonNullable<typeof listas>): Record<string, ReactNode> => ({
         B17: <>{`MERCADO POSICIÓN UN ${moneda(f.pais)} - `}{l.escenario}</>,
         D18: l.pais,
         M18: <>{l.linea}{' › '}{l.mercado}</>,
         M19: l.marca,
         AR18: l.tipoVenta,
     });
-    const encabezadoDeLectura = (titulo: string, f: FiltrosSoMovil): Record<string, ReactNode> => ({
+    const encabezadoDeLectura = (titulo: string, f: Filtros): Record<string, ReactNode> => ({
         B17: `${titulo} - ${f.escenario}`, D18: f.pais, M18: `${f.linea ?? '(Todas)'} › ${f.mercado ?? '(Todos)'}`,
         M19: f.marca ?? '(Todas)', AR18: f.tipo_venta,
     });

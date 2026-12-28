@@ -62,7 +62,7 @@ def so_movil(solicitud: s.SolicitudSoMovil):
 
 
 @router.post("/grafica", response_model=ApiResponse[s.Grafica])
-def grafica(solicitud: s.SolicitudGrafica):
+def grafica(solicitud: s.SolicitudSoMovil):
     return ApiResponse.ok(data=_ejecutar(service.grafica, solicitud))
 
 
