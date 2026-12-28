@@ -26,6 +26,7 @@ COLUMNAS = [
     "mercado_real", "evacuacion_real", "colocacion_real", "inventario_real",
     "mercado_fcst", "evacuacion_fcst", "colocacion_fcst", "epm_colocacion",
     "mercado_ppto", "mercado_rev1", "mercado_rev2", "mercado_rev3", "mercado_rev4",
+    "evacuacion_ppto", "evacuacion_rev1", "evacuacion_rev2", "evacuacion_rev3", "evacuacion_rev4",
 ]
 
 
@@ -36,6 +37,8 @@ def _marcas_del_mercado(mercados: dict, mercado: str, numero_competidor: int) ->
 
 def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
     azar = np.random.default_rng(semilla)
+    # Generador aparte: así estas series no cambian las cifras de las demás columnas.
+    azar_evacuacion = np.random.default_rng([semilla, 1])
     reales = pd.period_range(end=ULTIMO_MES, periods=meses_historia, freq="M")
     futuros = pd.period_range(start=reales[-1] + 1, end=ULTIMO_PLAN, freq="M")
     periodos = reales.append(futuros)
@@ -70,6 +73,7 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
                         evac = np.round(mercado_serie * cuota)
                         cuota_reciente = evac[ventana].sum() / mercado_serie[ventana].sum()
                         evac_fcst = np.round(mercado_fcst * cuota_reciente)
+                        evac_escenarios = [np.round(m * cuota_reciente * azar_evacuacion.normal(1, 0.02, n_total)) for m in (ppto, *revisiones)]
                         coloc = inv = coloc_fcst = epm = np.full(n_total, np.nan)
                         if es_tq:
                             cobertura = azar.uniform(0.95, 1.12, n_total)
@@ -91,7 +95,7 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
                                 np.nan if es_real else evac_fcst[i],
                                 np.nan if es_real else coloc_fcst[i],
                                 epm[i],
-                                ppto[i], *(r[i] for r in revisiones),
+                                ppto[i], *(r[i] for r in revisiones), *(e[i] for e in evac_escenarios),
                             ))
     return pd.DataFrame(filas, columns=COLUMNAS)
 

@@ -1,4 +1,5 @@
 import type { ColumnaSoMovil } from '../types/planeacion.types';
+import { formatear } from './formato';
 
 export type TipoFila = 'mes' | 'suma' | 'variacion';
 
@@ -34,28 +35,38 @@ export const FILAS: FilaSoMovil[] = TRIMESTRES.flatMap((meses, q) => {
 const FILA_POR_CLAVE = Object.fromEntries(FILAS.map((f) => [f.clave, f]));
 const finito = (v: Valor | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 
-function sumar(valores: Valor[], meses: number[]): Valor {
-    const presentes = meses.map((m) => valores[m]).filter(finito);
-    return presentes.length ? presentes.reduce((a, b) => a + b, 0) : null;
+function total(columna: ColumnaSoMovil, meses: number[]): Valor {
+    const { valores, denominador } = columna;
+    const presentes = meses.filter((m) => finito(valores[m]) && (!denominador || finito(denominador[m])));
+    if (!presentes.length) return null;
+    const suma = (serie: Valor[]) => presentes.reduce((acumulado, m) => acumulado + (serie[m] as number), 0);
+    if (!denominador) return suma(valores);
+    const den = suma(denominador);
+    return den > 0 ? suma(valores) / den : null;
+}
+
+export function columnasDeParticipacion(evacuacion: ColumnaSoMovil[], mercado: ColumnaSoMovil[]): ColumnaSoMovil[] {
+    const valoresDe = new Map(mercado.map((c) => [c.clave, c.valores]));
+    return evacuacion.map((c) => (c.tipo === 'cifra' ? { ...c, denominador: valoresDe.get(c.clave) ?? [] } : c));
 }
 
 /** IND-14: base ÷ referencia sobre los meses en que la base tiene cifra. */
 export function razon(base: ColumnaSoMovil, referencia: ColumnaSoMovil, fila: FilaSoMovil): Valor {
     const meses = fila.meses.filter((m) => finito(base.valores[m]));
-    const den = sumar(referencia.valores, meses);
-    return meses.length && finito(den) && den !== 0 ? (sumar(base.valores, meses) as number) / den : null;
+    const [num, den] = [total(base, meses), total(referencia, meses)];
+    return finito(num) && finito(den) && den !== 0 ? num / den : null;
 }
 
 /** IND-15: actual ÷ comparación − 1, solo si ambas son mayores que 0. */
 export function variacion(actual: ColumnaSoMovil, comparacion: ColumnaSoMovil, fila: FilaSoMovil): Valor {
     const r = razon(actual, comparacion, fila);
-    const a = sumar(actual.valores, fila.meses);
+    const a = total(actual, fila.meses);
     return finito(r) && r > 0 && finito(a) && a > 0 ? r - 1 : null;
 }
 
 export function celda(columna: ColumnaSoMovil, fila: FilaSoMovil, porClave: PorClave): Valor {
     if (columna.tipo === 'cifra') {
-        if (fila.tipo !== 'variacion') return sumar(columna.valores, fila.meses);
+        if (fila.tipo !== 'variacion') return total(columna, fila.meses);
         const comparada = porClave[columna.comparar_con ?? ''];
         return comparada ? variacion(columna, comparada, FILA_POR_CLAVE[fila.de!]) : null;
     }
@@ -142,6 +153,7 @@ export function textoCelda(columna: ColumnaSoMovil, fila: FilaSoMovil, valor: Va
     if (!tieneContenido(columna.clave, fila)) return '';
     if (fila.tipo === 'variacion' || columna.tipo === 'variacion') return valor === null ? '' : formatoDelta(valor);
     if (columna.tipo === 'cumplimiento') return valor === null ? '' : formatoPorcentaje(valor);
+    if (columna.denominador) return valor === null ? '' : formatear(valor, 'participacion');
     return ENTERO.format(valor ?? 0);
 }
 

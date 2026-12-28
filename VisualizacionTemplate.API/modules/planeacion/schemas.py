@@ -179,6 +179,7 @@ class SolicitudSoMovil(BaseModel):
     tipo_venta: Nombre
     linea: Optional[Nombre] = Field(None, description="null = todas las líneas")
     mercado: Optional[Nombre] = Field(None, description="null = todos los mercados de la línea")
+    marca: Optional[Nombre] = Field(None, description="null = total TQ; solo aplica con un mercado y no cambia sus cifras")
     planes: Annotated[list[PlanDeContexto], Field(max_length=50)] = Field(default_factory=list)
 
 
@@ -202,5 +203,7 @@ class SoMovil(BaseModel):
     revision_visible: int = Field(ge=1, le=4)
     linea_del_mercado: Optional[str]
     mercados: list[str]
+    marcas: list[str] = Field(description="marcas TQ del mercado elegido; vacío sin mercado")
     editable: bool
     columnas: list[ColumnaSoMovil]
+    evacuacion: list[ColumnaSoMovil] = Field(description="las mismas columnas con la evacuación TQ")

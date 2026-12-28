@@ -69,3 +69,13 @@ def test_ppto_y_revisiones_solo_en_sus_anos():
     assert datos.loc[anos.between(ano, ano + 1), revisiones].notna().all().all()
     assert datos.loc[(anos < ano) | (anos > ano + 1), revisiones].isna().all().all()
     assert (datos.groupby(["periodo", "pais", "mercado", "tipo_venta"])["mercado_ppto"].nunique(dropna=False) == 1).all()
+
+
+def test_la_evacuacion_trae_ppto_y_revisiones_en_los_mismos_meses_que_el_mercado():
+    datos = generar()
+
+    for serie in ("ppto", "rev1", "rev2", "rev3", "rev4"):
+        assert (datos[f"evacuacion_{serie}"].notna() == datos[f"mercado_{serie}"].notna()).all()
+        total = datos.groupby(["periodo", "pais", "mercado", "tipo_venta"])[f"evacuacion_{serie}"].sum()
+        mercado = datos.groupby(["periodo", "pais", "mercado", "tipo_venta"])[f"mercado_{serie}"].first()
+        assert (total <= mercado.fillna(0)).all()

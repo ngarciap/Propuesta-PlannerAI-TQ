@@ -123,7 +123,7 @@ describe('PanelAsistente', () => {
         });
         const informe = (sol: SolicitudSoMovil): SoMovil => ({
             ano: 2026, mes_corte: 10, escenario: sol.escenario, revision_visible: 4, linea_del_mercado: sol.mercado ? 'Analgésicos' : null,
-            mercados: ['Dolor y fiebre'], editable: sol.mercado !== null,
+            mercados: ['Dolor y fiebre'], marcas: [], evacuacion: [], editable: sol.mercado !== null,
             columnas: [{ clave: 'nueva_1', tipo: 'cifra', titulo: 'PPTO', subtitulo: '2027', valores: Array(12).fill(1), comparar_con: null, base: null, referencia: null, editable: sol.mercado !== null, historica: false }],
         });
         const soMovil = vi.spyOn(planeacionService, 'soMovil').mockImplementation((sol) => Promise.resolve(informe(sol)));
@@ -143,7 +143,7 @@ describe('PanelAsistente', () => {
         const mensaje = vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({ ...RESPUESTA, agente: 'cifras', propuesta: null, viabilidad: null });
         const informe = (sol: SolicitudSoMovil): SoMovil => ({
             ano: 2026, mes_corte: 10, escenario: sol.escenario, revision_visible: 4, linea_del_mercado: sol.mercado ? 'Analgésicos' : null,
-            mercados: ['Dolor y fiebre'], editable: sol.mercado !== null,
+            mercados: ['Dolor y fiebre'], marcas: [], evacuacion: [], editable: sol.mercado !== null,
             columnas: [{ clave: 'nueva_1', tipo: 'cifra', titulo: 'PPTO', subtitulo: '2027', valores: Array(12).fill(1), comparar_con: null, base: null, referencia: null, editable: sol.mercado !== null, historica: false }],
         });
         vi.spyOn(planeacionService, 'soMovil').mockImplementation((sol) => Promise.resolve(informe(sol)));

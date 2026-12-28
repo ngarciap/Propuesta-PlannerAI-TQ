@@ -43,13 +43,16 @@ export function Celda({ testId, valor, variable, editable, clase, titulo, base =
     const [texto, setTexto] = useState('');
     const [invalido, setInvalido] = useState(false);
 
+    const textoActual = valor === null ? '' : formatear(valor, variable).replace(' %', '');
     const empezar = () => {
         if (!editable) return;
-        setTexto(valor === null ? '' : formatear(valor, variable).replace(' %', ''));
+        setTexto(textoActual);
         setInvalido(false);
         setEditando(true);
     };
     const confirmar = () => {
+        // Lo que se ve está redondeado: salir sin cambiarlo no debe fijar la cifra redondeada.
+        if (texto === textoActual) { setEditando(false); return; }
         const nuevo = interpretar(texto, variable);
         if (Number.isNaN(nuevo)) { setInvalido(true); return; }
         setEditando(false);

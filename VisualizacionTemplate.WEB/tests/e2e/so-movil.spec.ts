@@ -82,6 +82,47 @@ test.describe('SO Móvil', () => {
         await expect(page.getByTestId('somovil-estado-edicion')).toContainText('1 mes(es) fijado(s)');
     });
 
+    test('CA-09-18 CA-09-19 CA-09-20 el Planner digita participación y evacuación de una marca, guarda y la cuadrícula las muestra', async ({ page }) => {
+        const numero = async (id: string) => Number((await page.getByTestId(id).textContent())!.replace(/[.%\s]/g, '').replace(',', '.'));
+        await page.goto('/so-movil');
+        const informe = page.getByTestId('planeacion-somovil-informe');
+        await expect(informe).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-pais').selectOption('Ecuador');
+        await page.getByTestId('somovil-linea').selectOption('Cuidado personal');
+        await page.getByTestId('somovil-mercado').selectOption('Protección solar');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('Elija una marca');
+        await page.getByTestId('somovil-marca').selectOption('Marca F');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 en Marca F');
+
+        const participacion = 'somovil-participacion-nueva_1';
+        const evacuacion = 'somovil-evacuacion-nueva_1';
+        await page.getByTestId(`${participacion}-m1`).click();
+        await page.getByTestId(`${participacion}-m1-input`).fill('25,5');
+        await page.getByTestId(`${participacion}-m1-input`).press('Enter');
+        await expect(page.getByTestId(`${participacion}-m1`)).toHaveText('25,5 %');
+        await expect(page.getByTestId(`${participacion}-m1`)).toHaveClass(/bg-pending-soft/);
+        expect(Math.abs(await numero(`${evacuacion}-m1`) - 0.255 * await numero('somovil-nueva_1-m1'))).toBeLessThan(1);
+
+        await page.getByTestId(`${evacuacion}-m2`).click();
+        await page.getByTestId(`${evacuacion}-m2-input`).fill('1500');
+        await page.getByTestId(`${evacuacion}-m2-input`).press('Enter');
+        await expect(page.getByTestId(`${evacuacion}-m2`)).toHaveText('1.500');
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(2\)/);
+
+        for (const periodo of ['t1', '6m', '9m', 'ano']) {
+            const esperada = 100 * await numero(`${evacuacion}-${periodo}`) / await numero(`somovil-nueva_1-${periodo}`);
+            expect(Math.abs(await numero(`${participacion}-${periodo}`) - esperada)).toBeLessThan(0.06);
+        }
+
+        await page.getByTestId('somovil-guardar').click();
+        await expect(page.getByTestId('somovil-guardar')).toBeDisabled();
+        await page.getByTestId('layout-sidebar-nav-link-planeacion-tabla').click();
+        await page.getByTestId('contexto-pais').selectOption('Ecuador');
+        await page.getByTestId('contexto-linea').selectOption('Cuidado personal');
+        await expect(page.getByTestId('celda-marca-marca-f-participacion-1')).toHaveText('25,5 %');
+        await expect(page.getByTestId('celda-marca-marca-f-evacuacion-2')).toHaveText('1.500');
+    });
+
     test('CA-02-01 el asistente trabaja sobre el mercado filtrado y lo aprobado queda pendiente en amarillo', async ({ page }) => {
         await page.goto('/so-movil');
         await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');

@@ -161,6 +161,7 @@ export interface SolicitudSoMovil {
     tipo_venta: string;
     linea: string | null;
     mercado: string | null;
+    marca: string | null;
     planes: PlanDeContexto[];
 }
 
@@ -171,6 +172,8 @@ export interface ColumnaSoMovil {
     subtitulo: string;
     /** IND-01: 12 meses; vacío en las columnas derivadas. */
     valores: (number | null)[];
+    /** IND-02: si está, la columna es valores ÷ denominador; lo agrega el navegador en la participación. */
+    denominador?: (number | null)[];
     comparar_con: string | null;
     /** IND-14 (cumplimiento) o IND-15 (variación) de base contra referencia; se calcula en el navegador. */
     base: string | null;
@@ -186,6 +189,8 @@ export interface SoMovil {
     revision_visible: number;
     linea_del_mercado: string | null;
     mercados: string[];
+    marcas: string[];
     editable: boolean;
     columnas: ColumnaSoMovil[];
+    evacuacion: ColumnaSoMovil[];
 }

@@ -23,10 +23,11 @@ def _datos() -> pd.DataFrame:
                 "colocacion_real": base / 10 if real else np.nan, "inventario_real": base if real else np.nan,
                 "mercado_fcst": np.nan if real else 2 * base, "evacuacion_fcst": np.nan if real else base / 5,
                 "colocacion_fcst": np.nan if real else base / 5, "epm_colocacion": base / 10,
-                "mercado_ppto": 3 * base if ano >= 2026 else np.nan,
+                "mercado_ppto": 3 * base if ano >= 2026 else np.nan, "evacuacion_ppto": base / 2 if ano >= 2026 else np.nan,
             }
             for n in range(1, 5):
                 fila[f"mercado_rev{n}"] = 4 * base + n if 2026 <= ano <= 2027 else np.nan
+                fila[f"evacuacion_rev{n}"] = base + n if 2026 <= ano <= 2027 else np.nan
             filas.append(fila)
     return pd.DataFrame(filas)
 
@@ -162,3 +163,69 @@ def test_rn_96_el_informe_no_muestra_el_ano_2028(datos):
         r = service.so_movil(datos, solicitud(escenario=escenario))
 
         assert all("2028" not in f"{c.titulo} {c.subtitulo}" for c in r.columnas)
+
+
+def evacuacion(resultado: s.SoMovil, clave: str) -> list:
+    return next(c for c in resultado.evacuacion if c.clave == clave).valores
+
+
+def fijar_marca(variable: str, valores: dict, otra_op=()) -> s.PlanDeContexto:
+    return s.PlanDeContexto(
+        contexto=s.Contexto(pais="Colombia", linea="L1", tipo_venta="Comercial", ano=2027),
+        operaciones=[*otra_op, s.FijarCeldas(tipo="fijar_celdas", variable=variable, entidad="Marca A", valores=valores)],
+    )
+
+
+@pytest.fixture(scope="module")
+def con_dos_marcas(datos):
+    a = datos[datos["marca"] == "Marca A"]
+    series = [c for c in datos.columns if c.startswith("evacuacion_")]
+    c = a.assign(marca="Marca C", **{x: a[x] / 2 for x in series})
+    return pd.concat([datos, c, a.assign(marca="Competidor 1", es_tq=False)], ignore_index=True)
+
+
+def test_la_evacuacion_tiene_las_mismas_columnas_que_el_mercado(datos):
+    r = service.so_movil(datos, solicitud(mercado="M1", escenario="2DA. REV."))
+
+    assert [(c.clave, c.titulo, c.subtitulo) for c in r.evacuacion] == [(c.clave, c.titulo, c.subtitulo) for c in r.columnas]
+    assert evacuacion(r, "real_1") == [10.0] * 12
+    assert evacuacion(r, "nueva_0") == [10.0] * 10 + [102.0] * 2
+    assert evacuacion(r, "nueva_1") == [20.0] * 12
+
+
+def test_ca_09_17_sin_marca_la_evacuacion_es_el_total_tq_y_no_se_edita(con_dos_marcas):
+    r = service.so_movil(con_dos_marcas, solicitud(mercado="M1"))
+
+    assert r.marcas == ["Marca A", "Marca C"]
+    assert evacuacion(r, "real_1") == [15.0] * 12
+    assert evacuacion(r, "nueva_1") == [30.0] * 12
+    assert not any(c.editable for c in r.evacuacion)
+
+
+def test_la_marca_filtra_la_evacuacion_y_no_el_mercado(con_dos_marcas):
+    r = service.so_movil(con_dos_marcas, solicitud(mercado="M1", marca="Marca C"))
+
+    assert evacuacion(r, "real_1") == [5.0] * 12
+    assert columna(r, "real_1").valores == [100.0] * 12
+    assert [c.clave for c in r.evacuacion if c.editable] == ["nueva_1"]
+
+
+def test_ca_09_18_la_participacion_digitada_cambia_la_evacuacion_del_mes(datos):
+    r = service.so_movil(datos, solicitud(mercado="M1", marca="Marca A", planes=[fijar_marca("participacion", {1: 0.25})]))
+
+    assert evacuacion(r, "nueva_1") == [50.0] + [20.0] * 11
+    assert columna(r, "nueva_1").valores == [200.0] * 12
+
+
+def test_ca_09_19_la_evacuacion_digitada_se_mantiene_si_cambia_el_mercado(datos):
+    mercado = s.FijarCeldas(tipo="fijar_celdas", variable="mercado", entidad="M1", valores={1: 400, 2: 400})
+    r = service.so_movil(datos, solicitud(mercado="M1", marca="Marca A", planes=[fijar_marca("evacuacion", {1: 70}, [mercado])]))
+
+    assert columna(r, "nueva_1").valores[:3] == [400.0, 400.0, 200.0]
+    assert evacuacion(r, "nueva_1")[:3] == [70.0, 40.0, 20.0]
+
+
+@pytest.mark.parametrize("filtros", [{"mercado": "M1", "marca": "Marca B"}, {"marca": "Marca A"}])
+def test_una_marca_fuera_del_mercado_o_sin_mercado_es_contexto_invalido(datos, filtros):
+    with pytest.raises(service.ContextoInvalido):
+        service.so_movil(datos, solicitud(**filtros))
