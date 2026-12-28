@@ -20,9 +20,9 @@ export const menuItems: SidebarItem[] = [
         icon: <Icon name="edit_calendar" size={20} />,
         children: [
             {
-                title: 'Tabla',
-                icon: <Icon name="table_chart" size={20} />,
-                path: '/planeacion',
+                title: 'Gráfica',
+                icon: <Icon name="bar_chart" size={20} />,
+                path: '/grafica',
                 roles: [ROLES.PLANNER]
             },
             {
@@ -32,9 +32,9 @@ export const menuItems: SidebarItem[] = [
                 roles: [ROLES.PLANNER]
             },
             {
-                title: 'Gráfica',
-                icon: <Icon name="bar_chart" size={20} />,
-                path: '/grafica',
+                title: 'Tabla',
+                icon: <Icon name="table_chart" size={20} />,
+                path: '/planeacion',
                 roles: [ROLES.PLANNER]
             }
         ]

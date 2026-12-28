@@ -99,7 +99,7 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 - **CA-09-21** Con una marca elegida, cambia el mercado → la marca vuelve a «(Todas)».
 - **CA-09-02** Sin cifras digitadas → la Nueva Proyección del año siguiente es igual al forecast.
 - **CA-09-03** Digita 99.999 en enero del año siguiente → la celda muestra 99.999 y el total año cambia; al guardar, la cuadrícula de PAN-01 de ese año muestra 99.999 en el mercado.
-- **CA-09-24** Corte en octubre; digita noviembre de 2026 → la celda queda en amarillo, el trimestre 4 y el total de 2026 cambian y 2027 no; al guardar, Planeación Tabla de 2026 muestra la misma cifra y cambiar de escenario la conserva. Enero a octubre no se editan.
+- **CA-09-24** Corte en octubre; digita noviembre de 2026 → la celda queda en amarillo, el trimestre 4 y el total de 2026 cambian y 2027 no; al guardar, Planeación Tabular de 2026 muestra la misma cifra y cambiar de escenario la conserva. Enero a octubre no se editan.
 - **CA-09-25** Con una marca, digita la participación de noviembre de 2026 → la evacuación de noviembre es esa parte del mercado.
 - **CA-09-26** Borra la cifra de noviembre de 2026 → vuelve a la del escenario elegido.
 - **CA-09-27** Llega el real de un mes con un estimado guardado → se ve el real y la celda deja de editarse; las demás cifras digitadas siguen.
@@ -150,3 +150,4 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.14 | 2026-12-28 | RN-124: los reales de la Nueva Proyección conservan el marco de los históricos | Pedido del Planner | — | Líder del proyecto |
 | 0.15 | 2026-12-28 | Los meses estimados del año en curso se digitan: RN-84 y RN-86 ajustados; RN-130, RN-131 y CA-09-24 a CA-09-28 | Pedido del Planner | — | Líder del proyecto |
 | 0.16 | 2026-12-28 | Digitar con el teclado como en Excel: RN-132 y CA-09-29 a CA-09-33 | Pedido del Planner | — | Líder del proyecto |
+| 0.17 | 2026-12-28 | «Planeación Tabla» pasa a llamarse «Planeación Tabular» | Pedido del Planner | — | Líder del proyecto |

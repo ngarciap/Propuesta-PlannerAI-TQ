@@ -78,7 +78,7 @@ volver a generarla con ese script.
 
 ## Dudas
 
-- Planeación Tabla parte del forecast en los estimados y esta pantalla, del escenario. Lo digitado coincide en ambas, pero lo que se calcula
+- Planeación Tabular parte del forecast en los estimados y esta pantalla, del escenario. Lo digitado coincide en ambas, pero lo que se calcula
   a partir de ello puede diferir: si solo se digita el mercado, la evacuación usa la participación del escenario aquí y la del forecast allá.
 - RN-87 (contra qué columna se compara cada una), RN-88 (Cump. % contra la revisión vigente) y RN-89 (qué revisión se ve según el corte)
   son supuestos por validar con el negocio.

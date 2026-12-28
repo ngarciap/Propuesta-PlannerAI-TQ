@@ -101,7 +101,7 @@ export function PanelAsistente({ onCerrar }: { onCerrar: () => void }) {
             <p data-testid="asistente-contexto" className="border-b border-gray-soft bg-gray-pale px-4 py-2 text-xs text-gray-fore">
                 {contexto
                     ? `Plan: ${contexto.pais} · ${contexto.linea} · ${contexto.tipo_venta} · ${contexto.ano}`
-                    : 'Abra Planeación SOMóvil o Planeación Tabla para elegir el plan sobre el que trabajo.'}
+                    : 'Abra Planeación desde SOMóvil o Planeación Tabular para elegir el plan sobre el que trabajo.'}
             </p>
             {error && (
                 <div role="alert" data-testid="asistente-error" className="flex items-start justify-between gap-2 bg-error-soft px-4 py-2 text-sm text-error-fore">

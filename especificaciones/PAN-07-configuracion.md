@@ -31,7 +31,7 @@ ado: pendiente
 - Otro Administrador cambió el corte antes → se lee que debe recargar; el corte no cambia.
 **Captura:** `configuracion-corte`
 
-- **RN-125** 🟩 El corte es uno para todos los países y usuarios, y rige Planeación Tabla, SO Móvil, la Gráfica y el asistente: hasta ese mes se usa el real; después, el estimado.
+- **RN-125** 🟩 El corte es uno para todos los países y usuarios, y rige Planeación Tabular, SO Móvil, la Gráfica y el asistente: hasta ese mes se usa el real; después, el estimado.
 - **RN-126** 🟩 Son estimados los meses entre el último real y el inicio de la planeación: con real a octubre de 2026 y PPTO 2027, noviembre y diciembre de 2026. Toman la cifra que usa cada bloque (el escenario elegido o el forecast).
 - **RN-127** 🟩 En «Automático» el corte es el último mes con real cargado: el real que llega reemplaza su estimado. Un mes fijado se mantiene hasta que el Administrador elija otro o vuelva a «Automático».
 - **RN-128** 🟩 Solo se puede fijar un mes del año en curso con real cargado. El corte no borra reales: al avanzarlo vuelven a verse.
@@ -60,3 +60,4 @@ ado: pendiente
 | 0.4 | 2026-12-28 | «Administración» pasa a llamarse «Configuración»; corte de los reales: RN-125 a RN-129 y CA-07-01 a CA-07-06 | Pedido del Planner | — | Líder del proyecto |
 | 0.5 | 2026-12-28 | RN-129 y CA-07-04: una cifra digitada ya no impide cerrar su mes | Los estimados se digitan en SO Móvil (PAN-09, RN-131) | — | Líder del proyecto |
 | 0.6 | 2026-12-28 | CA-07-05: la opción pasa a «Configuración meses», dentro del grupo «Configuración» del menú, que el Planner ve solo con Catálogo Herramientas | Menú lateral por grupos | — | Líder del proyecto |
+| 0.7 | 2026-12-28 | «Planeación Tabla» pasa a llamarse «Planeación Tabular» | Pedido del Planner | — | Líder del proyecto |

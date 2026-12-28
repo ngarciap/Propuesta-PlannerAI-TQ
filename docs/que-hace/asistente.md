@@ -8,7 +8,7 @@ Especificación: PAN-02 (RN-50 a RN-58, RN-97 a RN-102, RN-106, CA-02-01 a CA-02
 - El botón del asistente (un recuadro con «AI» y un destello, `components/Common/IconoAsistente.tsx`), junto a la campana, abre y cierra un panel a la derecha que empuja el contenido (en móvil ocupa la pantalla).
   Solo lo tiene el rol Planner. La aplicación recuerda en el navegador si quedó abierto (`localStorage`, clave `asistente-abierto`).
 - Arriba del chat se lee el plan sobre el que trabaja: el contexto de Planeación, el del mercado filtrado en SO Móvil (año siguiente) o,
-  en otras pantallas, el último usado. Sin ninguno, explica que abra Planeación SOMóvil o Planeación Tabla y no deja escribir.
+  en otras pantallas, el último usado. Sin ninguno, explica que abra Planeación desde SOMóvil o Planeación Tabular y no deja escribir.
 - Con una llave configurada, una instrucción que ninguna regla reconoce («pon 1.200 en marzo para Dolor y fiebre») la interpreta un modelo
   de lenguaje (agente «Cifras»): devuelve mercado y cifras por mes, y se aplican al instante al plan de la pantalla como pendientes (RN-103), sin pedir aprobación.
   Además de un mes, acepta el total de un trimestre, el total del año, o el crecimiento de cualquiera de los dos (RN-104): el servidor reparte la cifra

@@ -45,7 +45,7 @@ ado: pendiente
 4. Fija un gráfico en los dashboards de Planeación.
 **Escribe:** las operaciones aprobadas en el plan de la pantalla, como pendientes hasta Guardar (RN-99).
 **Si falla:**
-- No hay un plan abierto → se lee «Abra Planeación SOMóvil o Planeación Tabla…» y no deja escribir.
+- No hay un plan abierto → se lee «Abra Planeación desde SOMóvil o Planeación Tabular…» y no deja escribir.
 - El plan cambió desde la simulación → se vuelve a simular y se muestra el motivo; la propuesta sigue pendiente (RN-26).
 - La propuesta es de otro plan que el de la pantalla → se lee que vuelva a ese filtro para aplicarla o revertirla y el plan no cambia (RN-101).
 - El navegador no permite dictar → el micrófono y «Conversar» quedan deshabilitados y explican que use Chrome o Edge.
@@ -88,3 +88,4 @@ ado: pendiente
 | 0.10 | 2026-12-17 | RN-105: conversación por voz manos libres; CA-02-07 | Pedido del Planner | — | Líder del proyecto |
 | 0.11 | 2026-12-17 | RN-106: charla breve con frases cordiales; la ayuda se etiqueta «Ayuda» | Pedido del Planner | — | Líder del proyecto |
 | 0.12 | 2026-12-21 | RN-104 admite varios períodos en un mensaje; CA-02-08 | Pedido del Planner | — | Líder del proyecto |
+| 0.13 | 2026-12-28 | El mensaje sin plan abierto usa los nombres nuevos: «Planeación desde SOMóvil» y «Planeación Tabular» | Pedido del Planner | — | Líder del proyecto |

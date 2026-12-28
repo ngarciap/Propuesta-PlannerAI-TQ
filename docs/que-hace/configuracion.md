@@ -6,7 +6,7 @@ Especificación: PAN-07 en `especificaciones/`. Decisión de arquitectura: [ADR 
 
 - Solo el rol Administrador ve la opción «Configuración meses», en el grupo Configuración del menú, y puede abrir la pantalla; los endpoints también exigen ese rol.
 - Define el último mes que se toma como real. Hay un solo corte para todos los países y usuarios, y lo siguen
-  [Planeación Tabla](espacio-de-planeacion.md), [SO Móvil](so-movil.md), la [Gráfica](grafica.md) y el [asistente](asistente.md), con todo
+  [Planeación Tabular](espacio-de-planeacion.md), [SO Móvil](so-movil.md), la [Gráfica](grafica.md) y el [asistente](asistente.md), con todo
   lo que depende de él: revisión visible, Cump. %, ventanas históricas y meses bloqueados.
 - **Automático** (así arranca): rige el último mes con real cargado; cada real que llega reemplaza el estimado de ese mes.
 - **Mes fijado:** uno del año en curso que ya tenga real. Se mantiene aunque lleguen reales nuevos, y la pantalla avisa que los hay. Los
@@ -32,6 +32,6 @@ generada antes hay que volver a generarla, o esos meses quedan vacíos.
 
 ## Dudas
 
-- En «Automático», si el real que llega vuelve imposible un total guardado en Planeación Tabla, ese plan deja de calcularse hasta que se
+- En «Automático», si el real que llega vuelve imposible un total guardado en Planeación Tabular, ese plan deja de calcularse hasta que se
   ajuste: la revisión de planes solo corre al guardar el corte.
 - Un total de «resto de año» se reparte entre los meses que sigan abiertos: al cerrarse uno, el mismo total queda en los demás.

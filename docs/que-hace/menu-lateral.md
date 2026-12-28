@@ -4,7 +4,7 @@
 
 - Aparece a la izquierda en todas las pantallas con el logo y las opciones del menú que el rol del usuario puede ver (una opción con
   grupo se oculta si el rol no ve ninguno de sus hijos).
-- Orden: Inicio; el grupo **Planeación** (Tabla, SOMóvil y Gráfica); el grupo
+- Orden: Inicio; el grupo **Planeación** (Gráfica, SOMóvil y Tabla); el grupo
   **[Informes](informes.md)**; y el grupo **Configuración**
   ([Catálogo Herramientas](herramientas.md), [Configuración meses](configuracion.md),
   [Patrón de Diapositivas](patron-de-diapositivas.md) y HealthCheck). El Planner ve Planeación y Catálogo Herramientas; el

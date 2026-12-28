@@ -8,17 +8,42 @@ import { usePlanes } from '../modules/planeacion/pages/usePlanes';
 
 const ALTURAS = [38, 60, 63, 48, 32, 35, 57, 79, 82, 66, 51, 54, 77, 99, 101, 85, 70, 74];
 const MESES_REALES = 12;
-const puntos = (desde: number, hasta: number) =>
-    ALTURAS.map((alto, i) => `${48 + i * 30},${138 - alto}`).slice(desde, hasta).join(' ');
+
+const ANCHOS_DE_CIFRA = [26, 32, 29, 36, 30, 34, 27, 38];
+const COLUMNA_MESES = 4;
+const COLUMNA_PROYECCION = 7;
+
+const opacidadSoMovil = (columna: number, trimestre: boolean) => {
+    if (columna === COLUMNA_PROYECCION) return trimestre ? 0.95 : 0.6;
+    if (columna === COLUMNA_MESES) return trimestre ? 0.75 : 0.5;
+    if (columna > COLUMNA_MESES) return trimestre ? 0.4 : 0.2;
+    return trimestre ? 0.28 : 0.1;
+};
 
 function IlustracionSoMovil() {
     return (
         <svg viewBox="0 0 600 168" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className="h-full w-full">
-            {ALTURAS.map((alto, i) => (
-                <rect key={i} x={40 + i * 30} y={150 - alto} width="16" height={alto} rx="3" className="fill-white" opacity={i < MESES_REALES ? 0.16 : 0.42} />
-            ))}
-            <polyline points={puntos(0, MESES_REALES)} fill="none" strokeWidth="2.5" className="stroke-accent-soft" />
-            <polyline points={puntos(MESES_REALES - 1, ALTURAS.length)} fill="none" strokeWidth="2.5" strokeDasharray="6 5" className="stroke-white" />
+            {Array.from({ length: 9 }, (_, columna) => {
+                const proyeccion = columna === COLUMNA_PROYECCION;
+                const meses = columna === COLUMNA_MESES;
+                return (
+                    <g key={columna} transform={`translate(${43 + columna * 58} 0)`} className={proyeccion ? 'fill-accent-soft' : 'fill-white'}>
+                        <rect y="12" width="50" height="17" rx="3" opacity={proyeccion ? 1 : meses ? 0.75 : 0.5} />
+                        {ANCHOS_DE_CIFRA.map((_, fila) => {
+                            const y = 34 + fila * 15.5;
+                            const ancho = ANCHOS_DE_CIFRA[(fila * 3 + columna) % ANCHOS_DE_CIFRA.length];
+                            return (
+                                <g key={fila}>
+                                    <rect y={y} width="50" height="12" rx="2" opacity={opacidadSoMovil(columna, fila % 4 === 3)} />
+                                    {!meses && (
+                                        <rect x={45 - ancho} y={y + 4.5} width={ancho} height="3" rx="1.5" className={proyeccion ? 'fill-secondary' : undefined} opacity={proyeccion ? 0.8 : 0.55} />
+                                    )}
+                                </g>
+                            );
+                        })}
+                    </g>
+                );
+            })}
         </svg>
     );
 }
@@ -69,9 +94,24 @@ interface TarjetaProps {
 
 const TARJETAS: TarjetaProps[] = [
     {
+        id: 'grafica',
+        ruta: '/grafica',
+        titulo: 'Planeación desde la Gráfica',
+        icono: 'bar_chart',
+        descripcion: 'Planee sobre la gráfica de Mercados TQ y vea moverse las barras y los objetivos.',
+        datos: [
+            ['Se planea', 'Mercado y participación'],
+            ['Nivel', 'Mercado y marca, por mes'],
+            ['Compara con', 'Real, PPTO, competidores y tendencias'],
+        ],
+        accion: 'Abrir Gráfica',
+        fondo: 'from-primary-fore via-primary-deep to-primary',
+        ilustracion: <IlustracionGrafica />,
+    },
+    {
         id: 'somovil',
         ruta: '/so-movil',
-        titulo: 'Planeación SOMóvil',
+        titulo: 'Planeación desde SOMóvil',
         icono: 'calendar_view_month',
         descripcion: 'Proyecte el mercado mes a mes frente a la historia, el presupuesto y las revisiones.',
         datos: [
@@ -86,7 +126,7 @@ const TARJETAS: TarjetaProps[] = [
     {
         id: 'tabla',
         ruta: '/planeacion',
-        titulo: 'Planeación Tabla',
+        titulo: 'Planeación Tabular',
         icono: 'table_chart',
         descripcion: 'Trabaje el plan completo por marca en la cuadrícula y vea el efecto en los tableros.',
         datos: [
@@ -97,21 +137,6 @@ const TARJETAS: TarjetaProps[] = [
         accion: 'Abrir Tabla',
         fondo: 'from-accent-fore via-accent-deep to-accent',
         ilustracion: <IlustracionTabla />,
-    },
-    {
-        id: 'grafica',
-        ruta: '/grafica',
-        titulo: 'Gráfica',
-        icono: 'bar_chart',
-        descripcion: 'Planee sobre la gráfica de Mercados TQ y vea moverse las barras y los objetivos.',
-        datos: [
-            ['Se planea', 'Mercado y participación'],
-            ['Nivel', 'Mercado y marca, por mes'],
-            ['Compara con', 'Real, PPTO, competidores y tendencias'],
-        ],
-        accion: 'Abrir Gráfica',
-        fondo: 'from-primary-fore via-primary-deep to-primary',
-        ilustracion: <IlustracionGrafica />,
     },
 ];
 

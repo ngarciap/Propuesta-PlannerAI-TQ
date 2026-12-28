@@ -47,7 +47,7 @@ ado: pendiente
 - El motor rechaza la cifra → se muestra su motivo y el plan queda como estaba; no deja rastro.
 **Captura:** `planeacion-grafica-informe`
 
-- **RN-116** 🟩 Las columnas de año muestran el promedio mensual del mercado y la participación como Σ evacuación ÷ Σ mercado del año. El año en curso suma el real y, en los meses abiertos, la cifra digitada en SO Móvil o Planeación Tabla y, si no hay, el escenario (RN-130); su barra es azul. Los estimados se ven aquí, pero no se digitan.
+- **RN-116** 🟩 Las columnas de año muestran el promedio mensual del mercado y la participación como Σ evacuación ÷ Σ mercado del año. El año en curso suma el real y, en los meses abiertos, la cifra digitada en SO Móvil o Planeación Tabular y, si no hay, el escenario (RN-130); su barra es azul. Los estimados se ven aquí, pero no se digitan.
 - **RN-117** 🟩 El mercado se muestra y se digita en miles de la unidad de la fuente (miles de millones de pesos para Colombia) con un decimal, y la participación en puntos sin el signo %.
 - **RN-118** 🟩 Se ven diez marcas: todas las de TQ y los competidores de mayor participación en los últimos 12 meses, de mayor a menor; las demás van en «Resto de Competidores».
 - **RN-119** 🟩 Cada revisión se ve desde el primer mes de su trimestre; el escenario PPTO, solo en el año siguiente.
@@ -89,3 +89,4 @@ ado: pendiente
 | 0.6 | 2026-12-28 | RN-121: todos los filtros compartidos con SO Móvil; paso entre las dos sin guardar: CA-11-14 y CA-11-15 | Pedido del Planner | — | Líder del proyecto |
 | 0.7 | 2026-12-28 | RN-116 y CA-11-16: la Gráfica muestra los estimados digitados | Pedido del Planner | — | Líder del proyecto |
 | 0.8 | 2026-12-28 | Digitar con el teclado como en Excel (RN-132): CA-11-17 y CA-11-18 | Pedido del Planner | — | Líder del proyecto |
+| 0.9 | 2026-12-28 | «Planeación Tabla» pasa a llamarse «Planeación Tabular» | Pedido del Planner | — | Líder del proyecto |
