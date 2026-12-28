@@ -16,40 +16,89 @@ export const menuItems: SidebarItem[] = [
         path: '/'
     },
     {
-        title: 'Planeación Tabla',
-        icon: <Icon name="table_chart" size={20} />,
-        path: '/planeacion',
-        roles: [ROLES.PLANNER]
+        title: 'Planeación',
+        icon: <Icon name="edit_calendar" size={20} />,
+        children: [
+            {
+                title: 'Tabla',
+                icon: <Icon name="table_chart" size={20} />,
+                path: '/planeacion',
+                roles: [ROLES.PLANNER]
+            },
+            {
+                title: 'SOMóvil',
+                icon: <Icon name="calendar_view_month" size={20} />,
+                path: '/so-movil',
+                roles: [ROLES.PLANNER]
+            },
+            {
+                title: 'Gráfica',
+                icon: <Icon name="bar_chart" size={20} />,
+                path: '/grafica',
+                roles: [ROLES.PLANNER]
+            }
+        ]
     },
     {
-        title: 'Planeación SOMóvil',
-        icon: <Icon name="calendar_view_month" size={20} />,
-        path: '/so-movil',
-        roles: [ROLES.PLANNER]
-    },
-    {
-        title: 'Gráfica',
-        icon: <Icon name="bar_chart" size={20} />,
-        path: '/grafica',
-        roles: [ROLES.PLANNER]
-    },
-    {
-        title: 'Herramientas',
-        icon: <Icon name="build" size={20} />,
-        path: '/herramientas',
-        roles: [ROLES.PLANNER]
+        title: 'Informes',
+        icon: <Icon name="description" size={20} />,
+        children: [
+            {
+                title: 'Análisis Corto Plazo',
+                icon: <Icon name="trending_up" size={20} />,
+                path: '/informes/analisis-corto-plazo'
+            },
+            {
+                title: 'Análisis Largo Plazo',
+                icon: <Icon name="timeline" size={20} />,
+                path: '/informes/analisis-largo-plazo'
+            },
+            {
+                title: 'Gráficas 4 en 1',
+                icon: <Icon name="grid_view" size={20} />,
+                path: '/informes/graficas-4-en-1'
+            },
+            {
+                title: 'Gráficas 4 en 1 Rx',
+                icon: <Icon name="medication" size={20} />,
+                path: '/informes/graficas-4-en-1-rx'
+            },
+            {
+                title: 'Visuales Presidencia',
+                icon: <Icon name="co_present" size={20} />,
+                path: '/informes/visuales-presidencia'
+            }
+        ]
     },
     {
         title: 'Configuración',
         icon: <Icon name="settings" size={20} />,
-        path: '/configuracion',
-        roles: [ROLES.ADMIN]
-    },
-    {
-        title: 'HealthCheck',
-        icon: <Icon name="monitor_heart" size={20} />,
-        path: '/healthcheck',
-        roles: [ROLES.ADMIN]
+        children: [
+            {
+                title: 'Catálogo Herramientas',
+                icon: <Icon name="build" size={20} />,
+                path: '/herramientas',
+                roles: [ROLES.PLANNER]
+            },
+            {
+                title: 'Configuración meses',
+                icon: <Icon name="calendar_month" size={20} />,
+                path: '/configuracion',
+                roles: [ROLES.ADMIN]
+            },
+            {
+                title: 'Patrón de Diapositivas',
+                icon: <Icon name="slideshow" size={20} />,
+                path: '/patron-diapositivas',
+                roles: [ROLES.ADMIN]
+            },
+            {
+                title: 'HealthCheck',
+                icon: <Icon name="monitor_heart" size={20} />,
+                path: '/healthcheck',
+                roles: [ROLES.ADMIN]
+            }
+        ]
     }
 ];
 

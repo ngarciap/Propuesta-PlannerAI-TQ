@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { Icon } from '../Common/Icon';
 import logo from '../../assets/logo.png';
 import { useAuth } from '../../auth/useAuth';
@@ -20,7 +20,8 @@ interface SidebarProps {
 }
 
 export const Sidebar = ({ isCollapsed, isMobile, onClose, onToggle }: SidebarProps) => {
-    const [expanded, setExpanded] = useState<string[]>([]);
+    const [plegados, setPlegados] = useState<string[]>([]);
+    const { pathname } = useLocation();
     const { authData } = useAuth();
 
     const visibleItems = menuItems
@@ -35,14 +36,15 @@ export const Sidebar = ({ isCollapsed, isMobile, onClose, onToggle }: SidebarPro
         if (isMobile) onClose?.();
     };
 
-    const toggleExpand = (title: string) => {
-        if (isCollapsed && !isMobile) return;
-        setExpanded(prev =>
-            prev.includes(title) ? prev.filter(t => t !== title) : [...prev, title]
+    const textoOculto = isCollapsed && !isMobile;
+
+    const alternarGrupo = (title: string) => {
+        if (textoOculto) onToggle?.();
+        setPlegados(prev =>
+            textoOculto || prev.includes(title) ? prev.filter(t => t !== title) : [...prev, title]
         );
     };
 
-    const textoOculto = isCollapsed && !isMobile;
     const claseTexto = `whitespace-nowrap transition-opacity duration-200 ${textoOculto ? 'opacity-0' : 'opacity-100 delay-100'}`;
 
     const sidebarWidth = isCollapsed ? 'w-20' : 'w-72';
@@ -79,60 +81,65 @@ export const Sidebar = ({ isCollapsed, isMobile, onClose, onToggle }: SidebarPro
                 data-testid="layout-sidebar-nav"
                 className="flex-1 overflow-y-auto py-4 px-2 overflow-x-hidden"
             >
-                {visibleItems.map((item) => (
-                    <div key={item.title} className="mb-1">
-                        {item.children ? (
-                            <div>
-                                <button
-                                    data-testid={`layout-sidebar-nav-group-${toTestId(item.title)}`}
-                                    onClick={() => (!isCollapsed || isMobile) && toggleExpand(item.title)}
-                                    className={`w-full flex items-center justify-between px-[22px] py-3 rounded-lg transition-colors ${expanded.includes(item.title) ? 'text-primary-deep bg-primary-pale/50 font-semibold' : 'text-gray hover:bg-gray-pale hover:text-primary'}`}
-                                    title={isCollapsed && !isMobile ? item.title : ''}
-                                >
-                                    <div className="flex items-center gap-3">
-                                        {item.icon}
-                                        <span aria-hidden={textoOculto} className={`text-sm ${claseTexto}`}>{item.title}</span>
-                                    </div>
-                                    {(!isCollapsed || isMobile) && (expanded.includes(item.title) ? <Icon name="expand_more" size={16} /> : <Icon name="chevron_right" size={16} />)}
-                                </button>
+                {visibleItems.map((item) => {
+                    const abierto = !textoOculto && !plegados.includes(item.title);
+                    const activo = item.children?.some(child => child.path === pathname);
+                    return (
+                        <div key={item.title} className="mb-1">
+                            {item.children ? (
+                                <div>
+                                    <button
+                                        data-testid={`layout-sidebar-nav-group-${toTestId(item.title)}`}
+                                        onClick={() => alternarGrupo(item.title)}
+                                        aria-expanded={abierto}
+                                        className={`w-full flex items-center justify-between px-[22px] py-3 rounded-lg transition-colors ${activo && !abierto ? 'text-primary bg-primary-pale font-semibold' : 'text-gray hover:bg-gray-pale hover:text-primary'}`}
+                                        title={isCollapsed && !isMobile ? item.title : ''}
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            {item.icon}
+                                            <span aria-hidden={textoOculto} className={`text-sm ${claseTexto}`}>{item.title}</span>
+                                        </div>
+                                        {!textoOculto && <Icon name={abierto ? 'expand_more' : 'chevron_right'} size={16} />}
+                                    </button>
 
-                                <div className={`overflow-hidden transition-all duration-300 ease-in-out ${(!isCollapsed || isMobile) && expanded.includes(item.title) ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}>
-                                    <div className="ml-4 pl-4 border-l border-gray-soft my-1 space-y-1">
-                                        {item.children.map((child) => (
-                                            <NavLink
-                                                key={child.title}
-                                                to={child.path || '#'}
-                                                onClick={alNavegar}
-                                                data-testid={`layout-sidebar-nav-child-${toTestId(child.title)}`}
-                                                className={({ isActive }) => `
-                                                    flex items-center gap-3 px-4 py-2 text-sm rounded-md transition-all
-                                                    ${isActive ? 'text-primary bg-primary-pale font-medium' : 'text-gray hover:text-primary hover:bg-gray-pale'}
-                                                `}
-                                            >
-                                                {child.icon}
-                                                {child.title}
-                                            </NavLink>
-                                        ))}
+                                    <div inert={!abierto} className={`overflow-hidden transition-all duration-300 ease-in-out ${abierto ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}>
+                                        <div className="ml-4 pl-4 border-l border-gray-soft my-1 space-y-1">
+                                            {item.children.map((child) => (
+                                                <NavLink
+                                                    key={child.title}
+                                                    to={child.path || '#'}
+                                                    onClick={alNavegar}
+                                                    data-testid={`layout-sidebar-nav-child-${toTestId(child.title)}`}
+                                                    className={({ isActive }) => `
+                                                        flex items-center gap-3 px-4 py-2 text-sm rounded-md transition-all
+                                                        ${isActive ? 'text-primary bg-primary-pale font-medium' : 'text-gray hover:text-primary hover:bg-gray-pale'}
+                                                    `}
+                                                >
+                                                    {child.icon}
+                                                    <span>{child.title}</span>
+                                                </NavLink>
+                                            ))}
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        ) : (
-                            <NavLink
-                                to={item.path || '#'}
-                                onClick={alNavegar}
-                                data-testid={`layout-sidebar-nav-link-${toTestId(item.title)}`}
-                                className={({ isActive }) => `
-                                    flex items-center gap-3 px-[22px] py-3 rounded-lg text-sm transition-colors
-                                    ${isActive ? 'text-primary bg-primary-pale font-semibold' : 'text-gray hover:bg-gray-pale hover:text-primary'}
-                                `}
-                                title={isCollapsed && !isMobile ? item.title : ''}
-                            >
-                                {item.icon}
-                                <span aria-hidden={textoOculto} className={claseTexto}>{item.title}</span>
-                            </NavLink>
-                        )}
-                    </div>
-                ))}
+                            ) : (
+                                <NavLink
+                                    to={item.path || '#'}
+                                    onClick={alNavegar}
+                                    data-testid={`layout-sidebar-nav-link-${toTestId(item.title)}`}
+                                    className={({ isActive }) => `
+                                        flex items-center gap-3 px-[22px] py-3 rounded-lg text-sm transition-colors
+                                        ${isActive ? 'text-primary bg-primary-pale font-semibold' : 'text-gray hover:bg-gray-pale hover:text-primary'}
+                                    `}
+                                    title={isCollapsed && !isMobile ? item.title : ''}
+                                >
+                                    {item.icon}
+                                    <span aria-hidden={textoOculto} className={claseTexto}>{item.title}</span>
+                                </NavLink>
+                            )}
+                        </div>
+                    );
+                })}
             </nav>
         </div>
     );

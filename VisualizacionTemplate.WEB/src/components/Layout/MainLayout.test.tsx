@@ -34,6 +34,8 @@ const anchoDeVentana = (ancho: number) => {
     act(() => { window.dispatchEvent(new Event('resize')); });
 };
 
+const INFORMES = ['Análisis Corto Plazo', 'Análisis Largo Plazo', 'Gráficas 4 en 1', 'Gráficas 4 en 1 Rx', 'Visuales Presidencia'];
+
 describe('MainLayout', () => {
     beforeEach(() => {
         window.innerWidth = 1280;
@@ -44,8 +46,8 @@ describe('MainLayout', () => {
         montar('/healthcheck');
 
         expect(await screen.findByText('AM')).toBeInTheDocument();
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('HealthCheck');
-        expect(document.title).toBe(`HealthCheck | ${nombreApp}`);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Configuración > HealthCheck');
+        expect(document.title).toBe(`Configuración > HealthCheck | ${nombreApp}`);
         expect(screen.getByText('ana@tq.com.co')).toBeInTheDocument();
         expect(screen.getByText('diagnóstico')).toBeInTheDocument();
     });
@@ -60,7 +62,7 @@ describe('MainLayout', () => {
     it('navega desde el menú y colapsa la barra lateral', async () => {
         montar('/');
 
-        await userEvent.click(await screen.findByTestId('layout-sidebar-nav-link-healthcheck'));
+        await userEvent.click(await screen.findByTestId('layout-sidebar-nav-child-healthcheck'));
         expect(screen.getByText('diagnóstico')).toBeInTheDocument();
 
         await userEvent.click(screen.getByTestId('layout-header-menu-button'));
@@ -71,7 +73,7 @@ describe('MainLayout', () => {
         montar('/');
         const menu = await screen.findByTestId('layout-sidebar-container');
 
-        await userEvent.click(await screen.findByTestId('layout-sidebar-nav-link-healthcheck'));
+        await userEvent.click(await screen.findByTestId('layout-sidebar-nav-child-healthcheck'));
         expect(menu).toHaveClass('w-72');
 
         await userEvent.click(screen.getByTestId('layout-sidebar-nav'));
@@ -108,7 +110,7 @@ describe('MainLayout', () => {
         anchoDeVentana(500);
         await userEvent.click(screen.getByTestId('layout-header-menu-button'));
 
-        await userEvent.click(screen.getByTestId('layout-sidebar-nav-link-healthcheck'));
+        await userEvent.click(screen.getByTestId('layout-sidebar-nav-child-healthcheck'));
 
         expect(screen.getByText('diagnóstico')).toBeInTheDocument();
         expect(screen.getByTestId('layout-sidebar-container')).toHaveClass('-translate-x-full');
@@ -121,7 +123,48 @@ describe('MainLayout', () => {
 
         expect(await screen.findByText('luis@tq.com.co')).toBeInTheDocument();
         expect(screen.getByTestId('layout-sidebar-nav-link-inicio')).toBeInTheDocument();
-        expect(screen.queryByTestId('layout-sidebar-nav-link-healthcheck')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('layout-sidebar-nav-child-healthcheck')).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['Administrador', ANA, ['Inicio'], [...INFORMES, 'Configuración meses', 'Patrón de Diapositivas', 'HealthCheck']],
+        ['Planner', LUIS, ['Inicio'], ['Tabla', 'SOMóvil', 'Gráfica', ...INFORMES, 'Catálogo Herramientas']],
+    ])('CA-07-05 el %s ve en el menú solo las opciones de su rol', async (_rol, usuario, enlaces, hijos) => {
+        vi.spyOn(userManager, 'getUser').mockResolvedValue(usuario);
+        montar('/');
+        await screen.findByTestId('layout-sidebar-nav-group-configuracion');
+
+        const textos = (tipo: string) => screen.getAllByTestId(new RegExp(`^layout-sidebar-nav-${tipo}-`)).map(e => e.lastElementChild?.textContent);
+        expect(textos('link')).toEqual(enlaces);
+        expect(textos('child')).toEqual(hijos);
+    });
+
+    it('los grupos empiezan abiertos y se pliegan y despliegan', async () => {
+        montar('/');
+        const grupo = await screen.findByTestId('layout-sidebar-nav-group-configuracion');
+        const opciones = screen.getByTestId('layout-sidebar-nav-child-healthcheck').closest('.overflow-hidden');
+        expect(grupo).toHaveAttribute('aria-expanded', 'true');
+        expect(opciones).not.toHaveAttribute('inert');
+
+        await userEvent.click(grupo);
+        expect(grupo).toHaveAttribute('aria-expanded', 'false');
+        expect(opciones).toHaveAttribute('inert');
+
+        await userEvent.click(grupo);
+        expect(grupo).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('con el menú colapsado, un clic en un grupo plegado abre el menú y lo despliega', async () => {
+        montar('/');
+        const grupo = await screen.findByTestId('layout-sidebar-nav-group-configuracion');
+        await userEvent.click(grupo);
+        await userEvent.click(screen.getByTestId('layout-header-menu-button'));
+        expect(screen.getByTestId('layout-sidebar-container')).toHaveClass('w-20');
+
+        await userEvent.click(grupo);
+
+        expect(screen.getByTestId('layout-sidebar-container')).toHaveClass('w-72');
+        expect(grupo).toHaveAttribute('aria-expanded', 'true');
     });
 
     it('oculta un grupo del menú cuando el rol no puede ver ninguno de sus hijos', async () => {
@@ -170,6 +213,16 @@ describe('App', () => {
 
         expect(await screen.findByTestId('inicio-informes')).toBeInTheDocument();
         expect(screen.getByTestId('layout-sidebar-nav')).toBeInTheDocument();
+    });
+
+    it('un informe muestra «Próximamente» a cualquier rol', async () => {
+        vi.spyOn(userManager, 'getUser').mockResolvedValue(ANA);
+        window.history.pushState({}, '', '/informes/visuales-presidencia');
+
+        render(<AuthProvider><App /></AuthProvider>);
+
+        expect(await screen.findByTestId('proximamente-pagina')).toHaveTextContent('Próximamente');
+        window.history.pushState({}, '', '/');
     });
 
     it('niega una pantalla restringida a un rol sin permiso, dentro del layout', async () => {

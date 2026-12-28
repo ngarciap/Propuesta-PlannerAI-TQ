@@ -10,6 +10,7 @@ import { useAuth } from './auth/useAuth';
 import { AuthCallback } from './pages/AuthCallback';
 import { Inicio } from './pages/Inicio';
 import { LoggedOut } from './pages/LoggedOut';
+import { Proximamente } from './pages/Proximamente';
 
 import ConfiguracionPage from './modules/configuracion/pages/ConfiguracionPage';
 import HealthCheckPage from './modules/healthcheck/pages/HealthCheckPage';
@@ -47,8 +48,10 @@ const rutas = createRoutesFromElements(
       <Route path="planeacion" element={<RequireRol roles={[ROLES.PLANNER]}><ConPlanesCargados><PlaneacionPage /></ConPlanesCargados></RequireRol>} />
       <Route path="so-movil" element={<RequireRol roles={[ROLES.PLANNER]}><ConPlanesCargados><SoMovilPage /></ConPlanesCargados></RequireRol>} />
       <Route path="grafica" element={<RequireRol roles={[ROLES.PLANNER]}><ConPlanesCargados><GraficaPage /></ConPlanesCargados></RequireRol>} />
+      <Route path="informes/*" element={<Proximamente />} />
       <Route path="herramientas" element={<RequireRol roles={[ROLES.PLANNER]}><HerramientasPage /></RequireRol>} />
       <Route path="configuracion" element={<RequireRol roles={[ROLES.ADMIN]}><ConfiguracionPage /></RequireRol>} />
+      <Route path="patron-diapositivas" element={<RequireRol roles={[ROLES.ADMIN]}><Proximamente /></RequireRol>} />
       <Route path="healthcheck" element={<RequireRol roles={[ROLES.ADMIN]}><HealthCheckPage /></RequireRol>} />
 
 

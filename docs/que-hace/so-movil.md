@@ -4,7 +4,7 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
 
 ## Qué hace hoy
 
-- Pantalla propia en el menú «Planeación SOMóvil», solo para el rol Planner. Dibuja la hoja «SO Movil» del libro de presupuesto de mercados con
+- Pantalla propia en el menú, «Planeación > SOMóvil», solo para el rol Planner. Dibuja la hoja «SO Movil» del libro de presupuesto de mercados con
   su formato: bordes, anchos y altos al 100 % y la columna de meses en el medio. Las columnas espaciadoras vacías entre bloques
   miden 16 px para no abrir huecos; las cifras, porcentajes y ritmos van a la derecha y los encabezados centrados. La fuente es la de la
   aplicación.

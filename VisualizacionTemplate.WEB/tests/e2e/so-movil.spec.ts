@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.describe('SO Móvil', () => {
     test('CA-09-03 CA-09-22 el Planner digita la Nueva Proyección de un mercado, la guarda y la cuadrícula la muestra', async ({ page }) => {
         await page.goto('/');
-        await page.getByTestId('layout-sidebar-nav-link-planeacion-somovil').click();
+        await page.getByTestId('layout-sidebar-nav-child-somovil').click();
 
         const informe = page.getByTestId('planeacion-somovil-informe');
         await expect(informe).toHaveAttribute('data-estado', 'listo');
@@ -28,7 +28,7 @@ test.describe('SO Móvil', () => {
         await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar$/);
         await expect(page.getByTestId('somovil-guardar')).toBeDisabled();
 
-        await page.getByTestId('layout-sidebar-nav-link-planeacion-tabla').click();
+        await page.getByTestId('layout-sidebar-nav-child-tabla').click();
         await page.getByTestId('contexto-tipo-venta').selectOption('Institucional');
         await expect(page.getByTestId('planeacion-cuadricula')).toHaveAttribute('data-estado', 'listo');
         await expect(page.getByTestId('celda-mercado-dolor-y-fiebre-1')).toHaveText('99.999');
@@ -36,7 +36,7 @@ test.describe('SO Móvil', () => {
 
     test('CA-09-11 CA-09-12 CA-09-13 lo digitado queda en amarillo, se guarda en la base y deshacer vuelve a lo guardado', async ({ page }) => {
         await page.goto('/');
-        await page.getByTestId('layout-sidebar-nav-link-planeacion-somovil').click();
+        await page.getByTestId('layout-sidebar-nav-child-somovil').click();
         await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
         await page.getByTestId('somovil-pais').selectOption('Ecuador');
         await page.getByTestId('somovil-linea').selectOption('Vitaminas');
@@ -127,10 +127,10 @@ test.describe('SO Móvil', () => {
         await expect(informe).toHaveAttribute('data-estado', 'listo');
         await expect(noviembre).toHaveText('88.888');
 
-        await page.getByTestId('layout-sidebar-nav-link-grafica').click();
+        await page.getByTestId('layout-sidebar-nav-child-grafica').click();
         await expect(page.getByTestId('grafica-escenario-2026-11')).toHaveText('88,9');
 
-        await page.getByTestId('layout-sidebar-nav-link-planeacion-tabla').click();
+        await page.getByTestId('layout-sidebar-nav-child-tabla').click();
         await page.getByTestId('contexto-pais').selectOption('Ecuador');
         await page.getByTestId('contexto-tipo-venta').selectOption('Institucional');
         await page.getByTestId('contexto-ano').selectOption('2026');
@@ -173,7 +173,7 @@ test.describe('SO Móvil', () => {
         await page.getByTestId('somovil-guardar').click();
         await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar$/);
         await expect(page.getByTestId('somovil-guardar')).toBeDisabled();
-        await page.getByTestId('layout-sidebar-nav-link-planeacion-tabla').click();
+        await page.getByTestId('layout-sidebar-nav-child-tabla').click();
         await page.getByTestId('contexto-pais').selectOption('Ecuador');
         await page.getByTestId('contexto-linea').selectOption('Cuidado personal');
         await expect(page.getByTestId('celda-marca-marca-f-participacion-1')).toHaveText('25,5 %');
@@ -355,7 +355,7 @@ test.describe('SO Móvil', () => {
         await expect(page.getByTestId('somovil-mercado')).toHaveValue('Dolor y fiebre');
         await expect(enero).toHaveClass(/bg-pending-soft/);
 
-        await page.getByTestId('layout-sidebar-nav-link-planeacion-tabla').click();
+        await page.getByTestId('layout-sidebar-nav-child-tabla').click();
         await expect(page.getByTestId('sin-guardar')).toBeVisible();
         await page.getByTestId('sin-guardar-confirm-button').click();
         await expect(page.getByTestId('planeacion-cuadricula')).toHaveAttribute('data-estado', 'listo');

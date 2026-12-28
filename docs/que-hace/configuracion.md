@@ -1,10 +1,10 @@
-# Configuración (`/configuracion`)
+# Configuración meses (`/configuracion`)
 
 Especificación: PAN-07 en `especificaciones/`. Decisión de arquitectura: [ADR 0006](../adr/0006-corte-de-reales-configurable.md).
 
 ## Qué hace hoy
 
-- Solo el rol Administrador ve la opción «Configuración» del menú y puede abrir la pantalla; los endpoints también exigen ese rol.
+- Solo el rol Administrador ve la opción «Configuración meses», en el grupo Configuración del menú, y puede abrir la pantalla; los endpoints también exigen ese rol.
 - Define el último mes que se toma como real. Hay un solo corte para todos los países y usuarios, y lo siguen
   [Planeación Tabla](espacio-de-planeacion.md), [SO Móvil](so-movil.md), la [Gráfica](grafica.md) y el [asistente](asistente.md), con todo
   lo que depende de él: revisión visible, Cump. %, ventanas históricas y meses bloqueados.

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.describe('Espacio de planeación', () => {
     test('el Planner fija una cifra, aprueba una propuesta del asistente y la revierte', async ({ page }) => {
         await page.goto('/');
-        await page.getByTestId('layout-sidebar-nav-link-planeacion-tabla').click();
+        await page.getByTestId('layout-sidebar-nav-child-tabla').click();
 
         const cuadricula = page.getByTestId('planeacion-cuadricula');
         await expect(cuadricula).toHaveAttribute('data-estado', 'listo');
