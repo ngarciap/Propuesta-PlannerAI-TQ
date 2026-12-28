@@ -16,7 +16,7 @@ ado: pendiente
 **Fuera de alcance:** las tablas de TACC, crecimientos y pendientes de la presentación; arrastrar barras u objetivos con el ratón; editar el año en curso; exportar a PowerPoint; los niveles laboratorio y segmento.
 **Quién lo usa:** el Planner, durante el ciclo de presupuesto y en cada revisión trimestral.
 
-- **RN-114** 🟩 La gráfica edita el mismo plan de PAN-01 y PAN-09, con sus reglas: solo el año siguiente (RN-86), el mercado con un mercado filtrado (RN-80), y la participación con una marca (RN-109). La evacuación no se digita aquí: es el resultado de mercado × participación.
+- **RN-114** 🟩 La gráfica edita el mismo plan de PAN-01 y PAN-09, con sus reglas: solo el año siguiente (RN-86), el mercado con un mercado filtrado (RN-80), y la participación con una marca (RN-109). La evacuación no se muestra ni se digita aquí: es el resultado de mercado × participación y se ve en PAN-09.
 - **RN-115** 🟩 La gráfica conserva los colores, las series, el orden de las filas y la tabla alineada de la presentación «Gráficas Mercados TQ».
 
 ## Filtros
@@ -33,7 +33,7 @@ ado: pendiente
 
 ## Gráfica y tabla
 
-**Qué ve:** a la izquierda siete años, un espacio y treinta meses, de julio del año anterior a diciembre del siguiente. En el eje MCDO, barras del mercado: real gris, presupuesto rosado y escenario azul. En el eje SOM, una línea por marca (las de TQ en rojo), la Vta Normalizada verde punteada y los objetivos en rombos, rojo el presupuesto y azul el escenario. Dos tendencias punteadas del mercado: negra de corto plazo y gris de largo plazo. Debajo, la tabla con las mismas series, cada columna bajo su mes, y al final la evacuación del escenario.
+**Qué ve:** a la izquierda siete años, un espacio y treinta meses, de julio del año anterior a diciembre del siguiente. En el eje MCDO, barras del mercado: real gris, presupuesto rosado y escenario azul. En el eje SOM, una línea por marca (las de TQ en rojo), la Vta Normalizada verde punteada y los objetivos en rombos, rojo el presupuesto y azul el escenario. Dos tendencias punteadas del mercado: negra de corto plazo y gris de largo plazo. Debajo, la tabla con las mismas series, cada columna bajo su mes.
 **Qué puede hacer:**
 1. Filtra un mercado y, para la participación, una marca.
 2. Digita la cifra de un mes del año siguiente en la tabla y confirma con Enter; la gráfica se redibuja (RN-92).
@@ -47,10 +47,11 @@ ado: pendiente
 **Captura:** `planeacion-grafica-informe`
 
 - **RN-116** 🟩 Las columnas de año muestran el promedio mensual del mercado y la participación como Σ evacuación ÷ Σ mercado del año. El año en curso suma el real y, en los meses abiertos, el escenario; su barra es azul.
-- **RN-117** 🟩 El mercado y la evacuación se muestran en miles de la unidad de la fuente (miles de millones de pesos para Colombia) con un decimal, y la participación en puntos sin el signo %.
+- **RN-117** 🟩 El mercado se muestra y se digita en miles de la unidad de la fuente (miles de millones de pesos para Colombia) con un decimal, y la participación en puntos sin el signo %.
 - **RN-118** 🟩 Se ven diez marcas: todas las de TQ y los competidores de mayor participación en los últimos 12 meses, de mayor a menor; las demás van en «Resto de Competidores».
 - **RN-119** 🟩 Cada revisión se ve desde el primer mes de su trimestre; el escenario PPTO, solo en el año siguiente.
 - **RN-122** 🟩 Las dos filas que se planean llevan de fondo el tono claro de su variable en SO Móvil: mercado azul y participación rosado. Lo que está sin guardar se ve en amarillo.
+- **RN-123** 🟩 La gráfica aprovecha el alto libre de la pantalla: crece con ella y la tabla queda debajo; en pantallas bajas conserva un alto mínimo y la página se desplaza.
 - **RN-120** 🟩 La fila «Mcdo» queda vacía después del cierre — porque la presentación repite ahí la cifra de la revisión.
 
 **Insumo:** datos sintéticos con real hasta octubre de 2026.
@@ -58,12 +59,13 @@ ado: pendiente
 - **CA-11-02** Doce marcas en el mercado → la tabla lista diez de mayor a menor participación y suma las demás en «Resto de Competidores».
 - **CA-11-03** Escenario «4TA. REV.» → muestra «Mcdo IV Rev» desde oct-26, y el real termina en oct-26.
 - **CA-11-04** Mercado «(Todos)» → no se edita y se lee «Filtre un mercado para planear.»; con mercado se edita solo el mercado del año siguiente, y con marca también su participación.
-- **CA-11-05** Con una marca, digita mercado 88,0 y participación 25,0 en dic-27 → las celdas quedan en amarillo, la evacuación muestra 22,0 y se mueven la barra y el rombo.
+- **CA-11-05** Con una marca, digita mercado 88,0 y participación 25,0 en dic-27 → las celdas quedan en amarillo y se mueven la barra y el rombo.
 - **CA-11-11** Abre la pantalla → solo las filas del mercado y del objetivo de participación del escenario tienen fondo de color; una cifra digitada se ve en amarillo.
-- **CA-11-12** Con una marca elegida, intenta digitar en la fila de evacuación → no se edita; muestra el resultado del plan.
+- **CA-11-12** Abre la pantalla → la tabla no tiene filas de evacuación.
+- **CA-11-13** Agranda la ventana → la gráfica crece y la tabla baja, sin que aparezca desplazamiento vertical.
 - **CA-11-06** Compara con la presentación → cada serie usa su mismo color y forma.
 - **CA-11-07** Digita «-5» → la celda queda en rojo y el plan no cambia.
-- **CA-11-08** Guarda mercado 88,0 en dic-27 → SO Móvil muestra 88.000 en diciembre de la Nueva Proyección.
+- **CA-11-08** Guarda mercado 88,0 en dic-27 → SO Móvil muestra 88.000 en diciembre de la Nueva Proyección y, con participación 25,0, una evacuación de 22.000.
 
 ## Lo que no hace
 
@@ -78,4 +80,4 @@ ado: pendiente
 | 0.2 | 2026-12-28 | RN-121 y CA-11-09: escenario compartido con SO Móvil, predeterminado PPTO; CA-11-03 ajustado | Pedido del Planner | — | Líder del proyecto |
 | 0.3 | 2026-12-28 | Abre con el primer mercado y la primera marca elegidos (CA-11-10) | Pedido del Planner | — | Líder del proyecto |
 | 0.4 | 2026-12-28 | RN-122 y CA-11-11: fondo de color en las filas que se planean | Pedido del Planner | — | Líder del proyecto |
-| 0.5 | 2026-12-28 | La evacuación deja de digitarse en la Gráfica y queda como resultado: RN-114, RN-122, CA-11-04 y CA-11-11 ajustados; CA-11-12 | Pedido del Planner | — | Líder del proyecto |
+| 0.5 | 2026-12-28 | La evacuación sale de la Gráfica y queda como resultado en SO Móvil: RN-114, RN-122, CA-11-04 y CA-11-11 ajustados; CA-11-12. RN-123 y CA-11-13: la gráfica llena el alto de la pantalla | Pedido del Planner | — | Líder del proyecto |

@@ -17,7 +17,7 @@ export default function GraficaPage() {
     const opcion = useMemo(() => grafica && opcionGrafica(grafica), [grafica]);
 
     return (
-        <div className="space-y-3 p-4">
+        <div className="flex min-h-[calc(100dvh-130px)] flex-col space-y-3 p-4">
             {error && (
                 <div role="alert" data-testid="grafica-error" className="flex items-start justify-between gap-3 rounded-lg bg-error-soft px-4 py-2 text-sm text-error-fore">
                     <span>{error}</span>
@@ -41,8 +41,8 @@ export default function GraficaPage() {
                         <span data-testid="grafica-estado-edicion">{estadoEdicion}</span>
                     </section>
                     <section data-testid="planeacion-grafica-informe" data-estado={cargando ? 'cargando' : 'listo'} aria-busy={cargando}
-                        className="overflow-x-auto bg-white">
-                        <div className="@container min-w-[1600px] py-3">
+                        className="flex flex-1 flex-col overflow-x-auto bg-white">
+                        <div className="@container flex min-w-[1600px] flex-1 flex-col pt-3">
                             <header className="flex items-end justify-between pr-[3.86%] pl-[5%] text-grafica-titulo">
                                 <div>
                                     <h2 className="text-[1.25cqw]">{filtros.mercado ?? filtros.linea ?? 'Total Mercado'} - {filtros.pais}</h2>
@@ -52,7 +52,9 @@ export default function GraficaPage() {
                                     Año {grafica.ano} ({unidad(filtros.pais)}) {mostrarCifra(grafica.total_ano, 'real')}
                                 </span>
                             </header>
-                            <Chart option={opcion} data-testid="grafica-chart" className="h-[13cqw] rounded-none! border-0! shadow-none!" />
+                            <div className="relative max-h-[26cqw] min-h-[16cqw] flex-1">
+                                <Chart option={opcion} data-testid="grafica-chart" className="absolute inset-0 h-full rounded-none! border-0! shadow-none!" />
+                            </div>
                             <TablaGrafica grafica={grafica} fijadosDe={fijadosDe} pendientesDe={pendientesDe}
                                 onEditar={(variable, mes, valor) => void editar(variable, mes, valor)} />
                             <footer className="flex justify-between px-1 pt-3 text-[0.65cqw] text-grafica-pie">

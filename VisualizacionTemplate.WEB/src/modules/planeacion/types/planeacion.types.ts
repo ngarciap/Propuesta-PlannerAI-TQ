@@ -168,7 +168,7 @@ export interface SolicitudSoMovil {
 }
 
 export type GrupoGrafica = 'real' | 'ppto' | 'escenario' | 'normalizada' | 'tq' | 'competidor' | 'resto' | 'total_tq'
-    | 'obj_ppto' | 'obj_escenario' | 'evacuacion';
+    | 'obj_ppto' | 'obj_escenario';
 
 export interface FilaGrafica {
     grupo: GrupoGrafica;

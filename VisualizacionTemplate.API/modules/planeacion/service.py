@@ -923,7 +923,6 @@ def grafica(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.Grafica:
     nombre_foco = sol.marca or "Total TQ"
     fila("obj_ppto", f"{nombre_foco} (Obj Ppto {ano})", presupuesto(foco), mercado_ppto)
     fila("obj_escenario", f"{nombre_foco} (Obj {nombre_escenario})", evacuacion_objetivo, mercado_objetivo, editable=sol.marca is not None)
-    fila("evacuacion", f"Evac. {nombre_foco} ({nombre_escenario})", evacuacion_objetivo)
 
     anual = _por_ano(mercado_estimado)
     return s.Grafica(

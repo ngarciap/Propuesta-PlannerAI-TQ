@@ -47,12 +47,11 @@ describe('opcionGrafica', () => {
         expect(serie('Marca A (Obj IV Rev)')).toMatchObject({ symbol: 'diamond', itemStyle: { color: GRAFICA_OBJ_ESCENARIO }, lineStyle: { width: 0 } });
     });
 
-    it('no dibuja el resto, el total TQ ni la evacuación, que solo van en la tabla', () => {
+    it('no dibuja el resto ni el total TQ, que solo van en la tabla', () => {
         const nombres = series().map((s) => s.name);
 
         expect(nombres).not.toEqual(expect.arrayContaining(['Resto de Competidores']));
         expect(nombres).not.toEqual(expect.arrayContaining(['Total TQ Corp']));
-        expect(nombres).not.toEqual(expect.arrayContaining(['Evac. Marca A (IV Rev)']));
         expect(nombres.slice(-2)).toEqual(['Tendencia de largo plazo', 'Tendencia de corto plazo']);
     });
 });

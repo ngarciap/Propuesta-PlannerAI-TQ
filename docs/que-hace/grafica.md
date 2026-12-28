@@ -5,15 +5,16 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
 ## Qué hace hoy
 
 - Pantalla propia en el menú «Gráfica», solo para el rol Planner. Reproduce la gráfica de la presentación «Gráficas Mercados TQ»: mismos
-  colores, series y proporciones, con la tabla alineada debajo. Todo escala con el ancho; por debajo de 1.600 px se desplaza
+  colores y series, con la tabla alineada debajo. Todo escala con el ancho, y la gráfica además crece hasta llenar el alto libre de la
+  pantalla; por debajo de 1.600 px se desplaza
   horizontalmente y los nombres de las filas quedan fijos.
 - **Eje de tiempo:** siete años (promedio mensual), un espacio y los meses de julio del año anterior a diciembre del siguiente.
 - **Series:** barras de mercado real, PPTO y escenario; una línea por marca (todas las de TQ, en rojo, y competidores hasta completar
   diez); Vta Normalizada; rombos de los objetivos de participación; y las tendencias de corto (13 meses) y largo plazo (36 meses). El
-  resto de competidores, el total TQ y la evacuación solo van en la tabla.
-- **Unidades:** mercado y evacuación en miles de la unidad de la fuente con un decimal; participación en puntos, sin %.
+  resto de competidores y el total TQ solo van en la tabla.
+- **Unidades:** mercado en miles de la unidad de la fuente con un decimal; participación en puntos, sin %.
 - **Edición:** en la tabla, de enero a diciembre del año siguiente: el mercado con un mercado filtrado, y la participación
-  objetivo con una marca. La evacuación no se digita aquí: su fila es el resultado del plan. Si la evacuación de un mes se digitó en SO
+  objetivo con una marca. La evacuación no aparece en esta pantalla: es el resultado del plan y se ve en SO Móvil. Si la evacuación de un mes se digitó en SO
   Móvil, cambiar el mercado de ese mes la mantiene y mueve la participación; digitar la participación la reemplaza. Es el mismo plan de [SO Móvil](so-movil.md) y [Planeación Tabla](espacio-de-planeacion.md), con el mismo
   amarillo, «Guardar», «Deshacer» y aviso ([Guardar y deshacer](guardar-planes.md)). En las cifras la coma es decimal; sin coma, el
   punto también lo es.

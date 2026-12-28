@@ -24,7 +24,7 @@ test.describe('Gráfica', () => {
         };
         await digitar('grafica-escenario-2027-12', '88,0');
         await digitar('grafica-obj_escenario-2027-12', '25,0');
-        await expect(page.getByTestId('grafica-evacuacion-2027-12')).toHaveText('22,0');
+        await expect(page.getByTestId('grafica-tabla')).not.toContainText(/evac/i);
 
         await page.getByTestId('grafica-guardar').click();
         await expect(page.getByTestId('grafica-guardar')).toHaveText(/Guardar$/);
@@ -60,7 +60,7 @@ test.describe('Gráfica', () => {
         await expect(page.getByTestId('planeacion-grafica-informe')).toHaveAttribute('data-estado', 'listo');
 
         for (const [fila, fondo] of [
-            ['escenario', 'rgb(218, 238, 243)'], ['obj_escenario', 'rgb(242, 220, 219)'], ['evacuacion', 'rgb(255, 255, 255)'], ['real', 'rgb(255, 255, 255)'],
+            ['escenario', 'rgb(218, 238, 243)'], ['obj_escenario', 'rgb(242, 220, 219)'], ['real', 'rgb(255, 255, 255)'],
         ]) {
             await expect(page.getByTestId(`grafica-fila-${fila}`)).toHaveCSS('background-color', fondo);
             await expect(page.getByTestId(`grafica-fila-${fila}`).getByRole('rowheader')).toHaveCSS('background-color', fondo);
@@ -71,6 +71,23 @@ test.describe('Gráfica', () => {
         await page.getByTestId('grafica-escenario-2027-01-input').fill('70,0');
         await page.getByTestId('grafica-escenario-2027-01-input').press('Enter');
         await expect(enero).toHaveCSS('background-color', 'rgb(255, 246, 199)');
+    });
+
+    test('CA-11-13 la gráfica crece hasta llenar el alto de la pantalla sin obligar a desplazarse', async ({ page }) => {
+        const alto = async () => (await page.getByTestId('grafica-chart').boundingBox())!.height;
+        await page.setViewportSize({ width: 1920, height: 1000 });
+        await page.goto('/grafica');
+        await expect(page.getByTestId('grafica-chart')).toHaveAttribute('data-estado', 'listo');
+        const antes = await alto();
+        expect(antes).toBeGreaterThan(250);
+
+        await page.setViewportSize({ width: 1920, height: 1100 });
+
+        await expect.poll(alto).toBeGreaterThan(antes + 50);
+        await expect.poll(async () => await alto() - (await page.getByTestId('grafica-chart').locator('svg').boundingBox())!.height).toBeLessThan(1);
+        await expect(page.getByText('Cierre Mercados')).toBeInViewport({ ratio: 1 });
+        const pagina = (await page.locator('html').boundingBox())!;
+        expect(pagina.height).toBeLessThanOrEqual(1100);
     });
 
     test('CA-11-01 cada columna de la tabla queda debajo de su mes en la gráfica', async ({ page }) => {

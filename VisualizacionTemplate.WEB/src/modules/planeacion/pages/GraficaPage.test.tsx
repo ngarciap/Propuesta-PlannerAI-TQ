@@ -49,6 +49,7 @@ describe('GraficaPage', () => {
 
         expect(await screen.findByTestId('grafica-escenario')).toHaveValue('PPTO');
         expect(vi.mocked(planeacionService.grafica).mock.calls[0][0]).toMatchObject({ escenario: 'PPTO', mercado: 'Dolor y fiebre', marca: 'Marca A' });
+        expect(screen.getByTestId('grafica-tabla')).not.toHaveTextContent(/evac/i);
         expect(screen.getByTestId('grafica-real-2025-07')).toHaveTextContent('45,0');
         expect(screen.getByTestId('grafica-real-2026-11')).toBeEmptyDOMElement();
         expect(screen.getByTestId('grafica-marca-a-2026-10')).toHaveTextContent('10,0');
@@ -86,16 +87,6 @@ describe('GraficaPage', () => {
         expect(op.tipo === 'fijar_celdas' && op.valores[mes]).toBeCloseTo(valor);
         await waitFor(() => expect(screen.getByTestId(celda)).toHaveClass('bg-pending-soft'));
         expect(screen.getByTestId('grafica-guardar')).toHaveTextContent('Guardar (1)');
-    });
-
-    it('CA-11-12 la evacuación se ve como resultado y no se digita, ni con una marca elegida', async () => {
-        await filtrar();
-
-        await userEvent.click(screen.getByTestId('grafica-evacuacion-2027-02'));
-
-        expect(screen.getByTestId('grafica-evacuacion-2027-02')).not.toBeEmptyDOMElement();
-        expect(screen.queryByTestId('grafica-evacuacion-2027-02-input')).not.toBeInTheDocument();
-        expect(screen.getByTestId('grafica-obj_escenario-2027-02')).toHaveAttribute('tabindex', '0');
     });
 
     it('CA-11-07 una cifra negativa queda en rojo y no cambia el plan', async () => {

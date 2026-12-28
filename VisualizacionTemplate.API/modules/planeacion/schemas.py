@@ -220,7 +220,7 @@ class SoMovil(BaseModel):
 
 class FilaGrafica(BaseModel):
     grupo: Literal["real", "ppto", "escenario", "normalizada", "tq", "competidor", "resto", "total_tq",
-                   "obj_ppto", "obj_escenario", "evacuacion"]
+                   "obj_ppto", "obj_escenario"]
     nombre: str
     anual: list[Optional[float]] = Field(description="un valor por año de `anos`: promedio mensual o participación del año")
     mensual: list[Optional[float]] = Field(description="un valor por mes de `periodos`")

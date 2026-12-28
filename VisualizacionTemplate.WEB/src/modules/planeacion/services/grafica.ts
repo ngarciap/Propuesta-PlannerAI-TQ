@@ -13,7 +13,7 @@ const HASTA_UN_DECIMAL = new Intl.NumberFormat('es-CO', { maximumFractionDigits:
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const MILES = 1000;
 const PORCENTAJE = 100;
-const DE_CIFRA: GrupoGrafica[] = ['real', 'ppto', 'escenario', 'evacuacion'];
+const DE_CIFRA: GrupoGrafica[] = ['real', 'ppto', 'escenario'];
 
 const COLORES_COMPETIDOR = [
     GRAFICA_SERIE_1, GRAFICA_SERIE_2, GRAFICA_SERIE_3, GRAFICA_SERIE_4, GRAFICA_SERIE_5,

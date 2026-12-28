@@ -70,7 +70,7 @@ def test_ca_11_02_filas_en_el_orden_de_la_grafica_con_diez_marcas_por_participac
 
     assert [f.grupo for f in g.filas] == [
         "real", "ppto", "escenario", "normalizada", "tq", *["competidor"] * 5, "tq", *["competidor"] * 3,
-        "resto", "total_tq", "obj_ppto", "obj_escenario", "evacuacion",
+        "resto", "total_tq", "obj_ppto", "obj_escenario",
     ]
     assert mes(g, fila(g, "resto"), "2026-10") == pytest.approx(0.225)
     assert mes(g, fila(g, "total_tq"), "2026-10") == pytest.approx(0.255)
@@ -138,13 +138,12 @@ def test_las_tendencias_llegan_hasta_diciembre_del_ano_siguiente(datos):
     assert g.tendencia_anual[-1] is None
 
 
-def test_ca_11_05_el_plan_digitado_mueve_barra_participacion_y_evacuacion(datos):
+def test_ca_11_05_el_plan_digitado_mueve_barra_participacion_y_venta_normalizada(datos):
     antes = graficar(datos, mercado="M1", marca="Marca A")
     g = graficar(datos, fijar("mercado", "M1", 5000.0), fijar("participacion", "Marca A", 0.3), mercado="M1", marca="Marca A")
 
     assert mes(g, fila(g, "escenario"), "2027-01") == 5000.0
     assert mes(g, fila(g, "obj_escenario"), "2027-01") == pytest.approx(0.3)
-    assert mes(g, fila(g, "evacuacion"), "2027-01") == pytest.approx(1500.0)
     assert mes(g, fila(g, "normalizada"), "2027-01") != mes(antes, fila(antes, "normalizada"), "2027-01")
 
 
@@ -163,7 +162,8 @@ def test_coincide_con_so_movil_en_el_plan(datos):
     g = service.grafica(datos, s.SolicitudSoMovil(**filtros))
 
     assert fila(g, "escenario").mensual[-12:] == next(c for c in movil.columnas if c.clave == "nueva_1").valores
-    assert fila(g, "evacuacion").mensual[-12:] == next(c for c in movil.evacuacion if c.clave == "nueva_1").valores
+    evacuacion = next(c for c in movil.evacuacion if c.clave == "nueva_1").valores
+    assert [som * m for som, m in zip(fila(g, "obj_escenario").mensual[-12:], fila(g, "escenario").mensual[-12:])] == pytest.approx(evacuacion)
 
 
 def test_endpoint_responde_y_rechaza_filtros_invalidos(cliente, monkeypatch, tmp_path):
