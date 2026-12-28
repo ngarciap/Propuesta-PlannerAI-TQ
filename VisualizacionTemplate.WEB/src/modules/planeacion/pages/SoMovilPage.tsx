@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { planeacionService } from '../services/PlaneacionService';
 import {
     FILA_DE_EXCEL, RITMO_DE_EXCEL, celda, claveDeColumna, formatoRitmo, moneda, promedioSinAtipicos, ritmos, textoCelda,
@@ -68,6 +69,9 @@ export default function SoMovilPage() {
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const ultimaSolicitud = useRef(0);
+    const informeRef = useRef<HTMLElement>(null);
+    const asistenteAbierto = useOutletContext<{ asistenteAbierto: boolean } | null>()?.asistenteAbierto ?? false;
+    const hayInforme = informe !== null;
     const planesActuales = useRef(planes);
     planesActuales.current = planes;
     const consultados = useRef<Planes | null>(null);
@@ -99,6 +103,17 @@ export default function SoMovilPage() {
             })
             .catch((e: Error) => { setError(e.message); setCargando(false); });
     }, []);
+
+    useEffect(() => {
+        const el = informeRef.current;
+        if (!asistenteAbierto || !el || typeof ResizeObserver === 'undefined') return;
+        const alFinal = () => { el.scrollLeft = el.scrollWidth; };
+        alFinal();
+        const observador = new ResizeObserver(alFinal);
+        observador.observe(el);
+        const fin = setTimeout(() => observador.disconnect(), 600);
+        return () => { clearTimeout(fin); observador.disconnect(); };
+    }, [asistenteAbierto, hayInforme]);
 
     useEffect(() => {
         if (filtros) void consultar(filtros, planesActuales.current);
@@ -271,7 +286,7 @@ export default function SoMovilPage() {
                         </span>
                         <span className="ml-auto">Real hasta el mes {informe.mes_corte} de {informe.ano} · datos sintéticos</span>
                     </section>
-                    <section data-testid="planeacion-somovil-informe" data-estado={cargando ? 'cargando' : 'listo'} aria-busy={cargando}
+                    <section ref={informeRef} data-testid="planeacion-somovil-informe" data-estado={cargando ? 'cargando' : 'listo'} aria-busy={cargando}
                         className="overflow-x-auto bg-white">
                         <table className={`table-fixed border-collapse ${ANCHO_TABLA}`}>
                             <colgroup>{COLUMNAS.map(([letra, ancho]) => <col key={letra} className={ancho} />)}</colgroup>

@@ -100,7 +100,7 @@ describe('PanelAsistente', () => {
     it('rn_99 sin un plan abierto el chat explica qué hacer y no deja escribir', async () => {
         await montar(<p>inicio</p>);
 
-        expect(screen.getByTestId('asistente-contexto')).toHaveTextContent('Abra Planeación o SO Móvil');
+        expect(screen.getByTestId('asistente-contexto')).toHaveTextContent('Abra Planeación SOMóvil o Planeación Tabla');
         expect(screen.getByTestId('asistente-entrada')).toBeDisabled();
         expect(screen.getByTestId('asistente-microfono')).toBeDisabled();
     });

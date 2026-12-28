@@ -1,5 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { createMemoryRouter, Outlet, RouterProvider } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { planeacionService } from '../services/PlaneacionService';
 import type { ColumnaSoMovil, SoMovil, SolicitudSoMovil } from '../types/planeacion.types';
@@ -204,5 +206,23 @@ describe('SoMovilPage', () => {
             expect(enero()).toHaveClass('bg-pending-soft');
             expect(screen.getByTestId('somovil-guardar')).toHaveTextContent('Guardar (1)');
         });
+    });
+
+    it('al abrir el panel del asistente la tabla se desplaza al extremo derecho', async () => {
+        vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+        const Layout = () => {
+            const [abierto, setAbierto] = useState(false);
+            return <><button data-testid="abrir" onClick={() => setAbierto(true)} /><Outlet context={{ asistenteAbierto: abierto }} /></>;
+        };
+        const router = createMemoryRouter([{ element: <Layout />, children: [{ path: '/', element: <SoMovilPage /> }] }]);
+        render(<RouterProvider router={router} />);
+        const tabla = await screen.findByTestId('planeacion-somovil-informe');
+        Object.defineProperty(tabla, 'scrollWidth', { configurable: true, value: 1864 });
+        expect(tabla.scrollLeft).toBe(0);
+
+        await userEvent.click(screen.getByTestId('abrir'));
+
+        await waitFor(() => expect(tabla.scrollLeft).toBe(1864));
+        vi.unstubAllGlobals();
     });
 });

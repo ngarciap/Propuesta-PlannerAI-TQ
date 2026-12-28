@@ -4,7 +4,7 @@ Especificación: PAN-01, PAN-03 y MOD-01, MOD-02 en `especificaciones/`. Decisi�
 
 ## Qué hace hoy
 
-- Una sola pantalla con el contexto (país, línea, tipo venta y año: el año en curso o el siguiente), la cuadrícula y los dashboards. Solo la ve el rol
+- Una sola pantalla, «Planeación Tabla» en el menú, con el contexto (país, línea, tipo venta y año: el año en curso o el siguiente), la cuadrícula y los dashboards. Solo la ve el rol
   Planner (`ERPTQ.Propuesta-PlannerAI-TQ.Planner`).
 - **Cuadrícula.** Muestra por mes y por total (T1 a T4, resto de año y año) el mercado de cada mercado de la línea; la participación,
   evacuación, cobertura, colocación, inventario y días de inventario de cada marca TQ; y el total línea. El Planner escribe en una
