@@ -107,9 +107,9 @@ def test_ca_09_01_solo_se_edita_con_un_mercado(datos):
     agregado = service.so_movil(datos, solicitud(linea="L1"))
     mercado = service.so_movil(datos, solicitud(mercado="M1"))
 
-    assert not agregado.editable and not columna(agregado, "nueva_1").editable
+    assert not agregado.editable and not any(c.editable for c in agregado.columnas)
     assert mercado.editable and columna(mercado, "nueva_1").editable and mercado.linea_del_mercado == "L1"
-    assert not any(c.editable for c in mercado.columnas if c.clave != "nueva_1")
+    assert [c.clave for c in mercado.columnas if c.editable] == ["nueva_0", "nueva_1"]
 
 
 def test_ca_09_08_la_revision_vigente_sale_del_mes_de_corte(datos):
@@ -169,9 +169,9 @@ def evacuacion(resultado: s.SoMovil, clave: str) -> list:
     return next(c for c in resultado.evacuacion if c.clave == clave).valores
 
 
-def fijar_marca(variable: str, valores: dict, otra_op=()) -> s.PlanDeContexto:
+def fijar_marca(variable: str, valores: dict, otra_op=(), ano=2027) -> s.PlanDeContexto:
     return s.PlanDeContexto(
-        contexto=s.Contexto(pais="Colombia", linea="L1", tipo_venta="Comercial", ano=2027),
+        contexto=s.Contexto(pais="Colombia", linea="L1", tipo_venta="Comercial", ano=ano),
         operaciones=[*otra_op, s.FijarCeldas(tipo="fijar_celdas", variable=variable, entidad="Marca A", valores=valores)],
     )
 
@@ -207,7 +207,7 @@ def test_la_marca_filtra_la_evacuacion_y_no_el_mercado(con_dos_marcas):
 
     assert evacuacion(r, "real_1") == [5.0] * 12
     assert columna(r, "real_1").valores == [100.0] * 12
-    assert [c.clave for c in r.evacuacion if c.editable] == ["nueva_1"]
+    assert [c.clave for c in r.evacuacion if c.editable] == ["nueva_0", "nueva_1"]
 
 
 def test_ca_09_18_la_participacion_digitada_cambia_la_evacuacion_del_mes(datos):
@@ -229,3 +229,42 @@ def test_ca_09_19_la_evacuacion_digitada_se_mantiene_si_cambia_el_mercado(datos)
 def test_una_marca_fuera_del_mercado_o_sin_mercado_es_contexto_invalido(datos, filtros):
     with pytest.raises(service.ContextoInvalido):
         service.so_movil(datos, solicitud(**filtros))
+
+
+@pytest.mark.parametrize("escenario", ["PPTO", "4TA. REV."])
+def test_ca_09_24_el_estimado_digitado_reemplaza_al_escenario_y_el_otro_mes_lo_conserva(datos, escenario):
+    antes = service.so_movil(datos, solicitud(mercado="M1", escenario=escenario))
+    r = service.so_movil(datos, solicitud(mercado="M1", escenario=escenario, planes=[plan_m1(ano=2026, valores={11: 555})]))
+
+    assert columna(r, "nueva_0").valores == [100.0] * 10 + [555.0, columna(antes, "nueva_0").valores[11]]
+    assert columna(r, "ppto").valores == columna(antes, "ppto").valores
+    assert columna(r, "nueva_1").valores == columna(antes, "nueva_1").valores
+
+
+def test_ca_09_25_la_participacion_del_estimado_calcula_su_evacuacion(datos):
+    mercado = s.FijarCeldas(tipo="fijar_celdas", variable="mercado", entidad="M1", valores={11: 400})
+    r = service.so_movil(datos, solicitud(mercado="M1", marca="Marca A", planes=[fijar_marca("participacion", {11: 0.25}, [mercado], 2026)]))
+
+    assert evacuacion(r, "nueva_0") == [10.0] * 10 + [100.0, 50.0]
+
+
+def test_ca_09_26_borrar_el_estimado_vuelve_al_escenario(datos):
+    plan = plan_m1(ano=2026, valores={11: 555})
+    plan.operaciones.append(s.FijarCeldas(tipo="fijar_celdas", variable="mercado", entidad="M1", valores={11: None}))
+
+    assert columna(service.so_movil(datos, solicitud(mercado="M1", planes=[plan])), "nueva_0").valores == [100.0] * 10 + [300.0] * 2
+
+
+def test_ca_09_27_el_real_que_llega_reemplaza_el_estimado_digitado(datos):
+    plan = plan_m1(ano=2026, valores={9: 555, 11: 555})
+    abierto = service.so_movil(service.aplicar_corte(datos, "2026-08"), solicitud(mercado="M1", planes=[plan]))
+    cerrado = service.so_movil(datos, solicitud(mercado="M1", planes=[plan]))
+
+    assert columna(abierto, "nueva_0").valores[8] == 555.0
+    assert columna(cerrado, "nueva_0").valores == [100.0] * 10 + [555.0, 300.0]
+
+
+def test_en_un_nivel_agregado_el_estimado_digitado_suma_con_los_demas_mercados(datos):
+    r = service.so_movil(datos, solicitud(planes=[plan_m1(ano=2026, valores={11: 555})]))
+
+    assert columna(r, "nueva_0").valores == [150.0] * 10 + [555.0 + 150.0, 450.0]

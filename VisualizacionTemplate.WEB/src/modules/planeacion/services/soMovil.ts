@@ -127,6 +127,9 @@ export const RITMO_DE_EXCEL: Record<number, number> = { 59: 0, 60: 1, 61: 2, 62:
 
 const mesesDe = (fila: FilaSoMovil) => (fila.tipo === 'variacion' ? FILA_POR_CLAVE[fila.de!].meses : fila.meses);
 
+export const esRealDeNuevaProyeccion = (clave: string, fila: FilaSoMovil, mesCorte: number) =>
+    clave === 'nueva_0' && fila.tipo !== 'variacion' && fila.meses.every((m) => m < mesCorte);
+
 /** Qué celdas tienen fórmula en el libro: cada revisión desde su trimestre, el Cump. % de revisión solo en resúmenes. */
 export function tieneContenido(clave: string, fila: FilaSoMovil): boolean {
     const revision = /^(rev|cump_rev)(\d)$/.exec(clave);

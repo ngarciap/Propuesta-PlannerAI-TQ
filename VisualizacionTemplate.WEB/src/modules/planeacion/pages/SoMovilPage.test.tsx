@@ -19,12 +19,12 @@ function informe(solicitud: SolicitudSoMovil): SoMovil {
         mercados: ['Dolor y fiebre', 'Antigripales'], marcas: editable ? ['Marca A', 'Marca B'] : [], editable,
         columnas: [
             cifra('real_1', 100, { historica: true }),
-            cifra('nueva_0', 110, { comparar_con: 'real_1' }),
+            cifra('nueva_0', 110, { comparar_con: 'real_1', editable }),
             cifra('nueva_1', 200, { comparar_con: 'nueva_0', editable }),
         ],
         evacuacion: [
             cifra('real_1', 10, { historica: true }),
-            cifra('nueva_0', 11, { comparar_con: 'real_1' }),
+            cifra('nueva_0', 11, { comparar_con: 'real_1', editable: solicitud.marca !== null }),
             cifra('nueva_1', 25, { comparar_con: 'nueva_0', editable: solicitud.marca !== null }),
         ],
     };
@@ -87,6 +87,42 @@ describe('SoMovilPage', () => {
             operaciones: [{ tipo: 'fijar_celdas', variable: 'mercado', entidad: 'Dolor y fiebre', valores: { 1: 999 } }],
         }]));
         expect(screen.getByTestId('somovil-estado-edicion')).toHaveTextContent('1 mes(es) fijado(s)');
+    });
+
+    async function digitarEstimado(celda: string, texto: string) {
+        await userEvent.click(await screen.findByTestId(celda));
+        await userEvent.clear(screen.getByTestId(`${celda}-input`));
+        await userEvent.type(screen.getByTestId(`${celda}-input`), `${texto}{Enter}`);
+    }
+
+    it('CA-09-24 digitar un mes estimado lo fija en el plan del año en curso y solo ese año queda en amarillo', async () => {
+        await filtrarMercado();
+        await digitarEstimado('somovil-nueva_0-m11', '555');
+
+        await waitFor(() => expect(ultimaSolicitud().planes).toEqual([{
+            contexto: { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2026 },
+            operaciones: [{ tipo: 'fijar_celdas', variable: 'mercado', entidad: 'Dolor y fiebre', valores: { 11: 555 } }],
+        }]));
+        await waitFor(() => expect(screen.getByTestId('somovil-nueva_0-m11')).toHaveClass('bg-pending-soft'));
+        expect(screen.getByTestId('somovil-nueva_1-m11')).not.toHaveClass('bg-pending-soft');
+        expect(screen.getByTestId('somovil-guardar')).toHaveTextContent('Guardar (1)');
+        expect(screen.getByTestId('somovil-estado-edicion')).toHaveTextContent('1 mes(es) fijado(s)');
+    });
+
+    it('CA-09-24 los meses con real y los totales del año en curso no se editan', async () => {
+        await filtrarMercado();
+        for (const fila of ['m1', 'm10', 't4', 'ano']) expect(screen.getByTestId(`somovil-nueva_0-${fila}`)).not.toHaveAttribute('tabindex');
+        expect(screen.getByTestId('somovil-nueva_0-m12')).toHaveAttribute('tabindex', '0');
+    });
+
+    it('CA-09-28 si el corte avanzó con la pantalla abierta, la cifra se rechaza y el mes queda con el real', async () => {
+        await filtrarMercado();
+        vi.mocked(planeacionService.soMovil).mockImplementation((s) => Promise.resolve({ ...informe(s), mes_corte: 11 }));
+        await digitarEstimado('somovil-nueva_0-m11', '555');
+
+        expect(await screen.findByTestId('somovil-error')).toHaveTextContent('2026-11 está cerrado');
+        expect(screen.getByTestId('somovil-guardar')).toBeDisabled();
+        expect(screen.getByTestId('somovil-nueva_0-m11')).not.toHaveAttribute('tabindex');
     });
 
     it('CA-09-05 una cifra negativa no se guarda', async () => {

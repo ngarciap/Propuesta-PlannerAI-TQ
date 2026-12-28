@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
 import type { Bloque, Contexto, Contextos, Operacion } from '../types/planeacion.types';
 import { usePublicarContexto } from './useAsistente';
-import { claveDePlan as clave, sinGuardar, usePlanes } from './usePlanes';
+import { claveDePlan as clave, errorPorMesCerrado, sinGuardar, usePlanes } from './usePlanes';
 
 const SIN_OPERACIONES: Operacion[] = [];
 
@@ -24,7 +24,7 @@ export function usePlaneacion() {
 
     usePublicarContexto(contexto);
 
-    const recalcular = useCallback(async (ctx: Contexto, ops: Operacion[]) => {
+    const recalcular = useCallback(async (ctx: Contexto, ops: Operacion[], nuevas = SIN_OPERACIONES) => {
         const id = ++ultimaSolicitud.current;
         calculadas.current = ops;
         setCargando(true);
@@ -32,6 +32,11 @@ export function usePlaneacion() {
             const nuevo = await planeacionService.calcular(ctx, ops);
             if (id !== ultimaSolicitud.current) return true;
             setBloque(nuevo);
+            const cerrado = errorPorMesCerrado(nuevas, ctx.ano, (mes) => nuevo.cerrados[mes - 1]);
+            if (cerrado) {
+                setError(cerrado);
+                return false;
+            }
             setPlanes((p) => ({ ...p, [clave(ctx)]: { contexto: ctx, operaciones: ops } }));
             setError(null);
             return true;
@@ -61,7 +66,7 @@ export function usePlaneacion() {
 
     const aplicar = useCallback((nuevas: Operacion[]) => {
         if (!contexto) return Promise.resolve(false);
-        return recalcular(contexto, [...operaciones, ...nuevas]);
+        return recalcular(contexto, [...operaciones, ...nuevas], nuevas);
     }, [contexto, operaciones, recalcular]);
 
     const guardarPlanes = useCallback(async () => {

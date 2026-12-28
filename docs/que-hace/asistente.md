@@ -14,7 +14,7 @@ Especificación: PAN-02 (RN-50 a RN-58, RN-97 a RN-102, RN-106, CA-02-01 a CA-02
   Además de un mes, acepta el total de un trimestre, el total del año, o el crecimiento de cualquiera de los dos (RN-104): el servidor reparte la cifra
   entre los meses abiertos del período en proporción a lo que se ve (incluidos los meses ya digitados, para que el total quede exacto) y
   entrega el resultado como cifras fijadas de cada mes (amarillo y contador de SO Móvil). El crecimiento se mide como el % ∆ del período
-  frente al mismo período de la Nueva Proyección del año en curso según el escenario en pantalla (el panel lo envía como `escenario`); en Planeación no se
+  frente al mismo período de la Nueva Proyección del año en curso según el escenario en pantalla y los estimados digitados (el panel los envía como `escenario` y `planes`); en Planeación no se
   puede pedir. La línea del chat dice el resultado, por ejemplo «total año 40.000 (+8,0 % frente a 37.037), repartido proporcionalmente».
   Trabaja solo sobre lo que se ve: el país, la línea, el tipo de venta y el año del plan y, en SO Móvil, el mercado filtrado, que no hace
   falta nombrar y es el único permitido. El modelo no escribe texto para el Planner: elige entre fijar cifras o «no aplica» con un motivo

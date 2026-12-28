@@ -5,10 +5,11 @@ import { Lista } from './Lista';
 import type { VariableSoMovil } from './TablaSoMovil';
 import { usePublicarContexto } from './useAsistente';
 import { useConfirmarSinGuardar } from './useConfirmarSinGuardar';
-import { claveDePlan, sinGuardar, usePlanes, type Planes, type Seleccion } from './usePlanes';
+import { claveDePlan, errorPorMesCerrado, sinGuardar, usePlanes, type Planes, type Seleccion } from './usePlanes';
 
 interface Informe {
     ano: number;
+    mes_corte: number;
     linea_del_mercado: string | null;
     mercados: string[];
     marcas: string[];
@@ -51,13 +52,13 @@ export function useInformeEditable<T extends Informe>(
         setCargando(true);
         try {
             const nuevo = await pedir({ ...f, planes: Object.values(p) });
-            if (id !== ultimaSolicitud.current) return false;
+            if (id !== ultimaSolicitud.current) return null;
             setInforme(nuevo);
             setError(null);
-            return true;
+            return nuevo;
         } catch (e) {
             if (id === ultimaSolicitud.current) setError((e as Error).message);
-            return false;
+            return null;
         } finally {
             if (id === ultimaSolicitud.current) setCargando(false);
         }
@@ -80,28 +81,34 @@ export function useInformeEditable<T extends Informe>(
         if (filtros && consultados.current !== null && planes !== consultados.current) void consultar(filtros, planes);
     }, [planes, filtros, consultar]);
 
-    const contextoPlan = informe && filtros && informe.linea_del_mercado
-        ? { pais: filtros.pais, linea: informe.linea_del_mercado, tipo_venta: filtros.tipo_venta, ano: informe.ano + 1 }
-        : null;
-    const operaciones = (contextoPlan && planes[claveDePlan(contextoPlan)]?.operaciones) || [];
-    const guardado = contextoPlan ? guardados[claveDePlan(contextoPlan)] : undefined;
+    const contextoDe = (ano: number) => (filtros && informe?.linea_del_mercado
+        ? { pais: filtros.pais, linea: informe.linea_del_mercado, tipo_venta: filtros.tipo_venta, ano }
+        : null);
+    const anoPlan = informe ? informe.ano + 1 : 0;
+    const contextoPlan = contextoDe(anoPlan);
+    const planDe = (ano: number) => {
+        const contexto = contextoDe(ano);
+        const clave = contexto && claveDePlan(contexto);
+        return { operaciones: (clave && planes[clave]?.operaciones) || [], guardado: clave ? guardados[clave] : undefined };
+    };
     usePublicarContexto(contextoPlan, filtros?.mercado ?? null, filtros?.escenario ?? null);
-    const nuevas = sinGuardar(operaciones, guardado);
     const entidadDe = (variable: VariableSoMovil) => (variable === 'mercado' ? filtros?.mercado : filtros?.marca) ?? null;
-    const fijadosDe = (variable: VariableSoMovil) => mesesDe(operaciones, variable, entidadDe(variable), false);
-    const pendientesDe = (variable: VariableSoMovil) => mesesDe(nuevas, variable, entidadDe(variable), true);
-
-    const recalcularPlan = async (contexto: NonNullable<typeof contextoPlan>, ops: Operacion[]) => {
-        if (!filtros) return;
-        const nuevos = { ...planes, [claveDePlan(contexto)]: { contexto, operaciones: ops } };
-        if (await consultar(filtros, nuevos)) setPlanes(nuevos);
+    const fijadosDe = (variable: VariableSoMovil, ano = anoPlan) => mesesDe(planDe(ano).operaciones, variable, entidadDe(variable), false);
+    const pendientesDe = (variable: VariableSoMovil, ano = anoPlan) => {
+        const { operaciones, guardado } = planDe(ano);
+        return mesesDe(sinGuardar(operaciones, guardado), variable, entidadDe(variable), true);
     };
 
-    const editar = async (variable: VariableSoMovil, mes: number, valor: number | null) => {
+    const editar = async (variable: VariableSoMovil, mes: number, valor: number | null, ano = anoPlan) => {
         const entidad = entidadDe(variable);
-        if (!entidad || !contextoPlan || (valor === null && !fijadosDe(variable).has(mes))) return;
+        const contexto = contextoDe(ano);
+        if (!filtros || !entidad || !contexto || (valor === null && !fijadosDe(variable, ano).has(mes))) return;
         const op: Operacion = { tipo: 'fijar_celdas', variable, entidad, valores: { [mes]: valor } };
-        await recalcularPlan(contextoPlan, [...operaciones, op]);
+        const nuevos = { ...planes, [claveDePlan(contexto)]: { contexto, operaciones: [...planDe(ano).operaciones, op] } };
+        const nuevo = await consultar(filtros, nuevos);
+        if (!nuevo) return;
+        const cerrado = errorPorMesCerrado([op], ano, (m) => ano === nuevo.ano && m <= nuevo.mes_corte);
+        if (cerrado) setError(cerrado); else setPlanes(nuevos);
     };
 
     const guardarPlanes = async () => {
@@ -116,10 +123,12 @@ export function useInformeEditable<T extends Informe>(
 
     const estadoEdicion = () => {
         if (!filtros?.mercado || !contextoPlan) return 'Filtre un mercado para planear.';
-        const enMercado = `${fijadosDe('mercado').size} mes(es) fijado(s) en ${filtros.mercado}`;
+        const cuantos = (variable: VariableSoMovil) => fijadosDe(variable).size
+            + [...fijadosDe(variable, informe!.ano)].filter((mes) => mes > informe!.mes_corte).length;
+        const enMercado = `${cuantos('mercado')} mes(es) fijado(s) en ${filtros.mercado}`;
         return filtros.marca
-            ? `${enMercado} y ${fijadosDe('evacuacion').size + fijadosDe('participacion').size} en ${filtros.marca}; borre una cifra para volver al forecast.`
-            : `${enMercado}; borre una cifra para volver al forecast. Elija una marca para planear ${variablesDeMarca}.`;
+            ? `${enMercado} y ${cuantos('evacuacion') + cuantos('participacion')} en ${filtros.marca}; borre una cifra para volver a la inicial.`
+            : `${enMercado}; borre una cifra para volver a la inicial. Elija una marca para planear ${variablesDeMarca}.`;
     };
 
     const lista = (campo: string, etiqueta: string, valor: string | null, opciones: readonly string[], onCambiar: (v: string) => void, todos?: string) => (

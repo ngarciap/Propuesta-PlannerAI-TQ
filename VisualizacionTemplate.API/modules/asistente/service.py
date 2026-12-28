@@ -91,6 +91,7 @@ class Turno:
     modelo: str = ""
     mercado_visible: str | None = None
     escenario: str | None = None
+    planes: tuple[s.PlanDeContexto, ...] = ()
 
 
 def _viabilidad(t: Turno) -> a.RespuestaAsistente:
@@ -158,7 +159,7 @@ def responder(df: pd.DataFrame, solicitud: a.SolicitudMensaje, enrutador: Enruta
     base, actual = plan.calcular(df, solicitud.contexto, solicitud.operaciones)
     texto = _normalizar(solicitud.mensaje)
     turno = Turno(df, solicitud.contexto, solicitud.operaciones, base, actual, texto, _marca_mencionada(base, texto),
-                  solicitud.mensaje, cliente, modelo, solicitud.mercado, solicitud.escenario)
+                  solicitud.mensaje, cliente, modelo, solicitud.mercado, solicitud.escenario, tuple(solicitud.planes))
     agente = enrutador.elegir(texto)
     if agente == "ayuda" and cliente:
         agente = "cifras"
@@ -273,7 +274,8 @@ def _cifras(t: Turno) -> a.RespuestaAsistente:
 def _total_en_pantalla(t: Turno, mercado: str, en_periodo: np.ndarray) -> float | str:
     if t.escenario is None:
         return "El crecimiento solo se puede pedir desde SO Móvil."
-    sol = s.SolicitudSoMovil(escenario=t.escenario, pais=t.contexto.pais, tipo_venta=t.contexto.tipo_venta, linea=t.contexto.linea, mercado=mercado)
+    sol = s.SolicitudSoMovil(escenario=t.escenario, pais=t.contexto.pais, tipo_venta=t.contexto.tipo_venta, linea=t.contexto.linea, mercado=mercado,
+                             planes=list(t.planes))
     informe = plan.so_movil(t.df, sol)
     if informe.ano + 1 != t.contexto.ano:
         return f"El crecimiento se calcula sobre el año siguiente al año en curso ({informe.ano}); la pantalla está en {t.contexto.ano}."

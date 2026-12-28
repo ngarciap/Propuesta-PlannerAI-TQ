@@ -24,7 +24,8 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
 - **Filas que se planean** (mercado y objetivo de participación del escenario): llevan completas el tono claro de su variable en SO Móvil (tokens `--color-somovil-*-mes`), para ubicarlas de
   un vistazo; lo digitado sin guardar se ve en amarillo.
 - **Escenario:** es el mismo que esté elegido en SO Móvil, y cambiarlo aquí lo cambia allá. Al abrir o recargar la aplicación es PPTO. Cada revisión se ve desde su trimestre; PPTO, solo en el año siguiente. En
-  el año siguiente el azul siempre es el plan, sin importar el escenario.
+  el año siguiente el azul siempre es el plan, sin importar el escenario. Los estimados del año en curso digitados en SO Móvil o Planeación Tabla reemplazan al escenario en su mes y en
+  el promedio del año; aquí no se digitan.
 
 ## Cómo funciona
 
@@ -45,5 +46,5 @@ Usa la base plana de `scripts/datos_demo.py`, con ocho competidores por mercado.
 
 ## Dudas
 
-- En los meses abiertos del año en curso la Vta Normalizada usa el forecast de colocación, porque las revisiones no traen colocación.
+- En los meses abiertos del año en curso la Vta Normalizada usa el forecast de colocación, porque las revisiones no traen colocación; no cambia con los estimados digitados.
 - La tendencia gris del bloque de años es la recta de los promedios anuales; la presentación usa otra que no se pudo deducir.

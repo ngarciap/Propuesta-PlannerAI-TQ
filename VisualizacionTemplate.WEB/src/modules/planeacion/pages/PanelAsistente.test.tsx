@@ -161,6 +161,27 @@ describe('PanelAsistente', () => {
         expect(mensaje.mock.lastCall![3]).toEqual({ mercado: null, escenario: 'PPTO' });
     });
 
+    it('rn_104 el asistente recibe los estimados del año en curso digitados en la pantalla', async () => {
+        const mensaje = vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({ ...RESPUESTA, agente: 'cifras', propuesta: null, viabilidad: null });
+        vi.spyOn(planeacionService, 'soMovil').mockImplementation((sol) => Promise.resolve({
+            ano: 2026, mes_corte: 10, escenario: sol.escenario, revision_visible: 4, linea_del_mercado: 'Analgésicos',
+            mercados: ['Dolor y fiebre'], marcas: [], evacuacion: [], editable: true,
+            columnas: [{ clave: 'nueva_0', tipo: 'cifra', titulo: 'REAL', subtitulo: '2026', valores: Array(12).fill(1), comparar_con: null, base: null, referencia: null, editable: true, historica: false }],
+        }));
+        await montar(<SoMovilPage />);
+        await userEvent.selectOptions(await screen.findByTestId('somovil-mercado'), 'Dolor y fiebre');
+        await userEvent.click(await screen.findByTestId('somovil-nueva_0-m11'));
+        await userEvent.clear(screen.getByTestId('somovil-nueva_0-m11-input'));
+        await userEvent.type(screen.getByTestId('somovil-nueva_0-m11-input'), '555{Enter}');
+        await waitFor(() => expect(screen.getByTestId('somovil-guardar')).toHaveTextContent('Guardar (1)'));
+
+        await userEvent.type(screen.getByTestId('asistente-entrada'), 'crezca el año 8 %{Enter}');
+
+        await waitFor(() => expect(mensaje).toHaveBeenCalled());
+        expect(mensaje.mock.lastCall![0].ano).toBe(2027);
+        expect(mensaje.mock.lastCall![3]?.planes).toMatchObject([{ contexto: { ano: 2026 }, operaciones: [{ valores: { 11: 555 } }] }]);
+    });
+
     it('rn_103 las cifras de un mercado se aplican al plan al instante, sin tabla de impacto, y se pueden revertir', async () => {
         const op = { tipo: 'fijar_celdas' as const, variable: 'mercado' as const, entidad: 'M1', valores: { 3: 1500 } };
         vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({

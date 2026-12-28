@@ -13,6 +13,10 @@ const ROL = process.env.E2E_ROL?.toLowerCase() ?? '';
 if (ROL && !CLAIMS[ROL]) throw new Error(`E2E_ROL=${ROL} no está en ROLES de src/auth/roles.ts.`);
 const ROLES = ROL ? CLAIMS[ROL] : '';
 const PUERTO_API = process.env.E2E_API_PORT ?? '8001';
+// El corte de los reales es global: su prueba lo mueve para toda la aplicación y corre sola, después de las demás.
+const CORTE = '**/configuracion.spec.ts';
+const POR_ROL = '**/*.rol-*.spec.ts';
+const navegador = devices['Desktop Chrome'];
 const PUERTO_LLM = process.env.E2E_LLM_PORT ?? '8099';
 
 // Los workers vuelven a cargar este archivo: la variable evita sembrar los datos más de una vez por corrida.
@@ -28,10 +32,14 @@ const ENTORNO_API = JSON.parse(process.env.E2E_ENTORNO_API ?? '{}') as Record<st
 
 export default defineConfig({
   testDir: './tests/e2e',
-  ...(ROL ? { testMatch: `**/*.rol-${ROL}.spec.ts` } : { testIgnore: '**/*.rol-*.spec.ts' }),
   timeout: 30_000,
   use: { baseURL: 'http://localhost:4200' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: ROL
+    ? [{ name: 'chromium', testMatch: `**/*.rol-${ROL}.spec.ts`, use: { ...navegador } }]
+    : [
+      { name: 'chromium', testIgnore: [POR_ROL, CORTE], use: { ...navegador } },
+      { name: 'corte', testMatch: CORTE, dependencies: ['chromium'], use: { ...navegador } },
+    ],
   webServer: [
     {
       command: `node tests/e2e/llm-falso.mjs ${PUERTO_LLM}`,

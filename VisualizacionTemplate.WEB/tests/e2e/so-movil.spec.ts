@@ -86,6 +86,57 @@ test.describe('SO Móvil', () => {
         await expect(page.getByTestId('somovil-estado-edicion')).toContainText('1 mes(es) fijado(s)');
     });
 
+    test('CA-09-24 CA-09-26 CA-11-16 el Planner digita un mes estimado, lo guarda y lo ven la Gráfica y la cuadrícula', async ({ page }) => {
+        await page.goto('/so-movil');
+        const informe = page.getByTestId('planeacion-somovil-informe');
+        await expect(informe).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-pais').selectOption('Ecuador');
+        await page.getByTestId('somovil-tipo-venta').selectOption('Institucional');
+        await page.getByTestId('somovil-linea').selectOption('Analgésicos');
+        await page.getByTestId('somovil-mercado').selectOption('Dolor y fiebre');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('0 mes(es) fijado(s) en Dolor y fiebre');
+        await expect(informe).toHaveAttribute('data-estado', 'listo');
+
+        const noviembre = page.getByTestId('somovil-nueva_0-m11');
+        const digitar = async (texto: string) => {
+            await noviembre.click();
+            await page.getByTestId('somovil-nueva_0-m11-input').fill(texto);
+            await page.getByTestId('somovil-nueva_0-m11-input').press('Enter');
+        };
+        const inicial = (await noviembre.textContent())!;
+        const [trimestre, ano, de2027] = await Promise.all(['nueva_0-t4', 'nueva_0-ano', 'nueva_1-ano'].map((c) => page.getByTestId(`somovil-${c}`).textContent()));
+        await expect(noviembre).toHaveAttribute('tabindex', '0');
+        await expect(page.getByTestId('somovil-nueva_0-m10')).not.toHaveAttribute('tabindex');
+
+        await digitar('88888');
+        await expect(noviembre).toHaveText('88.888');
+        await expect(noviembre).toHaveClass(/bg-pending-soft/);
+        await expect(page.getByTestId('somovil-nueva_0-t4')).not.toHaveText(trimestre!);
+        await expect(page.getByTestId('somovil-nueva_0-ano')).not.toHaveText(ano!);
+        await expect(page.getByTestId('somovil-nueva_1-ano')).toHaveText(de2027!);
+
+        await digitar('');
+        await expect(noviembre).toHaveText(inicial);
+        await digitar('88888');
+        await expect(noviembre).toHaveText('88.888');
+        await page.getByTestId('somovil-escenario').selectOption('4TA. REV.');
+        await page.getByTestId('sin-guardar-cancel-button').click();
+        await page.getByTestId('somovil-guardar').click();
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar$/);
+        await page.getByTestId('somovil-escenario').selectOption('4TA. REV.');
+        await expect(informe).toHaveAttribute('data-estado', 'listo');
+        await expect(noviembre).toHaveText('88.888');
+
+        await page.getByTestId('layout-sidebar-nav-link-grafica').click();
+        await expect(page.getByTestId('grafica-escenario-2026-11')).toHaveText('88,9');
+
+        await page.getByTestId('layout-sidebar-nav-link-planeacion-tabla').click();
+        await page.getByTestId('contexto-pais').selectOption('Ecuador');
+        await page.getByTestId('contexto-tipo-venta').selectOption('Institucional');
+        await page.getByTestId('contexto-ano').selectOption('2026');
+        await expect(page.getByTestId('celda-mercado-dolor-y-fiebre-11')).toHaveText('88.888');
+    });
+
     test('CA-09-18 CA-09-19 CA-09-20 el Planner digita participación y evacuación de una marca, guarda y la cuadrícula las muestra', async ({ page }) => {
         const numero = async (id: string) => Number((await page.getByTestId(id).textContent())!.replace(/[.%\s]/g, '').replace(',', '.'));
         await page.goto('/so-movil');
@@ -100,6 +151,7 @@ test.describe('SO Móvil', () => {
 
         const participacion = 'somovil-participacion-nueva_1';
         const evacuacion = 'somovil-evacuacion-nueva_1';
+        await expect(page.getByTestId(`${participacion}-m1`)).toHaveAttribute('tabindex', '0');
         await page.getByTestId(`${participacion}-m1`).click();
         await page.getByTestId(`${participacion}-m1-input`).fill('25,5');
         await page.getByTestId(`${participacion}-m1-input`).press('Enter');
@@ -309,6 +361,31 @@ test.describe('SO Móvil', () => {
         await expect(page.getByTestId('planeacion-cuadricula')).toHaveAttribute('data-estado', 'listo');
         await expect(page.getByTestId('celda-mercado-dolor-y-fiebre-1')).not.toHaveText('33.333');
         await expect(page.getByTestId('planeacion-guardar')).toBeDisabled();
+    });
+
+    test('CA-09-23 en la Nueva Proyección los reales van en blanco y los estimados y el año siguiente conservan el color', async ({ page }) => {
+        await page.goto('/so-movil');
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+
+        const BLANCO = 'rgb(255, 255, 255)';
+        for (const [prefijo, mes, trimestre] of [
+            ['somovil', 'rgb(218, 238, 243)', 'rgb(146, 205, 220)'],
+            ['somovil-evacuacion', 'rgb(249, 223, 235)', 'rgb(237, 155, 194)'],
+            ['somovil-participacion', 'rgb(242, 220, 219)', 'rgb(230, 184, 183)'],
+        ]) {
+            for (const [celda, fondo] of [
+                ['nueva_0-m1', BLANCO], ['nueva_0-m10', BLANCO], ['nueva_0-t1', BLANCO], ['nueva_0-t3', BLANCO],
+                ['nueva_0-m11', mes], ['nueva_0-m12', mes], ['nueva_0-t4', trimestre], ['nueva_1-m1', mes], ['nueva_1-t1', trimestre],
+                ['pron_0-m1', mes],
+            ]) await expect(page.getByTestId(`${prefijo}-${celda}`)).toHaveCSS('background-color', fondo);
+            for (const fila of ['m1', 'm10', 't1', '6m', '9m']) {
+                for (const lado of ['top', 'right', 'bottom', 'left']) {
+                    const real = page.getByTestId(`${prefijo}-nueva_0-${fila}`);
+                    await expect(real).toHaveCSS(`border-${lado}-color`, 'rgb(166, 166, 166)');
+                    await expect(real).toHaveCSS(`border-${lado}-width`, '1px');
+                }
+            }
+        }
     });
 
     test('las tablas van en orden Mercado, SOM y Evacuación, cada una con sus tres tonos', async ({ page }) => {

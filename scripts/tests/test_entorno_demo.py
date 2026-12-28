@@ -45,10 +45,10 @@ def test_en_el_mock_los_procesos_que_escriben_usan_la_base_de_pruebas(tmp_path, 
     assert entorno.get("BE_DB_NAME") == esperada
 
 
-def test_reiniciar_borra_los_planes_guardados():
+def test_reiniciar_borra_los_planes_guardados_y_el_corte():
     ejecutadas = []
     conexion = type("C", (), {"cursor": lambda self: type("K", (), {"execute": lambda _, sql: ejecutadas.append(sql)})()})()
 
     datos_demo.reiniciar(conexion)
 
-    assert ejecutadas == ["DELETE FROM PLANES"]
+    assert ejecutadas == ["DELETE FROM PLANES", "DELETE FROM CORTE_REALES"]

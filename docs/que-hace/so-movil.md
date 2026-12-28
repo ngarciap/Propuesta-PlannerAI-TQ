@@ -10,7 +10,8 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
   aplicación.
 - **Tres tablas** con las mismas filas y columnas, una debajo de otra: Mercado (azul petróleo), Participación o SOM (vinotinto) y Evacuación (magenta).
   Cada una usa tres tonos: oscuro en los encabezados y la columna de meses, claro en los meses de los escenarios y medio en sus
-  trimestres. El amarillo es solo para lo que está sin guardar.
+  trimestres. El amarillo es solo para lo que está sin guardar. En la Nueva Proyección, los meses y trimestres
+  que ya son todo real van en blanco con el marco gris de los reales históricos.
 - **Evacuación:** la de TQ; sus trimestres, acumulados y total año suman los meses. **Participación:** en puntos con un decimal, sin el símbolo %; cualquier
   período o nivel agregado es la suma de la evacuación entre la suma del mercado de los meses que tienen ambas. Su % ∆ y su Cump. % son
   relativos, y sin dato queda en blanco.
@@ -22,13 +23,16 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
 - **Al abrir** quedan elegidos el primer país, la venta Comercial, la primera línea, su primer mercado y la primera marca TQ de ese
   mercado (`inicial` en `GET /api/Planeacion/contextos`), listos para planear. Los filtros se
   comparten con la [Gráfica](grafica.md) y se conservan al cambiar de pantalla, hasta recargar la aplicación.
+- **Mes de corte:** el último con real cargado, o el que fije el Administrador en [Configuración](configuracion.md).
 - **Columnas visibles:** cinco años de real, PPTO del año, la revisión que corresponde al corte con su Cump. % y su aproximación del año
   siguiente, REAL con Cump. % contra el PPTO, % ∆ y Cump. % contra la revisión vigente, PPTO del año siguiente, Nueva Proyección de dos
   años y Proyección Pronóstico de dos (el año en curso y el siguiente; 2028 no se muestra). Filas: meses, trimestres, acumulados de 6 y 9 meses y total año, cada resumen con su % ∆. Lo que
   el libro tiene oculto (otras revisiones, año+2 del PPTO y de la Nueva Proyección, año móvil, tendencias) no se muestra.
-- **Nueva Proyección:** el año en curso es real en los meses cerrados y el escenario en los abiertos; el año+1 es el plan de mercado del
-  motor de PAN-01 y arranca en el forecast. Solo el año+1 se edita, y solo con un mercado filtrado: escribir una cifra fija ese mes;
-  dejarla vacía la libera. La evacuación y la participación se digitan igual, pero con una marca elegida: en cada mes manda la
+- **Nueva Proyección:** el año en curso es real en los meses cerrados y arranca en el escenario en los abiertos (estimados); el año+1 arranca
+  en el forecast. Se editan los meses estimados y el año+1, solo con un mercado filtrado: escribir una cifra fija ese mes;
+  dejarla vacía lo devuelve a su cifra inicial. El estimado digitado es uno solo para todos los escenarios. Cuando llega el real de un mes,
+  reemplaza lo digitado, que queda guardado y solo reaparece si el corte retrocede. Si el corte avanzó con la pantalla abierta, la cifra se
+  rechaza. La evacuación y la participación se digitan igual, pero con una marca elegida: en cada mes manda la
   última digitada de las dos y la otra se calcula; si cambia el mercado, se mantiene la digitada. Salir de una celda sin cambiar su
   texto no fija nada. Lo digitado queda en amarillo hasta «Guardar»; «Deshacer» vuelve a lo guardado de una vez y
   cambiar un filtro con cifras sin guardar pide confirmación ([Guardar y deshacer](guardar-planes.md)).
@@ -44,7 +48,8 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
   `columnas` trae el mercado y `evacuacion` las mismas columnas con la evacuación; el navegador arma la participación con ambas.
 - Las cifras de un nivel agregado son la suma de los mercados (el mercado se repite en cada marca de la base y se toma una vez). Para el
   año+1 el servidor parte del forecast de cada mercado y, por cada plan del navegador de ese año, país y tipo venta, corre el motor de
-  PAN-01 (`calcular`) y reemplaza los mercados y las marcas de esa línea.
+  PAN-01 (`calcular`) y reemplaza los mercados y las marcas de esa línea. Para los estimados hace lo mismo con el plan del año en curso,
+  poniendo antes las cifras del escenario en el lugar del forecast.
 - El navegador (`services/soMovil.ts`) arma las filas: sumas, cumplimiento y variación sobre los meses en que la cifra existe, ritmos y
   promedio sin atípicos; decide qué celda tiene contenido (cada revisión desde su trimestre) y la escribe con el formato numérico del
   libro.
@@ -67,5 +72,7 @@ volver a generarla con ese script.
 
 ## Dudas
 
+- Planeación Tabla parte del forecast en los estimados y esta pantalla, del escenario. Lo digitado coincide en ambas, pero lo que se calcula
+  a partir de ello puede diferir: si solo se digita el mercado, la evacuación usa la participación del escenario aquí y la del forecast allá.
 - RN-87 (contra qué columna se compara cada una), RN-88 (Cump. % contra la revisión vigente) y RN-89 (qué revisión se ve según el corte)
   son supuestos por validar con el negocio.

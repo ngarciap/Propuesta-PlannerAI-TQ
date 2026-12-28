@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-    FILA_DE_EXCEL, FORMATO_SOM, RITMO_DE_EXCEL, celda, claveDeColumna, formatoRitmo, promedioSinAtipicos, ritmos, textoCelda,
+    FILA_DE_EXCEL, FORMATO_SOM, RITMO_DE_EXCEL, celda, claveDeColumna, esRealDeNuevaProyeccion, formatoRitmo, promedioSinAtipicos, ritmos, textoCelda,
 } from '../services/soMovil';
 import type { ColumnaSoMovil } from '../types/planeacion.types';
 import { Celda, PENDIENTE } from './Cuadricula';
@@ -17,6 +17,9 @@ const COLORES: Record<VariableSoMovil, string> = {
         + '[--tabla-resumen:var(--color-somovil-participacion-trimestre)]',
 };
 const CELDA = 'px-[3px] whitespace-nowrap overflow-visible';
+const COLUMNA_REAL = 'AQ';
+const estiloDe = (id: string) => ESTILOS[CELDAS[id]?.[0] ?? 0];
+const sinFondo = (clase: string) => clase.replace(/\bbg-\S+/g, '');
 const aLaDerecha = (clase: string) => `${clase.replace(/\btext-(center|left)\b/g, '')} text-right`;
 
 const CUBIERTAS = new Set<string>();
@@ -32,17 +35,22 @@ for (const [origen, [ancho, alto]] of Object.entries(COMBINADAS)) {
     }
 }
 
-interface TablaSoMovilProps {
-    variable: VariableSoMovil;
-    columnas: ColumnaSoMovil[];
-    revision: number;
-    encabezado: Record<string, ReactNode>;
+interface Edicion {
     fijados: Set<number>;
     pendientes: Set<number>;
     onEditar: (mes: number, valor: number | null) => void;
 }
 
-export function TablaSoMovil({ variable, columnas, revision, encabezado, fijados, pendientes, onEditar }: TablaSoMovilProps) {
+interface TablaSoMovilProps {
+    variable: VariableSoMovil;
+    columnas: ColumnaSoMovil[];
+    revision: number;
+    mesCorte: number;
+    encabezado: Record<string, ReactNode>;
+    edicion: Record<string, Edicion>;
+}
+
+export function TablaSoMovil({ variable, columnas, revision, mesCorte, encabezado, edicion }: TablaSoMovilProps) {
     const prefijo = variable === 'mercado' ? 'somovil' : `somovil-${variable}`;
     const porClave = Object.fromEntries(columnas.map((c) => [c.clave, c]));
     const historicas = columnas.filter((c) => c.historica);
@@ -82,11 +90,13 @@ export function TablaSoMovil({ variable, columnas, revision, encabezado, fijados
                     const columna = columnaDe(letra);
                     const numerica = (columna !== undefined && (filaInforme !== undefined || trimestre !== undefined))
                         || (letra === 'M' && trimestre !== undefined);
-                    const estilo = `${CELDA} ${ESTILOS[CELDAS[id]?.[0] ?? 0]}`;
+                    const esReal = columna && filaInforme && esRealDeNuevaProyeccion(columna.clave, filaInforme, mesCorte);
+                    const estilo = `${CELDA} ${esReal ? `${estiloDe(`${COLUMNA_REAL}${fila}`)} bg-white` : estiloDe(id)}`;
                     const clase = numerica ? aLaDerecha(estilo) : estilo;
-                    if (columna?.editable && filaInforme?.tipo === 'mes') {
+                    if (columna?.editable && filaInforme?.tipo === 'mes' && !esReal) {
+                        const { fijados, pendientes, onEditar } = edicion[columna.clave];
                         const mes = filaInforme.meses[0] + 1;
-                        const base = pendientes.has(mes) ? clase.replace(/\bbg-\S+/g, '') : clase;
+                        const base = pendientes.has(mes) ? sinFondo(clase) : clase;
                         return (
                             <Celda key={letra} testId={testIdDe(letra, fila)!} variable={variable} editable base={base}
                                 formato={variable === 'participacion' ? FORMATO_SOM : undefined}

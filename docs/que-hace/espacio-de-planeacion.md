@@ -9,7 +9,8 @@ Especificación: PAN-01, PAN-03 y MOD-01, MOD-02 en `especificaciones/`. Decisi�
 - **Cuadrícula.** Muestra por mes y por total (T1 a T4, resto de año y año) el mercado de cada mercado de la línea; la participación,
   evacuación, cobertura, colocación, inventario y días de inventario de cada marca TQ; y el total línea. El Planner escribe en una
   celda mensual (la fija; vacía la libera) o en un total (crea una restricción que se reparte por estacionalidad histórica, forma del
-  forecast o partes iguales). Cada celda muestra si está fijada, repartida, calculada o es real cerrado. Por marca elige qué se mantiene
+  forecast o partes iguales). Cada celda muestra si está fijada, repartida, calculada o es real cerrado (hasta el corte de
+  [Configuración](configuracion.md)); en un mes cerrado manda el real aunque antes se hubiera digitado una cifra o un evento. Por marca elige qué se mantiene
   si cambia el mercado (participación o evacuación). «Marcas foco» fija la evacuación anual de algunas marcas y el total línea, y reparte
   el resto por peso histórico o forecast. Lo digitado queda en amarillo hasta «Guardar»; «Deshacer» vuelve a lo guardado de una vez y
   cambiar el contexto con cambios sin guardar pide confirmación ([Guardar y deshacer](guardar-planes.md)). Los días de inventario fuera del rango histórico se resaltan.

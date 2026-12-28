@@ -27,7 +27,7 @@ Qué ve y qué hace el usuario en cada pantalla o proceso, y qué se verifica. E
 | [PAN-04-comparacion-versiones.md](PAN-04-comparacion-versiones.md) | Comparación de versiones |
 | [PAN-05-versiones-escenarios.md](PAN-05-versiones-escenarios.md) | Versiones y escenarios |
 | [PAN-06-eventos-comerciales.md](PAN-06-eventos-comerciales.md) | Eventos comerciales |
-| [PAN-07-administracion.md](PAN-07-administracion.md) | Administración |
+| [PAN-07-configuracion.md](PAN-07-configuracion.md) | Configuración: corte de los reales |
 | [PAN-08-auditoria.md](PAN-08-auditoria.md) | Auditoría de cambios |
 | [PAN-09-so-movil.md](PAN-09-so-movil.md) | SO Móvil: informe de mercado con Nueva Proyección y ritmos |
 | [PAN-10-herramientas-asistente.md](PAN-10-herramientas-asistente.md) | Catálogo de herramientas del asistente con su estado |

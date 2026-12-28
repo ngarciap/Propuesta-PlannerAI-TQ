@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { planeacionService } from '../services/PlaneacionService';
 import type { Contexto, Operacion, PlanGuardado } from '../types/planeacion.types';
 import { ConPlanesCargados, PlanesProvider } from './PlanesContext';
-import { cambiosSinGuardar, claveDePlan, sinGuardar, useEstadoPlanes, usePlanes } from './usePlanes';
+import { cambiosSinGuardar, claveDePlan, sinGuardar, useEstadoPlanes, usePlanes, errorPorMesCerrado } from './usePlanes';
 
 const CONTEXTO: Contexto = { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 };
 const CLAVE = claveDePlan(CONTEXTO);
@@ -143,5 +143,15 @@ describe('PlanesProvider', () => {
         act(() => result.current.cargar([{ contexto: CONTEXTO, operaciones: [op(1)], version: 1 }]));
 
         expect(result.current.planes[CLAVE].operaciones).toEqual([digitada]);
+    });
+});
+
+describe('errorPorMesCerrado', () => {
+    const fijar = (valores: Record<number, number | null>): Operacion => ({ tipo: 'fijar_celdas', variable: 'mercado', entidad: 'M1', valores });
+
+    it('rechaza una cifra en un mes con real, no el borrado ni un mes abierto', () => {
+        const hastaSeptiembre = (mes: number) => mes <= 9;
+        expect(errorPorMesCerrado([fijar({ 9: 5 })], 2026, hastaSeptiembre)).toBe('2026-09 está cerrado: tiene el real y no se edita.');
+        expect(errorPorMesCerrado([fijar({ 9: null, 10: 5 })], 2026, hastaSeptiembre)).toBeNull();
     });
 });

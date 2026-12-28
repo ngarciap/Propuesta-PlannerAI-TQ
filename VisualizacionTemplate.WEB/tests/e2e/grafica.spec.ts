@@ -71,6 +71,7 @@ test.describe('Gráfica', () => {
         await page.getByTestId('somovil-mercado').selectOption('Protección solar');
         await page.getByTestId('somovil-marca').selectOption('Marca F');
         await expect(page.getByTestId('somovil-estado-edicion')).toContainText('en Marca F');
+        await expect(page.getByTestId('somovil-evacuacion-nueva_1-m11')).toHaveAttribute('tabindex', '0');
         await page.getByTestId('somovil-nueva_1-m11').click();
         await page.getByTestId('somovil-nueva_1-m11-input').fill('77000');
         await page.getByTestId('somovil-nueva_1-m11-input').press('Enter');

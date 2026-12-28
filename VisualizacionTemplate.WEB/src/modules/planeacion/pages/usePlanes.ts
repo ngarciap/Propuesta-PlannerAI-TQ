@@ -33,6 +33,13 @@ export function sinGuardar(operaciones: Operacion[], guardado?: PlanGuardado): O
     return operaciones.filter((op) => !guardadas.has(op));
 }
 
+// Solo pasa si el corte avanzó con la pantalla abierta: el servidor ignora la cifra porque ya hay real.
+export function errorPorMesCerrado(nuevas: Operacion[], ano: number, cerrado: (mes: number) => boolean): string | null {
+    const mes = nuevas.flatMap((op) => (op.tipo === 'fijar_celdas' ? Object.entries(op.valores) : []))
+        .find(([m, valor]) => valor !== null && cerrado(Number(m)))?.[0];
+    return mes ? `${ano}-${mes.padStart(2, '0')} está cerrado: tiene el real y no se edita.` : null;
+}
+
 const pesoDe = (op: Operacion) => (op.tipo === 'fijar_celdas' ? Math.max(1, Object.keys(op.valores).length) : 1);
 const contar = (operaciones: Operacion[]) => operaciones.reduce((total, op) => total + pesoDe(op), 0);
 
