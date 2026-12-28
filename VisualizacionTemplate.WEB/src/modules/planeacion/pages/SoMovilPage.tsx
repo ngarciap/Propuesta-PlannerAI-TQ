@@ -47,7 +47,7 @@ export default function SoMovilPage() {
         <TablaSoMovil variable={variable} columnas={columnas} revision={i.revision_visible} mesCorte={i.mes_corte} encabezado={encabezado}
             edicion={Object.fromEntries([['nueva_0', i.ano], ['nueva_1', i.ano + 1]].map(([clave, ano]) => [clave, {
                 fijados: fijadosDe(variable, Number(ano)), pendientes: pendientesDe(variable, Number(ano)),
-                onEditar: (mes: number, valor: number | null) => void editar(variable, mes, valor, Number(ano)),
+                onEditar: (mes: number, valor: number | null) => editar(variable, mes, valor, Number(ano)),
             }]))} />
     );
 

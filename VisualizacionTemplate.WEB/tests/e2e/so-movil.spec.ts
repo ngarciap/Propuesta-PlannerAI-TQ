@@ -404,4 +404,41 @@ test.describe('SO Móvil', () => {
             await expect(page.getByTestId(`${prefijo}-nueva_1-t1`)).toHaveCSS('background-color', trimestre);
         }
     });
+
+    test('CA-09-29 CA-09-31 CA-09-32 el Planner digita meses seguidos con Enter, copia y pega una cifra, guarda y todo queda', async ({ page }) => {
+        const informe = page.getByTestId('planeacion-somovil-informe');
+        const abrir = async () => {
+            await page.goto('/so-movil');
+            await expect(informe).toHaveAttribute('data-estado', 'listo');
+            await page.getByTestId('somovil-tipo-venta').selectOption('Institucional');
+            await page.getByTestId('somovil-linea').selectOption('Vitaminas');
+            await page.getByTestId('somovil-mercado').selectOption('Multivitamínicos');
+            await expect(page.getByTestId('somovil-estado-edicion')).toContainText('en Multivitamínicos');
+            await expect(informe).toHaveAttribute('data-estado', 'listo');
+        };
+        const mes = (n: number) => page.getByTestId(`somovil-nueva_1-m${n}`);
+        await abrir();
+
+        await mes(1).click();
+        for (const cifra of ['11111', '22222', '33333', '44444']) {
+            await page.keyboard.type(cifra);
+            await page.keyboard.press('Enter');
+        }
+        await expect(page.getByTestId('somovil-nueva_1-m5-input')).toBeFocused();
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(4\)/);
+
+        await mes(2).click();
+        await page.keyboard.press('ControlOrMeta+C');
+        await mes(6).click();
+        await page.keyboard.press('ControlOrMeta+V');
+        await page.keyboard.press('Enter');
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(5\)/);
+        await page.getByTestId('somovil-guardar').click();
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar$/);
+
+        await abrir();
+        for (const [n, texto] of [[1, '11.111'], [2, '22.222'], [3, '33.333'], [4, '44.444'], [6, '22.222']] as const) {
+            await expect(mes(n)).toHaveText(texto);
+        }
+    });
 });

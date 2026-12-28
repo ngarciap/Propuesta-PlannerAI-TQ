@@ -32,6 +32,22 @@ export interface FormatoCelda {
     leer: (texto: string) => number | null;
 }
 
+type Direccion = 'arriba' | 'abajo' | 'izquierda' | 'derecha';
+const FLECHAS: Record<string, Direccion> = { ArrowUp: 'arriba', ArrowDown: 'abajo', ArrowLeft: 'izquierda', ArrowRight: 'derecha' };
+const OPUESTA: Record<Direccion, Direccion> = { arriba: 'abajo', abajo: 'arriba', izquierda: 'derecha', derecha: 'izquierda' };
+
+export interface Navegacion {
+    columna: string;
+    siguiente: Direccion;
+}
+
+function celdaVecina(celda: HTMLElement, direccion: Direccion): HTMLElement | undefined {
+    const enFila = direccion === 'izquierda' || direccion === 'derecha';
+    const celdas = [...celda.closest(enFila ? 'tr' : 'table')!.querySelectorAll<HTMLElement>('td[data-columna]')]
+        .filter((c) => enFila || c.dataset.columna === celda.dataset.columna);
+    return celdas[celdas.indexOf(celda) + (direccion === 'abajo' || direccion === 'derecha' ? 1 : -1)];
+}
+
 interface CeldaProps {
     testId: string;
     valor: number | null;
@@ -42,39 +58,56 @@ interface CeldaProps {
     base?: string;
     formato?: FormatoCelda;
     compacta?: boolean;
+    navegacion?: Navegacion;
     onCambiar: (valor: number | null) => void;
 }
 
-export function Celda({ testId, valor, variable, editable, clase, titulo, base = 'px-2 py-1 text-right text-sm whitespace-nowrap', formato, compacta = false, onCambiar }: CeldaProps) {
+export function Celda({ testId, valor, variable, editable, clase, titulo, base = 'px-2 py-1 text-right text-sm whitespace-nowrap', formato, compacta = false, navegacion, onCambiar }: CeldaProps) {
     const mostrar = formato?.mostrar ?? ((v: number | null) => formatear(v, variable));
     const leer = formato?.leer ?? ((t: string) => interpretar(t, variable));
     const [editando, setEditando] = useState(false);
     const [texto, setTexto] = useState('');
+    const [textoInicial, setTextoInicial] = useState('');
     const [invalido, setInvalido] = useState(false);
 
-    const textoActual = valor === null ? '' : mostrar(valor).replace(' %', '');
     const empezar = () => {
         if (!editable) return;
-        setTexto(textoActual);
+        const actual = valor === null ? '' : mostrar(valor).replace(' %', '');
+        setTexto(actual);
+        setTextoInicial(actual);
         setInvalido(false);
         setEditando(true);
     };
     const confirmar = () => {
-        // Lo que se ve está redondeado: salir sin cambiarlo no debe fijar la cifra redondeada.
-        if (texto === textoActual) { setEditando(false); return; }
+        // Se compara con el texto al abrir: lo que se ve está redondeado y el valor puede recalcularse con la celda abierta.
+        if (texto === textoInicial) { setEditando(false); return true; }
         const nuevo = leer(texto);
-        if (Number.isNaN(nuevo)) { setInvalido(true); return; }
+        if (Number.isNaN(nuevo)) { setInvalido(true); return false; }
         setEditando(false);
         if (nuevo !== valor) onCambiar(nuevo);
+        return true;
+    };
+    const direccionDe = (e: KeyboardEvent<HTMLInputElement>): Direccion | undefined => {
+        if (!navegacion || e.ctrlKey || e.metaKey || e.altKey) return undefined;
+        if (e.key === 'Enter') return e.shiftKey ? OPUESTA[navegacion.siguiente] : navegacion.siguiente;
+        const { selectionStart, selectionEnd, value } = e.currentTarget;
+        const todoSeleccionado = selectionStart === 0 && selectionEnd === value.length;
+        const flecha = e.shiftKey ? undefined : FLECHAS[e.key];
+        return flecha === 'arriba' || flecha === 'abajo' || todoSeleccionado ? flecha : undefined;
     };
     const teclas = (e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') confirmar();
         if (e.key === 'Escape') setEditando(false);
+        const direccion = direccionDe(e);
+        if (!direccion && e.key !== 'Enter') return;
+        e.preventDefault();
+        const vecina = direccion && celdaVecina(e.currentTarget.closest('td')!, direccion);
+        if (e.key !== 'Enter' && !vecina) return;
+        if (confirmar()) vecina?.click();
     };
 
     if (editando) {
         return (
-            <td className={compacta ? 'p-0' : 'px-1 py-0.5'}>
+            <td data-testid={testId} data-columna={navegacion?.columna} className={compacta ? 'p-0' : 'px-1 py-0.5'}>
                 <input
                     data-testid={`${testId}-input`}
                     autoFocus
@@ -82,6 +115,7 @@ export function Celda({ testId, valor, variable, editable, clase, titulo, base =
                     aria-invalid={invalido}
                     value={texto}
                     onChange={(e) => setTexto(e.target.value)}
+                    onFocus={(e) => { if (navegacion) e.currentTarget.select(); }}
                     onBlur={confirmar}
                     onKeyDown={teclas}
                     className={`${compacta ? 'block h-[1.1cqw] w-full border text-center' : 'w-20 rounded border px-1 py-0.5 text-right text-sm'} ${invalido ? 'border-error-fore' : 'border-primary'}`}
@@ -92,6 +126,7 @@ export function Celda({ testId, valor, variable, editable, clase, titulo, base =
     return (
         <td
             data-testid={testId}
+            data-columna={editable ? navegacion?.columna : undefined}
             title={titulo}
             tabIndex={editable ? 0 : undefined}
             onClick={empezar}

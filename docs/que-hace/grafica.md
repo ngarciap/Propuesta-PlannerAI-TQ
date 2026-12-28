@@ -18,6 +18,8 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
   Móvil, cambiar el mercado de ese mes la mantiene y mueve la participación; digitar la participación la reemplaza. Es el mismo plan de [SO Móvil](so-movil.md) y [Planeación Tabla](espacio-de-planeacion.md), con el mismo
   amarillo, «Guardar», «Deshacer» y aviso ([Guardar y deshacer](guardar-planes.md)). En las cifras la coma es decimal; sin coma, el
   punto también lo es.
+- **Teclado:** como en [SO Móvil](so-movil.md), pero Enter avanza hacia la derecha, y arriba y abajo pasan entre el mercado y la participación. El mercado
+  se copia en miles: pegarlo en SO Móvil, que va en unidades, no lo convierte.
 - **Al abrir** quedan elegidos los mismos filtros que en [SO Móvil](so-movil.md): primer país, línea, mercado y marca. Desde ahí los
   filtros son una sola selección para las dos pantallas: cambiarlos en una los cambia en la otra, y duran hasta recargar la aplicación.
   Se pasa de una a otra sin guardar y sin perder lo digitado.

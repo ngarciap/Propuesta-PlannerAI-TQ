@@ -25,6 +25,7 @@ ado: pendiente
 - **RN-86** 🟩 Se digitan los meses estimados del año en curso (RN-126) y el año siguiente; los meses con real son de lectura.
 - **RN-130** 🟩 El estimado digitado es uno solo y se ve en todos los escenarios. Un mes estimado sin cifra digitada muestra la del escenario elegido, y al borrar la cifra vuelve a ella.
 - **RN-131** 🟩 El real manda: cuando llega el real de un mes, reemplaza lo digitado. La cifra digitada queda guardada y solo reaparece si el corte retrocede — porque los estimados se van repisando con el dato real.
+- **RN-132** 🟩 En SO Móvil y la Gráfica se digita con el teclado como en Excel: Enter confirma y abre el mes siguiente (Shift+Enter, el anterior), las flechas pasan a la celda vecina y Ctrl+C y Ctrl+V copian la cifra de una celda a otra, tal como se ve — porque el Planner digita muchos meses seguidos.
 
 ## Filtros
 
@@ -77,7 +78,7 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 **Qué ve:** la Nueva Proyección de los meses estimados del año en curso y del año siguiente editable cuando hay un mercado filtrado, con los meses sin guardar en amarillo claro, cuántos meses están fijados y el mes de corte; los trimestres, totales, % ∆ y ritmos se recalculan al instante. Arriba, «Guardar (N)» con los cambios pendientes y «Deshacer».
 **Qué puede hacer:**
 1. Filtra hasta un mercado y, para digitar evacuación o participación, hasta una marca.
-2. Digita la cifra de un mes estimado o del año siguiente y confirma con Enter (RN-92).
+2. Digita la cifra de un mes estimado o del año siguiente y confirma con Enter, que abre el mes siguiente; también copia y pega cifras entre celdas (RN-92, RN-132).
 3. Borra una cifra digitada para volver a la inicial (el escenario en el año en curso, el forecast en el siguiente); borrar una que no se digitó no cambia nada.
 4. Presiona «Deshacer» para descartar todas las cifras sin guardar y volver a lo guardado, con los mismos filtros (RN-94).
 5. Presiona «Guardar» para guardar los cambios pendientes del plan (RN-93).
@@ -103,6 +104,11 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 - **CA-09-26** Borra la cifra de noviembre de 2026 → vuelve a la del escenario elegido.
 - **CA-09-27** Llega el real de un mes con un estimado guardado → se ve el real y la celda deja de editarse; las demás cifras digitadas siguen.
 - **CA-09-28** El corte avanza con la pantalla abierta y se digita un mes ya cerrado → se lee «está cerrado», no queda nada por guardar y la celda muestra el real.
+- **CA-09-29** Digita marzo y presiona Enter → marzo queda confirmado y se abre abril, sin pasar por el trimestre; con Shift+Enter vuelve al mes anterior y en diciembre se detiene.
+- **CA-09-30** Con una celda abierta sin cambios, presiona una flecha → se abre la celda editable vecina; si ya cambió el texto, izquierda y derecha mueven el cursor y arriba y abajo confirman y pasan.
+- **CA-09-31** Copia una celda con Ctrl+C, pega en otra con Ctrl+V y presiona Enter → la segunda queda con esa cifra.
+- **CA-09-32** Digita varios meses seguidos sin esperar el recálculo → todas las cifras quedan y «Guardar» las incluye; si una se rechaza, su motivo sigue a la vista y las demás quedan.
+- **CA-09-33** Una celda abierta se recalcula y se sale sin cambiarla → no queda fijada.
 - **CA-09-05** Digita «-5» → la celda queda en rojo y el plan no cambia.
 - **CA-09-06** Borra la cifra de enero → enero vuelve al forecast y se lee «0 mes(es) fijado(s)».
 - **CA-09-11** Digita 999 en enero del año siguiente → la celda queda en amarillo claro y se lee «Guardar (1)».
@@ -143,3 +149,4 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.13 | 2026-12-28 | RN-124 y CA-09-23: reales de la Nueva Proyección en fondo blanco | Pedido del Planner | — | Líder del proyecto |
 | 0.14 | 2026-12-28 | RN-124: los reales de la Nueva Proyección conservan el marco de los históricos | Pedido del Planner | — | Líder del proyecto |
 | 0.15 | 2026-12-28 | Los meses estimados del año en curso se digitan: RN-84 y RN-86 ajustados; RN-130, RN-131 y CA-09-24 a CA-09-28 | Pedido del Planner | — | Líder del proyecto |
+| 0.16 | 2026-12-28 | Digitar con el teclado como en Excel: RN-132 y CA-09-29 a CA-09-33 | Pedido del Planner | — | Líder del proyecto |

@@ -37,7 +37,7 @@ ado: pendiente
 **Qué ve:** a la izquierda siete años, un espacio y treinta meses, de julio del año anterior a diciembre del siguiente. En el eje MCDO, barras del mercado: real gris, presupuesto rosado y escenario azul. En el eje SOM, una línea por marca (las de TQ en rojo), la Vta Normalizada verde punteada y los objetivos en rombos, rojo el presupuesto y azul el escenario. Dos tendencias punteadas del mercado: negra de corto plazo y gris de largo plazo. Debajo, la tabla con las mismas series, cada columna bajo su mes.
 **Qué puede hacer:**
 1. Filtra un mercado y, para la participación, una marca.
-2. Digita la cifra de un mes del año siguiente en la tabla y confirma con Enter; la gráfica se redibuja (RN-92).
+2. Digita la cifra de un mes del año siguiente en la tabla y confirma con Enter, que abre el mes siguiente; la gráfica se redibuja (RN-92). También copia y pega cifras entre celdas (RN-132).
 3. Borra una cifra digitada para volver al forecast.
 4. Guarda o deshace como en PAN-09 (RN-93, RN-94, RN-101).
 **Indicadores:** IND-01, IND-02 e IND-03 en barras, líneas y tabla; IND-18 en línea y tabla; IND-19 en líneas.
@@ -64,6 +64,8 @@ ado: pendiente
 - **CA-11-11** Abre la pantalla → solo las filas del mercado y del objetivo de participación del escenario tienen fondo de color; una cifra digitada se ve en amarillo.
 - **CA-11-12** Abre la pantalla → la tabla no tiene filas de evacuación.
 - **CA-11-16** En SO Móvil digita noviembre de 2026 y abre la Gráfica con «4TA. REV.» → nov-26 del escenario muestra esa cifra, el promedio de 2026 cambia y el PPTO 2026 no.
+- **CA-11-17** Digita enero y presiona Enter → se abre febrero, a la derecha; la flecha abajo pasa del mercado a la participación del mismo mes.
+- **CA-11-18** Copia una celda con Ctrl+C, pega en otra con Ctrl+V y presiona Enter → la segunda queda con esa cifra.
 - **CA-11-13** Agranda la ventana → la gráfica crece y la tabla baja, sin que aparezca desplazamiento vertical.
 - **CA-11-06** Compara con la presentación → cada serie usa su mismo color y forma.
 - **CA-11-07** Digita «-5» → la celda queda en rojo y el plan no cambia.
@@ -86,3 +88,4 @@ ado: pendiente
 | 0.5 | 2026-12-28 | La evacuación sale de la Gráfica y queda como resultado en SO Móvil: RN-114, RN-122, CA-11-04 y CA-11-11 ajustados; CA-11-12. RN-123 y CA-11-13: la gráfica llena el alto de la pantalla | Pedido del Planner | — | Líder del proyecto |
 | 0.6 | 2026-12-28 | RN-121: todos los filtros compartidos con SO Móvil; paso entre las dos sin guardar: CA-11-14 y CA-11-15 | Pedido del Planner | — | Líder del proyecto |
 | 0.7 | 2026-12-28 | RN-116 y CA-11-16: la Gráfica muestra los estimados digitados | Pedido del Planner | — | Líder del proyecto |
+| 0.8 | 2026-12-28 | Digitar con el teclado como en Excel (RN-132): CA-11-17 y CA-11-18 | Pedido del Planner | — | Líder del proyecto |

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
 import type { Contexto, Escenario, Filtros, Operacion, PlanDeContexto, PlanGuardado } from '../types/planeacion.types';
 
@@ -15,8 +15,9 @@ export interface EstadoPlanes {
     cargar: (lista: PlanGuardado[]) => void;
     cambios: number;
     guardando: boolean;
-    guardar: () => Promise<void>;
+    guardar: (planes?: Planes) => Promise<void>;
     descartar: () => void;
+    descartes: RefObject<number>;
     escenario: Escenario;
     setEscenario: (escenario: Escenario) => void;
     seleccion: Seleccion | null;
@@ -71,10 +72,14 @@ export function useEstadoPlanes(): EstadoPlanes {
         setPlanes((actuales) => ({ ...comoPlanes(porClave), ...actuales }));
     }, []);
 
-    const descartar = useCallback(() => setPlanes(comoPlanes(actuales.current.guardados)), []);
+    const descartes = useRef(0);
+    const descartar = useCallback(() => {
+        descartes.current += 1;
+        setPlanes(comoPlanes(actuales.current.guardados));
+    }, []);
 
-    const guardar = useCallback(async () => {
-        const { planes: p, guardados: g } = actuales.current;
+    const guardar = useCallback(async (p = actuales.current.planes) => {
+        const g = actuales.current.guardados;
         const enviados = Object.entries(p)
             .filter(([clave, plan]) => cambiosDe(plan.operaciones, g[clave]) > 0)
             .map(([clave, plan]) => ({ contexto: plan.contexto, operaciones: plan.operaciones, version: g[clave]?.version ?? 0 }));
@@ -94,7 +99,7 @@ export function useEstadoPlanes(): EstadoPlanes {
 
     const cambios = useMemo(() => cambiosSinGuardar(planes, guardados), [planes, guardados]);
     return {
-        planes, setPlanes, guardados, listo: true, cargar, cambios, guardando, guardar, descartar,
+        planes, setPlanes, guardados, listo: true, cargar, cambios, guardando, guardar, descartar, descartes,
         escenario, setEscenario, seleccion, setSeleccion,
     };
 }

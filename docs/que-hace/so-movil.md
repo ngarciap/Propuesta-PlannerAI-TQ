@@ -36,6 +36,12 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
   última digitada de las dos y la otra se calcula; si cambia el mercado, se mantiene la digitada. Salir de una celda sin cambiar su
   texto no fija nada. Lo digitado queda en amarillo hasta «Guardar»; «Deshacer» vuelve a lo guardado de una vez y
   cambiar un filtro con cifras sin guardar pide confirmación ([Guardar y deshacer](guardar-planes.md)).
+- **Teclado:** al abrir una celda su texto queda seleccionado, y lo que se escribe o se pega lo reemplaza. Enter confirma y abre el mes siguiente,
+  sin pasar por trimestres ni totales, y se detiene en diciembre; Shift+Enter va al anterior. Las flechas confirman y abren la celda
+  editable vecina de la misma tabla; con el texto ya cambiado, izquierda y derecha mueven el cursor. Escape cancela y una cifra inválida
+  no avanza. Ctrl+C y Ctrl+V copian la cifra de una celda como se ve, con su redondeo; no hay rangos de varias celdas.
+- **Digitar rápido:** las cifras se calculan en fila, una tras otra, y «Guardar» espera a que termine. Si una se rechaza, su motivo
+  sigue a la vista y las demás quedan. «Deshacer» o cambiar un filtro descarta lo que falte por calcular.
 - **Ritmos históricos:** bajo cada columna, el ritmo de cada trimestre frente al anterior; en la columna de meses, el PROM 5 AÑOS de los
   históricos sin atípicos. La participación no lleva ritmos.
 - Al abrir el panel del asistente, la tabla se desplaza sola al extremo derecho (y lo mantiene mientras el panel termina de abrirse), para dejar a la vista las columnas finales.

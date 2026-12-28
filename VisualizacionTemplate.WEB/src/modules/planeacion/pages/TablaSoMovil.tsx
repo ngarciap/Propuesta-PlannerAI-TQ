@@ -99,6 +99,7 @@ export function TablaSoMovil({ variable, columnas, revision, mesCorte, encabezad
                         const base = pendientes.has(mes) ? sinFondo(clase) : clase;
                         return (
                             <Celda key={letra} testId={testIdDe(letra, fila)!} variable={variable} editable base={base}
+                                navegacion={{ columna: columna.clave, siguiente: 'abajo' }}
                                 formato={variable === 'participacion' ? FORMATO_SOM : undefined}
                                 valor={celda(columna, filaInforme, porClave)}
                                 titulo={`${filaInforme.etiqueta} ${columna.subtitulo}${pendientes.has(mes) ? ' · sin guardar' : fijados.has(mes) ? ' · fijado' : ''}`}

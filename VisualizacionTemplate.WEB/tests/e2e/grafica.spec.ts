@@ -153,4 +153,39 @@ test.describe('Gráfica', () => {
         expect(Math.abs(primera.x - (caja.x + caja.width * 0.095))).toBeLessThan(2);
         expect(Math.abs(ultima.x + ultima.width - (caja.x + caja.width * (1 - 0.0386)))).toBeLessThan(2);
     });
+
+    test('CA-11-17 CA-11-18 el Planner digita meses seguidos con Enter, copia y pega una cifra, guarda y todo queda', async ({ page }) => {
+        const informe = page.getByTestId('planeacion-grafica-informe');
+        const abrir = async () => {
+            await page.goto('/grafica');
+            await expect(informe).toHaveAttribute('data-estado', 'listo');
+            await page.getByTestId('grafica-tipo-venta').selectOption('Institucional');
+            await page.getByTestId('grafica-linea').selectOption('Cuidado personal');
+            await page.getByTestId('grafica-mercado').selectOption('Protección solar');
+            await expect(page.getByTestId('grafica-estado-edicion')).toContainText('en Protección solar');
+            await expect(informe).toHaveAttribute('data-estado', 'listo');
+        };
+        const mes = (n: number) => page.getByTestId(`grafica-escenario-2027-0${n}`);
+        await abrir();
+
+        await mes(1).click();
+        for (const cifra of ['11,1', '22,2', '33,3']) {
+            await page.keyboard.type(cifra);
+            await page.keyboard.press('Enter');
+        }
+        await expect(page.getByTestId('grafica-escenario-2027-04-input')).toBeFocused();
+        await expect(page.getByTestId('grafica-guardar')).toHaveText(/Guardar \(3\)/);
+
+        await mes(2).click();
+        await page.keyboard.press('ControlOrMeta+C');
+        await mes(5).click();
+        await page.keyboard.press('ControlOrMeta+V');
+        await page.keyboard.press('Enter');
+        await expect(page.getByTestId('grafica-guardar')).toHaveText(/Guardar \(4\)/);
+        await page.getByTestId('grafica-guardar').click();
+        await expect(page.getByTestId('grafica-guardar')).toHaveText(/Guardar$/);
+
+        await abrir();
+        for (const [n, texto] of [[1, '11,1'], [2, '22,2'], [3, '33,3'], [5, '22,2']] as const) await expect(mes(n)).toHaveText(texto);
+    });
 });

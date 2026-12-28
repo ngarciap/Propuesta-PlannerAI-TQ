@@ -53,6 +53,7 @@ export function TablaGrafica({ grafica, fijadosDe, pendientesDe, onEditar }: Tab
         const estado = pendiente ? ' · sin guardar' : fijadosDe(variable).has(mes) ? ' · fijado' : '';
         return (
             <Celda key={periodo} testId={testId} variable={variable} valor={f.mensual[i]} editable compacta base={CELDA} clase={pendiente ? PENDIENTE : ''}
+                navegacion={{ columna: periodo, siguiente: 'derecha' }}
                 titulo={`${f.nombre} ${etiquetaMes(periodo)}${esCifra(f.grupo) ? '' : ' (%)'}${estado}`}
                 formato={{ mostrar: (v) => mostrarCifra(v, f.grupo), leer: (t) => leerCifra(t, f.grupo) }}
                 onCambiar={(v) => onEditar(variable, mes, v)} />

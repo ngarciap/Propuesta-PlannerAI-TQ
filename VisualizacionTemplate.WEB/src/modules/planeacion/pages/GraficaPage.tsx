@@ -56,7 +56,7 @@ export default function GraficaPage() {
                                 <Chart option={opcion} data-testid="grafica-chart" className="absolute inset-0 h-full rounded-none! border-0! shadow-none!" />
                             </div>
                             <TablaGrafica grafica={grafica} fijadosDe={fijadosDe} pendientesDe={pendientesDe}
-                                onEditar={(variable, mes, valor) => void editar(variable, mes, valor)} />
+                                onEditar={(variable, mes, valor) => editar(variable, mes, valor)} />
                             <footer className="flex justify-between px-1 pt-3 text-[0.65cqw] text-grafica-pie">
                                 <span><b>Fecha de generación</b>: {new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
                                 <span><b>Cierre Mercados</b>: {etiquetaMes(`${grafica.ano}-${String(grafica.mes_corte).padStart(2, '0')}`)}</span>

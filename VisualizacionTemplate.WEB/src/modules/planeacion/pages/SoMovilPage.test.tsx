@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router-dom';
@@ -356,5 +356,144 @@ describe('SoMovilPage', () => {
 
         await waitFor(() => expect(tabla.scrollLeft).toBe(1864));
         vi.unstubAllGlobals();
+    });
+
+    describe('digitar con el teclado', () => {
+        const abierta = (mes: number) => screen.queryByTestId(`somovil-nueva_1-m${mes}-input`);
+        const abrir = (mes: number) => userEvent.click(screen.getByTestId(`somovil-nueva_1-m${mes}`));
+        const valoresEnviados = () => ultimaSolicitud().planes[0]?.operaciones.map((op) => op.tipo === 'fijar_celdas' && op.valores);
+
+        function responderAMano() {
+            const pendientes: (() => void)[] = [];
+            vi.mocked(planeacionService.soMovil).mockImplementation((s) => new Promise((resolver) => {
+                pendientes.push(() => resolver(informe(s)));
+            }));
+            return async () => {
+                await waitFor(() => expect(pendientes).not.toHaveLength(0));
+                await act(async () => pendientes.shift()!());
+            };
+        }
+
+        it('CA-09-29 Enter confirma y abre el mes siguiente con el texto seleccionado, saltando el trimestre', async () => {
+            await filtrarMercado();
+            await abrir(3);
+            await userEvent.keyboard('300{Enter}');
+
+            expect(abierta(3)).not.toBeInTheDocument();
+            expect(abierta(4)).toHaveFocus();
+            await userEvent.keyboard('400{Enter}');
+            await waitFor(() => expect(valoresEnviados()).toEqual([{ 3: 300 }, { 4: 400 }]));
+            await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+            expect(abierta(4)).toHaveFocus();
+        });
+
+        it('CA-09-29 en diciembre Enter confirma y se detiene', async () => {
+            await filtrarMercado();
+            await abrir(12);
+            await userEvent.keyboard('120{Enter}');
+
+            await waitFor(() => expect(valoresEnviados()).toEqual([{ 12: 120 }]));
+            expect(document.querySelector('td input')).toBeNull();
+        });
+
+        it('CA-09-30 las flechas pasan a la celda vecina, pero con el texto ya cambiado los lados mueven el cursor', async () => {
+            await filtrarMercado();
+            await abrir(11);
+            await userEvent.keyboard('{ArrowLeft}');
+            expect(screen.getByTestId('somovil-nueva_0-m11-input')).toHaveFocus();
+            await userEvent.keyboard('{ArrowRight}{ArrowDown}');
+            expect(abierta(12)).toHaveFocus();
+            await userEvent.keyboard('7{ArrowLeft}');
+            expect(abierta(12)).toHaveFocus();
+            await userEvent.keyboard('{ArrowUp}');
+            expect(abierta(11)).toHaveFocus();
+            await waitFor(() => expect(valoresEnviados()).toEqual([{ 12: 7 }]));
+        });
+
+        it('CA-09-31 copiar una celda y pegar en otra reemplaza su cifra', async () => {
+            await filtrarMercado();
+            const usuario = userEvent.setup();
+            await usuario.click(screen.getByTestId('somovil-nueva_0-m11'));
+            await usuario.copy();
+            await usuario.click(screen.getByTestId('somovil-nueva_1-m2'));
+            await usuario.paste();
+            await usuario.keyboard('{Enter}');
+
+            await waitFor(() => expect(valoresEnviados()).toEqual([{ 2: 110 }]));
+        });
+
+        it('CA-09-05 con una cifra inválida Enter no avanza', async () => {
+            await filtrarMercado();
+            await abrir(1);
+            await userEvent.keyboard('-5{Enter}');
+
+            expect(abierta(1)).toHaveAttribute('aria-invalid', 'true');
+            expect(abierta(2)).not.toBeInTheDocument();
+        });
+
+        it('CA-09-32 dos cifras seguidas con el servidor lento quedan las dos, y Guardar las espera', async () => {
+            vi.spyOn(planeacionService, 'guardarPlanes').mockImplementation((planes) =>
+                Promise.resolve(planes.map((p) => ({ ...p, version: p.version + 1 }))));
+            await filtrarMercado();
+            const responder = responderAMano();
+            await abrir(1);
+            await userEvent.keyboard('100{Enter}222{Enter}333{Enter}');
+            await responder();
+            await waitFor(() => expect(screen.getByTestId('somovil-guardar')).toBeEnabled());
+            await userEvent.click(screen.getByTestId('somovil-guardar'));
+            expect(planeacionService.guardarPlanes).not.toHaveBeenCalled();
+            await responder();
+            await responder();
+
+            await waitFor(() => expect(planeacionService.guardarPlanes).toHaveBeenCalledOnce());
+            expect(vi.mocked(planeacionService.guardarPlanes).mock.lastCall![0][0].operaciones)
+                .toMatchObject([{ valores: { 1: 100 } }, { valores: { 2: 222 } }, { valores: { 3: 333 } }]);
+        });
+
+        it('CA-09-32 si se rechaza una cifra, el motivo sigue a la vista aunque la siguiente se acepte', async () => {
+            await filtrarMercado();
+            vi.mocked(planeacionService.soMovil).mockImplementationOnce(() => new Promise((_, rechazar) => {
+                setTimeout(() => rechazar(new Error('La cifra no cabe.')), 200);
+            }));
+            await abrir(1);
+            await userEvent.keyboard('100{Enter}222{Enter}');
+
+            await waitFor(() => expect(valoresEnviados()).toEqual([{ 2: 222 }]));
+            await waitFor(() => expect(screen.getByTestId('somovil-guardar')).toHaveTextContent('Guardar (1)'));
+            expect(screen.getByTestId('somovil-error')).toHaveTextContent('La cifra no cabe.');
+        });
+
+        it('RN-94 deshacer descarta también lo digitado que falta por calcular', async () => {
+            await filtrarMercado();
+            const responder = responderAMano();
+            await abrir(1);
+            await userEvent.keyboard('100{Enter}222{Enter}333{Enter}');
+            await responder();
+            await waitFor(() => expect(screen.getByTestId('somovil-deshacer')).toBeEnabled());
+            await userEvent.click(screen.getByTestId('somovil-deshacer'));
+            await responder();
+            await responder();
+
+            await waitFor(() => expect(screen.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo'));
+            expect(screen.getByTestId('somovil-guardar')).toBeDisabled();
+            expect(ultimaSolicitud().planes).toEqual([]);
+        });
+
+        it('CA-09-33 salir sin cambiar una celda que se recalculó mientras estaba abierta no la fija', async () => {
+            await filtrarMercado();
+            vi.mocked(planeacionService.soMovil).mockImplementation(async (s) => {
+                const i = informe(s);
+                i.columnas[2].valores = Array(12).fill(240);
+                return i;
+            });
+            await abrir(1);
+            await userEvent.keyboard('100{Enter}');
+            await waitFor(() => expect(screen.getByTestId('somovil-nueva_1-m3')).toHaveTextContent('240'));
+            expect(abierta(2)).toHaveValue('200');
+            await userEvent.keyboard('{Enter}');
+
+            expect(valoresEnviados()).toEqual([{ 1: 100 }]);
+            expect(screen.getByTestId('somovil-guardar')).toHaveTextContent('Guardar (1)');
+        });
     });
 });

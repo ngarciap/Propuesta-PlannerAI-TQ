@@ -34,7 +34,7 @@ function mesesDe(operaciones: Operacion[], variable: VariableSoMovil, entidad: s
 export function useInformeEditable<T extends Informe>(
     pedir: (solicitud: Filtros & { planes: PlanDeContexto[] }) => Promise<T>, prefijo: string, variablesDeMarca: string,
 ) {
-    const { planes, setPlanes, guardados, cambios, guardando, guardar, descartar, escenario, setEscenario, seleccion, setSeleccion } = usePlanes();
+    const { planes, setPlanes, guardados, cambios, guardando, guardar, descartar, descartes, escenario, setEscenario, seleccion, setSeleccion } = usePlanes();
     const { confirmar, aviso } = useConfirmarSinGuardar(cambios, descartar);
     const [contextos, setContextos] = useState<Contextos | null>(null);
     const filtros = useMemo<Filtros | null>(() => seleccion && { ...seleccion, escenario }, [seleccion, escenario]);
@@ -44,20 +44,28 @@ export function useInformeEditable<T extends Informe>(
     const ultimaSolicitud = useRef(0);
     const planesActuales = useRef(planes);
     planesActuales.current = planes;
-    const consultados = useRef<Planes | null>(null);
+    const filtrosActuales = useRef(filtros);
+    filtrosActuales.current = filtros;
+    const consultados = useRef(new WeakSet<Planes>());
+    const cola = useRef(Promise.resolve());
+    const enCola = useRef(0);
+    const errorEnCola = useRef<string | null>(null);
 
     const consultar = useCallback(async (f: Filtros, p: Planes) => {
         const id = ++ultimaSolicitud.current;
-        consultados.current = p;
+        consultados.current.add(p);
         setCargando(true);
         try {
             const nuevo = await pedir({ ...f, planes: Object.values(p) });
             if (id !== ultimaSolicitud.current) return null;
             setInforme(nuevo);
-            setError(null);
+            setError(enCola.current ? errorEnCola.current : null);
             return nuevo;
         } catch (e) {
-            if (id === ultimaSolicitud.current) setError((e as Error).message);
+            if (id === ultimaSolicitud.current) {
+                errorEnCola.current = (e as Error).message;
+                setError(errorEnCola.current);
+            }
             return null;
         } finally {
             if (id === ultimaSolicitud.current) setCargando(false);
@@ -78,7 +86,7 @@ export function useInformeEditable<T extends Informe>(
     }, [filtros, consultar]);
 
     useEffect(() => {
-        if (filtros && consultados.current !== null && planes !== consultados.current) void consultar(filtros, planes);
+        if (filtros && !consultados.current.has(planes)) void consultar(filtros, planes);
     }, [planes, filtros, consultar]);
 
     const contextoDe = (ano: number) => (filtros && informe?.linea_del_mercado
@@ -99,21 +107,40 @@ export function useInformeEditable<T extends Informe>(
         return mesesDe(sinGuardar(operaciones, guardado), variable, entidadDe(variable), true);
     };
 
-    const editar = async (variable: VariableSoMovil, mes: number, valor: number | null, ano = anoPlan) => {
+    const editar = (variable: VariableSoMovil, mes: number, valor: number | null, ano = anoPlan) => {
         const entidad = entidadDe(variable);
         const contexto = contextoDe(ano);
-        if (!filtros || !entidad || !contexto || (valor === null && !fijadosDe(variable, ano).has(mes))) return;
-        const op: Operacion = { tipo: 'fijar_celdas', variable, entidad, valores: { [mes]: valor } };
-        const nuevos = { ...planes, [claveDePlan(contexto)]: { contexto, operaciones: [...planDe(ano).operaciones, op] } };
-        const nuevo = await consultar(filtros, nuevos);
-        if (!nuevo) return;
-        const cerrado = errorPorMesCerrado([op], ano, (m) => ano === nuevo.ano && m <= nuevo.mes_corte);
-        if (cerrado) setError(cerrado); else setPlanes(nuevos);
+        if (!filtros || !entidad || !contexto) return;
+        const descarte = descartes.current;
+        const vigente = () => filtros === filtrosActuales.current && descarte === descartes.current;
+        const aplicar = async () => {
+            const previos = planesActuales.current;
+            const clave = claveDePlan(contexto);
+            const operaciones = previos[clave]?.operaciones ?? [];
+            if (!vigente() || (valor === null && !mesesDe(operaciones, variable, entidad, false).has(mes))) return;
+            const op: Operacion = { tipo: 'fijar_celdas', variable, entidad, valores: { [mes]: valor } };
+            const nuevos = { ...previos, [clave]: { contexto, operaciones: [...operaciones, op] } };
+            const nuevo = await consultar(filtros, nuevos);
+            if (!nuevo || !vigente()) return;
+            const cerrado = errorPorMesCerrado([op], ano, (m) => ano === nuevo.ano && m <= nuevo.mes_corte);
+            if (cerrado) {
+                errorEnCola.current = cerrado;
+                setError(cerrado);
+                return;
+            }
+            // La siguiente de la cola puede empezar antes de que React vuelva a dibujar.
+            planesActuales.current = nuevos;
+            setPlanes(nuevos);
+        };
+        if (enCola.current === 0) errorEnCola.current = null;
+        enCola.current += 1;
+        cola.current = cola.current.then(aplicar).finally(() => { enCola.current -= 1; });
     };
 
     const guardarPlanes = async () => {
+        await cola.current;
         try {
-            await guardar();
+            await guardar(planesActuales.current);
         } catch (e) {
             setError((e as Error).message);
         }

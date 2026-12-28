@@ -107,4 +107,31 @@ describe('GraficaPage', () => {
         expect(await screen.findByTestId('grafica-error')).toHaveTextContent('La participación no puede superar 100 %.');
         expect(screen.getByTestId('grafica-guardar')).toBeDisabled();
     });
+
+    it('CA-11-17 Enter pasa al mes de la derecha y las flechas, a la fila de la participación', async () => {
+        await filtrar();
+        await userEvent.click(await screen.findByTestId('grafica-escenario-2027-01'));
+        await userEvent.keyboard('60,5{Enter}');
+        expect(screen.getByTestId('grafica-escenario-2027-02-input')).toHaveFocus();
+        await userEvent.keyboard('61{ArrowDown}');
+        expect(screen.getByTestId('grafica-obj_escenario-2027-02-input')).toHaveFocus();
+        await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+        expect(screen.getByTestId('grafica-obj_escenario-2027-01-input')).toHaveFocus();
+
+        await waitFor(() => expect(ultima().planes[0]?.operaciones).toMatchObject([{ valores: { 1: 60_500 } }, { valores: { 2: 61_000 } }]));
+    });
+
+    it('CA-11-18 copiar una celda y pegar en otra reemplaza su cifra', async () => {
+        await filtrar();
+        const usuario = userEvent.setup();
+        await usuario.click(await screen.findByTestId('grafica-escenario-2027-01'));
+        await usuario.keyboard('60,5');
+        await usuario.keyboard('{Control>}a{/Control}');
+        await usuario.copy();
+        await usuario.keyboard('{Enter}');
+        await usuario.paste();
+        await usuario.keyboard('{Enter}');
+
+        await waitFor(() => expect(ultima().planes[0]?.operaciones).toMatchObject([{ valores: { 1: 60_500 } }, { valores: { 2: 60_500 } }]));
+    });
 });
