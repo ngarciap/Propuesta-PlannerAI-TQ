@@ -150,9 +150,22 @@ def test_rn_09_resto_de_ano_reparte_solo_en_meses_abiertos(datos_plan):
     assert evac.totales["resto"] == 500
 
 
-def test_rn_09_un_mes_cerrado_no_se_edita(datos_plan):
-    with pytest.raises(service.ContradiccionError, match="cerrado"):
-        bloque(datos_plan, [fijar("participacion", "Marca A", {1: 0.2})], ctx=CTX.model_copy(update={"ano": 2026}))
+@pytest.mark.parametrize("op", [
+    fijar("participacion", "Marca A", {1: 0.2}),
+    s.RegistrarEvento(tipo="registrar_evento", entidad="Marca A", mes=1, nombre="Llenado", monto=50),
+])
+def test_rn_09_un_mes_cerrado_no_se_edita(datos_plan, op):
+    simulacion = service.simular(datos_plan, CTX.model_copy(update={"ano": 2026}), [], [op])
+
+    assert not simulacion.valida and "2026-01 está cerrado" in simulacion.errores[0]
+
+
+def test_rn_131_el_real_manda_sobre_lo_que_ya_estaba_digitado_en_el_mes(datos_plan):
+    ctx = CTX.model_copy(update={"ano": 2026})
+    digitado = [fijar("mercado", "M1", {1: 9999}), fijar("evacuacion", "Marca A", {1: 1}), fijar("cobertura", "Marca A", {1: 5}),
+                s.RegistrarEvento(tipo="registrar_evento", entidad="Marca A", mes=1, nombre="Llenado", monto=50)]
+
+    assert bloque(datos_plan, digitado, ctx=ctx) == bloque(datos_plan, [], ctx=ctx)
 
 
 def test_rn_10_la_curva_personalizada_define_el_reparto(datos_plan):

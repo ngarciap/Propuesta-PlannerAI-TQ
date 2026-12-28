@@ -27,7 +27,7 @@ ado: pendiente
 2. Presiona «Guardar».
 **Escribe:** el corte, en la base de datos, con quién y cuándo.
 **Si falla:**
-- El nuevo corte cierra un mes con una cifra guardada en un plan → se lee qué plan y qué mes; el corte no cambia.
+- El nuevo corte vuelve imposible un total guardado en un plan → se lee qué plan y qué total; el corte no cambia.
 - Otro Administrador cambió el corte antes → se lee que debe recargar; el corte no cambia.
 **Captura:** `configuracion-corte`
 
@@ -35,13 +35,13 @@ ado: pendiente
 - **RN-126** 🟩 Son estimados los meses entre el último real y el inicio de la planeación: con real a octubre de 2026 y PPTO 2027, noviembre y diciembre de 2026. Toman la cifra que usa cada bloque (el escenario elegido o el forecast).
 - **RN-127** 🟩 En «Automático» el corte es el último mes con real cargado: el real que llega reemplaza su estimado. Un mes fijado se mantiene hasta que el Administrador elija otro o vuelva a «Automático».
 - **RN-128** 🟩 Solo se puede fijar un mes del año en curso con real cargado. El corte no borra reales: al avanzarlo vuelven a verse.
-- **RN-129** 🟩 No se cierra un mes con una cifra guardada en un plan — porque un mes cerrado no admite cifras digitadas (RN-09) y ese plan dejaría de calcularse.
+- **RN-129** 🟩 Una cifra digitada no impide cerrar su mes: manda el real (RN-131). El corte solo se rechaza si un total guardado (trimestre, año o participación) se vuelve imposible de cumplir con los reales — porque ese plan dejaría de calcularse.
 
 **Insumo:** datos sintéticos con real hasta octubre de 2026.
 - **CA-07-01** Abre la pantalla sin configurar → «Automático», real de enero a octubre, estimado de noviembre a diciembre de 2026 y planeación de 2027.
 - **CA-07-02** Fija agosto y guarda → SO Móvil dice «Real hasta el mes 8 de 2026», septiembre y octubre pasan a estimado con color y la Gráfica cierra en ago-26; al volver a «Automático», todo queda como antes.
 - **CA-07-03** En «Automático» llega el real de noviembre → noviembre muestra el real sin cambiar la configuración.
-- **CA-07-04** Un plan guardado tiene una cifra en septiembre de 2026 y el corte está en agosto; elige «Automático» → se lee el plan y el mes, y el corte sigue en agosto. Si la cifra se borra y se guarda, el corte cambia.
+- **CA-07-04** Un plan guardado tiene una cifra en septiembre de 2026 y el corte está en agosto; elige «Automático» → el corte cambia y septiembre muestra el real. Si lo guardado es un total del trimestre 3 menor que sus reales, se lee el plan y el corte sigue en agosto.
 - **CA-07-05** Un Planner → no ve «Configuración» en el menú y el servidor rechaza su consulta.
 - **CA-07-06** Otro Administrador cambió el corte antes → se lee que debe recargar y no se guarda.
 
@@ -58,3 +58,4 @@ ado: pendiente
 | 0.1 | 2026-12-04 | Versión inicial desde el PRD v0.1 | Inventario aprobado | — | Líder del proyecto |
 | 0.3 | 2026-12-04 | Respuestas del negocio: Margen de la viabilidad | Ronda de preguntas de la Viabilidad | — | Líder del proyecto |
 | 0.4 | 2026-12-28 | «Administración» pasa a llamarse «Configuración»; corte de los reales: RN-125 a RN-129 y CA-07-01 a CA-07-06 | Pedido del Planner | — | Líder del proyecto |
+| 0.5 | 2026-12-28 | RN-129 y CA-07-04: una cifra digitada ya no impide cerrar su mes | Los estimados se digitan en SO Móvil (PAN-09, RN-131) | — | Líder del proyecto |

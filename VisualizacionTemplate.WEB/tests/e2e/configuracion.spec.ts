@@ -46,3 +46,30 @@ test('CA-07-01 CA-07-02 el Administrador mueve el corte y las pantallas de plane
     await expect(page.getByText('Real hasta el mes 10 de 2026')).toBeVisible();
     await expect(septiembre).toHaveText(real);
 });
+
+test('CA-07-04 CA-09-27 al llegar el real de un mes con un estimado guardado, manda el real y el corte se guarda', async ({ page }) => {
+    await page.goto('/');
+    await abrirSoMovil(page);
+    const septiembre = page.getByTestId('somovil-nueva_0-m9');
+    const real = (await septiembre.textContent())!;
+
+    try {
+        await fijarCorte(page, '2026-08');
+        await abrirSoMovil(page);
+        await expect(septiembre).toHaveAttribute('tabindex', '0');
+        await septiembre.click();
+        await page.getByTestId('somovil-nueva_0-m9-input').fill('66666');
+        await page.getByTestId('somovil-nueva_0-m9-input').press('Enter');
+        await expect(septiembre).toHaveText('66.666');
+        await page.getByTestId('somovil-guardar').click();
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar$/);
+        await expect(page.getByTestId('somovil-guardar')).toBeDisabled();
+    } finally {
+        await fijarCorte(page, '');
+    }
+
+    await abrirSoMovil(page);
+    await expect(page.getByText('Real hasta el mes 10 de 2026')).toBeVisible();
+    await expect(septiembre).toHaveText(real);
+    await expect(septiembre).not.toHaveAttribute('tabindex');
+});

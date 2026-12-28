@@ -9,6 +9,7 @@ from modules.configuracion.models import CorteReales
 from modules.configuracion.service import planes_que_dejarian_de_calcularse
 from modules.planeacion import schemas as p
 from modules.planeacion import service as plan
+from modules.planeacion.models import Plan
 
 RUTA = "/api/Configuracion/corte"
 CONTEXTO = {"pais": "Colombia", "linea": "Analgésicos", "tipo_venta": "Comercial", "ano": 2026}
@@ -16,6 +17,10 @@ CONTEXTO = {"pais": "Colombia", "linea": "Analgésicos", "tipo_venta": "Comercia
 
 def fijar(valores):
     return p.FijarCeldas(tipo="fijar_celdas", variable="mercado", entidad="M1", valores=valores)
+
+
+def total(periodo, valor):
+    return p.FijarRestriccion(tipo="fijar_restriccion", variable="mercado", entidad="M1", periodo=periodo, valor=valor)
 
 
 def guardado(*operaciones):
@@ -58,18 +63,18 @@ def test_ca_07_03_en_automatico_el_real_que_llega_reemplaza_su_estimado(parquet_
     assert base.merc[0][10] == 1234.0
 
 
-def test_ca_07_04_cerrar_un_mes_con_una_cifra_guardada_se_detecta(datos):
+def test_ca_07_04_cerrar_un_mes_que_vuelve_imposible_un_total_se_detecta(datos):
     abierta = plan.aplicar_corte(datos, "2026-08")
 
-    fallas = planes_que_dejarian_de_calcularse(abierta, datos, [guardado(fijar({9: 5000.0}))])
+    fallas = planes_que_dejarian_de_calcularse(abierta, datos, [guardado(total("T3", 2500))])
 
     assert len(fallas) == 1
-    assert "Colombia · Analgésicos · Comercial · 2026" in fallas[0] and "2026-09 está cerrado" in fallas[0]
+    assert "Colombia · Analgésicos · Comercial · 2026" in fallas[0] and "menor que lo ya fijado o cerrado" in fallas[0]
 
 
-def test_ca_07_04_una_cifra_borrada_o_de_un_mes_abierto_no_impide_cerrar(datos):
+def test_ca_07_04_una_cifra_digitada_no_impide_cerrar_su_mes(datos):
     abierta = plan.aplicar_corte(datos, "2026-08")
-    planes = [guardado(fijar({9: 5000.0}), fijar({9: None})), guardado(fijar({11: 5000.0}))]
+    planes = [guardado(fijar({9: 5000.0})), guardado(fijar({11: 5000.0})), guardado(total("T3", 3000))]
 
     assert planes_que_dejarian_de_calcularse(abierta, datos, planes) == []
 
@@ -77,7 +82,7 @@ def test_ca_07_04_una_cifra_borrada_o_de_un_mes_abierto_no_impide_cerrar(datos):
 def test_un_plan_que_ya_fallaba_no_impide_cambiar_el_corte(datos):
     abierta = plan.aplicar_corte(datos, "2026-09")
 
-    assert planes_que_dejarian_de_calcularse(abierta, datos, [guardado(fijar({9: 5000.0}))]) == []
+    assert planes_que_dejarian_de_calcularse(abierta, datos, [guardado(total("T3", 2500))]) == []
 
 
 def test_ca_07_01_sin_configurar_el_corte_es_automatico(cliente_admin, parquet_plan):
@@ -109,6 +114,7 @@ class TestContraSqlServer:
         monkeypatch.setattr(settings, "BE_USE_MOCK", "BACK_MOCK")
         app.dependency_overrides[get_current_user] = lambda: {"username": "ana", "roles": [roles.ADMINISTRADOR, roles.PLANNER]}
         sesion_bd.execute(delete(CorteReales))
+        sesion_bd.execute(delete(Plan))
         self.cliente = cliente_bd
 
     def guardar(self, periodo, version=0):
@@ -135,12 +141,22 @@ class TestContraSqlServer:
     def test_un_mes_sin_real_no_se_puede_cerrar(self):
         assert self.guardar("2026-11").status_code == 400
 
-    def test_ca_07_04_no_cierra_un_mes_con_una_cifra_guardada(self):
+    def guardar_plan(self, operacion):
+        plan_2026 = {"contexto": CONTEXTO, "operaciones": [operacion.model_dump(mode="json")], "version": 0}
+        assert self.cliente.put("/api/Planeacion/planes", json={"planes": [plan_2026]}).status_code == 200
+
+    def test_ca_07_04_cierra_un_mes_con_una_cifra_guardada(self):
         self.guardar("2026-08")
-        operacion = {"tipo": "fijar_celdas", "variable": "mercado", "entidad": "M1", "valores": {"9": 5000}}
-        self.cliente.put("/api/Planeacion/planes", json={"planes": [{"contexto": CONTEXTO, "operaciones": [operacion], "version": 0}]})
+        self.guardar_plan(fijar({9: 5000}))
+
+        assert self.guardar(None, version=1).status_code == 200
+        assert self.cerrados() == 10
+
+    def test_ca_07_04_no_cierra_un_mes_que_vuelve_imposible_un_total_guardado(self):
+        self.guardar("2026-08")
+        self.guardar_plan(total("T3", 2500))
 
         respuesta = self.guardar(None, version=1)
 
-        assert respuesta.status_code == 409 and "2026-09 está cerrado" in respuesta.json()["message"]
+        assert respuesta.status_code == 409 and "menor que lo ya fijado o cerrado" in respuesta.json()["message"]
         assert self.cerrados() == 8

@@ -81,8 +81,9 @@ export function useEstadoAsistente(): EstadoAsistente {
         try {
             const operaciones = operacionesDe(ctx);
             const { pantalla: enPantalla } = actual.current;
+            const enCurso = actual.current.planes[claveDePlan({ ...ctx, ano: ctx.ano - 1 })];
             const respuesta = enPantalla.mercado || enPantalla.escenario
-                ? await planeacionService.mensaje(ctx, operaciones, mensaje, enPantalla)
+                ? await planeacionService.mensaje(ctx, operaciones, mensaje, { ...enPantalla, ...(enCurso?.operaciones.length && { planes: [enCurso] }) })
                 : await planeacionService.mensaje(ctx, operaciones, mensaje);
             let propuestaId: number | undefined;
             if (respuesta.propuesta) {

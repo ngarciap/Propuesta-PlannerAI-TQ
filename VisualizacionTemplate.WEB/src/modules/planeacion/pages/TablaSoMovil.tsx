@@ -35,18 +35,22 @@ for (const [origen, [ancho, alto]] of Object.entries(COMBINADAS)) {
     }
 }
 
+interface Edicion {
+    fijados: Set<number>;
+    pendientes: Set<number>;
+    onEditar: (mes: number, valor: number | null) => void;
+}
+
 interface TablaSoMovilProps {
     variable: VariableSoMovil;
     columnas: ColumnaSoMovil[];
     revision: number;
     mesCorte: number;
     encabezado: Record<string, ReactNode>;
-    fijados: Set<number>;
-    pendientes: Set<number>;
-    onEditar: (mes: number, valor: number | null) => void;
+    edicion: Record<string, Edicion>;
 }
 
-export function TablaSoMovil({ variable, columnas, revision, mesCorte, encabezado, fijados, pendientes, onEditar }: TablaSoMovilProps) {
+export function TablaSoMovil({ variable, columnas, revision, mesCorte, encabezado, edicion }: TablaSoMovilProps) {
     const prefijo = variable === 'mercado' ? 'somovil' : `somovil-${variable}`;
     const porClave = Object.fromEntries(columnas.map((c) => [c.clave, c]));
     const historicas = columnas.filter((c) => c.historica);
@@ -89,7 +93,8 @@ export function TablaSoMovil({ variable, columnas, revision, mesCorte, encabezad
                     const esReal = columna && filaInforme && esRealDeNuevaProyeccion(columna.clave, filaInforme, mesCorte);
                     const estilo = `${CELDA} ${esReal ? `${estiloDe(`${COLUMNA_REAL}${fila}`)} bg-white` : estiloDe(id)}`;
                     const clase = numerica ? aLaDerecha(estilo) : estilo;
-                    if (columna?.editable && filaInforme?.tipo === 'mes') {
+                    if (columna?.editable && filaInforme?.tipo === 'mes' && !esReal) {
+                        const { fijados, pendientes, onEditar } = edicion[columna.clave];
                         const mes = filaInforme.meses[0] + 1;
                         const base = pendientes.has(mes) ? sinFondo(clase) : clase;
                         return (

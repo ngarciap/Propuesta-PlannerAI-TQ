@@ -44,8 +44,9 @@ def no_aplica(motivo):
     return SimpleNamespace(type="tool_use", name=llm.NO_APLICA, input={"motivo": motivo})
 
 
-def responder(datos, mensaje, cliente, contexto=CTX, mercado=None, operaciones=(), escenario=None):
-    solicitud = a.SolicitudMensaje(contexto=contexto, operaciones=list(operaciones), mensaje=mensaje, mercado=mercado, escenario=escenario)
+def responder(datos, mensaje, cliente, contexto=CTX, mercado=None, operaciones=(), escenario=None, planes=()):
+    solicitud = a.SolicitudMensaje(contexto=contexto, operaciones=list(operaciones), mensaje=mensaje, mercado=mercado, escenario=escenario,
+                                   planes=list(planes))
     return service.responder(datos, solicitud, cliente=cliente, modelo="modelo-x")
 
 
@@ -233,6 +234,16 @@ def test_rn_104_el_crecimiento_ajusta_el_total_año_sobre_el_año_en_curso_que_s
     assert sum(valores_de(r).values()) == pytest.approx(17600)
     assert valores_de(r)[1] == pytest.approx(17600 / 12)
     assert "total año 17.600 (+10,0 % frente a 16.000)" in r.texto
+
+
+def test_rn_104_el_crecimiento_cuenta_los_estimados_digitados(datos_escenarios):
+    digitado = FijarCeldas(tipo="fijar_celdas", variable="mercado", entidad="M1", valores={11: 5000})
+    cliente = ClienteFalso([periodos_de(alcance="ano", crecimiento_pct=10)])
+
+    r = responder(datos_escenarios, "crezca el año 10 %", cliente, escenario="PPTO",
+                  planes=[{"contexto": {**CTX, "ano": 2026}, "operaciones": [digitado]}])
+
+    assert "frente a 18.000" in r.texto
 
 
 def test_rn_104_el_crecimiento_sigue_el_escenario_de_la_pantalla(datos_escenarios):

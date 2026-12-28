@@ -79,7 +79,7 @@ def guardar_corte(parquet_dir: str, db: Session, solicitud: s.SolicitudCorte) ->
         db.rollback()
         raise CorteEnConflicto(
             "No se cambió el corte porque estos planes guardados dejarían de calcularse: " + "; ".join(fallas)
-            + ". Borre esas cifras en Planeación Tabla y guarde el plan antes de cambiar el corte."
+            + ". Ajuste esos planes en Planeación Tabla y guárdelos antes de cambiar el corte."
         )
     if fila is None:
         fila = CorteReales(id=ID_CORTE, version=0)

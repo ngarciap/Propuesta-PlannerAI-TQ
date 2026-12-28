@@ -12,7 +12,7 @@ ado: pendiente
 
 # PAN-09 · SO Móvil
 
-**Objetivo:** ver el mercado de un nivel de producto y geografía con cinco años de historia, el año en curso, las revisiones y los presupuestos siguientes en el formato del informe «SO MOVIL», con la evacuación y la participación de TQ debajo, y digitar la Nueva Proyección del año siguiente del mercado, la evacuación o la participación.
+**Objetivo:** ver el mercado de un nivel de producto y geografía con cinco años de historia, el año en curso, las revisiones y los presupuestos siguientes en el formato del informe «SO MOVIL», con la evacuación y la participación de TQ debajo, y digitar la Nueva Proyección de los meses estimados del año en curso y del año siguiente: el mercado, la evacuación o la participación.
 **Fuera de alcance:** las columnas y filas que el libro tiene ocultas; editar en niveles agregados (línea, total o todas las marcas); digitar trimestres, acumulados o totales; cobertura y colocación (PAN-01); crear, copiar o congelar versiones (PAN-05).
 **Quién lo usa:** el Planner, durante el ciclo de presupuesto y en cada revisión trimestral.
 
@@ -22,7 +22,9 @@ ado: pendiente
 - **RN-109** 🟩 La evacuación y la participación se digitan por marca TQ, el grano en que las guarda el motor; con «(Todas)» se ve el total TQ del nivel filtrado en solo lectura — porque repartir un total entre marcas exigiría una regla que el negocio no ha definido.
 - **RN-110** 🟩 En un mes manda la última digitada entre evacuación y participación, y la otra se calcula. Si cambia el mercado, se mantiene la digitada.
 - **RN-111** 🟩 En la evacuación, los trimestres, acumulados y total año suman los meses, como en el mercado. En la participación, todo período y todo nivel agregado es Σ evacuación ÷ Σ mercado de los meses que tienen ambas cifras (IND-02), nunca una suma ni un promedio de porcentajes.
-- **RN-86** 🟩 Solo se digita el año siguiente; la Nueva Proyección del año en curso y la del año+2 son de lectura.
+- **RN-86** 🟩 Se digitan los meses estimados del año en curso (RN-126) y el año siguiente; los meses con real son de lectura.
+- **RN-130** 🟩 El estimado digitado es uno solo y se ve en todos los escenarios. Un mes estimado sin cifra digitada muestra la del escenario elegido, y al borrar la cifra vuelve a ella.
+- **RN-131** 🟩 El real manda: cuando llega el real de un mes, reemplaza lo digitado. La cifra digitada queda guardada y solo reaparece si el corte retrocede — porque los estimados se van repisando con el dato real.
 
 ## Filtros
 
@@ -51,7 +53,7 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 - **RN-82** retirado
 - **RN-83** 🟩 Lo que el libro tiene oculto no se muestra: las otras revisiones, el PPTO año+2, la Nueva Proyección año+2, el año móvil, las tendencias y los límites de los ritmos.
 - **RN-96** 🟩 El MOCK planea el presupuesto del año siguiente (2027): la Proyección Pronóstico no muestra el año+2 y los datos sintéticos llegan hasta diciembre del año siguiente — porque 2028 no se planea en este ciclo.
-- **RN-84** 🟩 La Nueva Proyección del año en curso muestra el real en los meses cerrados y, en los abiertos, la cifra del escenario elegido (PPTO o la revisión). La del año+1 es el plan de mercado (RN-79, RN-81).
+- **RN-84** 🟩 La Nueva Proyección del año en curso muestra el real en los meses cerrados y, en los abiertos, la cifra digitada o, si no hay, la del escenario elegido (PPTO o la revisión) (RN-130). La del año+1 es el plan de mercado (RN-79, RN-81).
 - **RN-89** 🟨 Supuesto: se ve una sola revisión, la siguiente al último trimestre cerrado (corte hasta febrero la 1RA., de marzo a mayo la 2DA., de junio a agosto la 3RA., desde septiembre la 4TA.), en el bloque fijo del libro — porque cada revisión trae cifras desde el trimestre siguiente a su elaboración y con corte en septiembre el libro muestra la 4TA.
 - **RN-90** 🟩 Formatos del libro: una cifra sin dato se muestra 0; un Cump. % o un ritmo sin dato queda en blanco; el % ∆ se escribe «10,5% ∆» con un decimal como máximo; el Cump. % sin decimales y el ritmo con un decimal; toda cifra va alineada a la derecha. Las columnas espaciadoras vacías entre bloques se angostan para no abrir huecos. La fuente es la de la aplicación.
 - **RN-91** 🟩 Los títulos de la Nueva Proyección y el Pronóstico siguen el escenario como en el libro: con PPTO, «REAL» del año y «PPTO» de los siguientes; con una revisión, «PTE. AÑO» de esa revisión y su «PROX. AÑO».
@@ -72,17 +74,18 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 
 ## Nueva Proyección
 
-**Qué ve:** la Nueva Proyección del año siguiente editable cuando hay un mercado filtrado, con los meses sin guardar en amarillo claro, cuántos meses están fijados y el mes de corte; los trimestres, totales, % ∆ y ritmos se recalculan al instante. Arriba, «Guardar (N)» con los cambios pendientes y «Deshacer».
+**Qué ve:** la Nueva Proyección de los meses estimados del año en curso y del año siguiente editable cuando hay un mercado filtrado, con los meses sin guardar en amarillo claro, cuántos meses están fijados y el mes de corte; los trimestres, totales, % ∆ y ritmos se recalculan al instante. Arriba, «Guardar (N)» con los cambios pendientes y «Deshacer».
 **Qué puede hacer:**
 1. Filtra hasta un mercado y, para digitar evacuación o participación, hasta una marca.
-2. Digita la cifra de un mes del año siguiente y confirma con Enter (RN-92).
-3. Borra una cifra digitada para volver al forecast; borrar una que no se digitó no cambia nada.
+2. Digita la cifra de un mes estimado o del año siguiente y confirma con Enter (RN-92).
+3. Borra una cifra digitada para volver a la inicial (el escenario en el año en curso, el forecast en el siguiente); borrar una que no se digitó no cambia nada.
 4. Presiona «Deshacer» para descartar todas las cifras sin guardar y volver a lo guardado, con los mismos filtros (RN-94).
 5. Presiona «Guardar» para guardar los cambios pendientes del plan (RN-93).
 6. Cambia de filtro o de pantalla con cambios sin guardar: confirma si los descarta; a la Gráfica pasa sin aviso y sin perderlos (RN-101).
 **Escribe:** el plan de mercado del mes en el motor de PAN-01 (RN-79); al guardar, el plan en la base de datos con quién y cuándo (RN-93).
 **Si falla:**
 - Cifra negativa o que no es un número → la celda queda en rojo y no se guarda; no deja rastro.
+- El mes recibió su real con la pantalla abierta → se lee que está cerrado, la cifra se descarta y la celda muestra el real.
 - El motor rechaza la cifra → se muestra su motivo y el plan queda como estaba; no deja rastro.
 - Otro Planner guardó el mismo plan antes → se lee que el plan cambió y que debe recargar; no se guarda nada y lo digitado sigue en amarillo (RN-95).
 **Captura:** `planeacion-somovil-proyeccion`
@@ -95,6 +98,11 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 - **CA-09-21** Con una marca elegida, cambia el mercado → la marca vuelve a «(Todas)».
 - **CA-09-02** Sin cifras digitadas → la Nueva Proyección del año siguiente es igual al forecast.
 - **CA-09-03** Digita 99.999 en enero del año siguiente → la celda muestra 99.999 y el total año cambia; al guardar, la cuadrícula de PAN-01 de ese año muestra 99.999 en el mercado.
+- **CA-09-24** Corte en octubre; digita noviembre de 2026 → la celda queda en amarillo, el trimestre 4 y el total de 2026 cambian y 2027 no; al guardar, Planeación Tabla de 2026 muestra la misma cifra y cambiar de escenario la conserva. Enero a octubre no se editan.
+- **CA-09-25** Con una marca, digita la participación de noviembre de 2026 → la evacuación de noviembre es esa parte del mercado.
+- **CA-09-26** Borra la cifra de noviembre de 2026 → vuelve a la del escenario elegido.
+- **CA-09-27** Llega el real de un mes con un estimado guardado → se ve el real y la celda deja de editarse; las demás cifras digitadas siguen.
+- **CA-09-28** El corte avanza con la pantalla abierta y se digita un mes ya cerrado → se lee «está cerrado», no queda nada por guardar y la celda muestra el real.
 - **CA-09-05** Digita «-5» → la celda queda en rojo y el plan no cambia.
 - **CA-09-06** Borra la cifra de enero → enero vuelve al forecast y se lee «0 mes(es) fijado(s)».
 - **CA-09-11** Digita 999 en enero del año siguiente → la celda queda en amarillo claro y se lee «Guardar (1)».
@@ -134,3 +142,4 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.12 | 2026-12-28 | Todos los filtros compartidos con la Gráfica (RN-121) y paso a ella sin guardar (RN-101) | Pedido del Planner | — | Líder del proyecto |
 | 0.13 | 2026-12-28 | RN-124 y CA-09-23: reales de la Nueva Proyección en fondo blanco | Pedido del Planner | — | Líder del proyecto |
 | 0.14 | 2026-12-28 | RN-124: los reales de la Nueva Proyección conservan el marco de los históricos | Pedido del Planner | — | Líder del proyecto |
+| 0.15 | 2026-12-28 | Los meses estimados del año en curso se digitan: RN-84 y RN-86 ajustados; RN-130, RN-131 y CA-09-24 a CA-09-28 | Pedido del Planner | — | Líder del proyecto |

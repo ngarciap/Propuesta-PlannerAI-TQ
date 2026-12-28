@@ -275,25 +275,23 @@ def _entidad_valida(base: Base, variable: str, entidad: str) -> int:
 
 def aplicar(base: Base, operaciones: list) -> Estado:
     estado = Estado()
-    fijos_en_cerrados: dict[tuple[str, str, int], float] = {}
     abiertos = [m for m in range(N_MESES) if not base.cerrado[m]]
     for op in operaciones:
         if isinstance(op, s.FijarCeldas):
             _entidad_valida(base, op.variable, op.entidad)
             for mes, valor in op.valores.items():
                 m = mes - 1
-                fijos = fijos_en_cerrados if base.cerrado[m] else estado.fijos
+                if base.cerrado[m]:
+                    continue
                 if op.variable == "participacion" and valor is not None and valor > 1:
                     raise ContradiccionError(["La participación no puede superar 100 %."])
                 if valor is None:
-                    fijos.pop((op.variable, op.entidad, m), None)
+                    estado.fijos.pop((op.variable, op.entidad, m), None)
                     continue
-                fijos[(op.variable, op.entidad, m)] = valor
+                estado.fijos[(op.variable, op.entidad, m)] = valor
                 if op.variable in ("participacion", "evacuacion"):
                     otra = "evacuacion" if op.variable == "participacion" else "participacion"
-                    fijos.pop((otra, op.entidad, m), None)
-                    if base.cerrado[m]:
-                        continue
+                    estado.fijos.pop((otra, op.entidad, m), None)
                     estado.modos[(op.entidad, m)] = op.variable == "evacuacion"
         elif isinstance(op, s.FijarRestriccion):
             _entidad_valida(base, op.variable, op.entidad)
@@ -332,13 +330,19 @@ def aplicar(base: Base, operaciones: list) -> Estado:
                 estado.modos[(op.entidad, m)] = alterno
         elif isinstance(op, s.RegistrarEvento):
             _indice(base.marcas, op.entidad, "una marca TQ")
-            if base.cerrado[op.mes - 1]:
-                raise ContradiccionError([f"{base.meses[op.mes - 1]} está cerrado: no admite eventos."])
-            estado.eventos.append(op)
-    if fijos_en_cerrados:
-        m = min(mes for _, _, mes in fijos_en_cerrados)
-        raise ContradiccionError([f"{base.meses[m]} está cerrado: tiene el real y no se edita."])
+            if not base.cerrado[op.mes - 1]:
+                estado.eventos.append(op)
     return estado
+
+
+def _errores_en_cerrados(base: Base, operaciones: list) -> list[str]:
+    meses = {
+        mes for op in operaciones
+        for mes in ([m for m, v in op.valores.items() if v is not None] if isinstance(op, s.FijarCeldas)
+                    else [op.mes] if isinstance(op, s.RegistrarEvento) else [])
+        if base.cerrado[mes - 1]
+    }
+    return [f"{base.meses[mes - 1]} está cerrado: tiene el real y no se edita." for mes in sorted(meses)]
 
 
 def _marcar_modo(base: Base, estado: Estado, marcas: list[str], periodo: str, alterno: bool) -> None:
@@ -608,6 +612,8 @@ def calcular(df: pd.DataFrame, contexto: s.Contexto, operaciones: list) -> tuple
 
 def simular(df: pd.DataFrame, contexto: s.Contexto, operaciones: list, propuesta: list) -> s.Simulacion:
     base, antes = calcular(df, contexto, operaciones)
+    if errores := _errores_en_cerrados(base, propuesta):
+        return s.Simulacion(valida=False, errores=errores, impactos=[])
     try:
         despues = resolver(base, aplicar(base, [*operaciones, *propuesta]))
     except ContradiccionError as e:
@@ -709,7 +715,22 @@ def _meses_ano(ano: int) -> list[str]:
     return [f"{ano}-{m:02d}" for m in range(1, N_MESES + 1)]
 
 
-def _plan_ano_siguiente(df: pd.DataFrame, sol: s.SolicitudSoMovil, d: pd.DataFrame, tq: pd.DataFrame, ano: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _con_escenario(datos: pd.DataFrame, escenario: str, ano: int) -> pd.DataFrame:
+    en_ano = datos["periodo"].str[:4] == str(ano)
+    return datos.assign(**{
+        f"{v}_fcst": datos[f"{v}_{SERIE_ESCENARIO[escenario]}"].where(en_ano, datos[f"{v}_fcst"]) for v in ("mercado", "evacuacion")
+    })
+
+
+def _estimado_en_curso(df: pd.DataFrame, sol: s.SolicitudSoMovil, d: pd.DataFrame, tq: pd.DataFrame, ano: int) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Mercado y evacuación del año en curso; solo valen los meses abiertos: el escenario con lo digitado encima."""
+    del_pais = df[(df["pais"] == sol.pais) & (df["tipo_venta"] == sol.tipo_venta)]
+    base, d, tq = (_con_escenario(x, sol.escenario, ano) for x in (del_pais, d, tq))
+    mercado, evacuacion, _ = _plan_del_ano(base, sol, d, tq, ano)
+    return mercado, evacuacion
+
+
+def _plan_del_ano(df: pd.DataFrame, sol: s.SolicitudSoMovil, d: pd.DataFrame, tq: pd.DataFrame, ano: int) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     def forecast(datos: pd.DataFrame, indice: str, columna: str) -> pd.DataFrame:
         filas = sorted(datos[indice].unique())
         return pd.DataFrame(_matriz(datos, indice, columna, filas, _meses_ano(ano)), index=filas)
@@ -730,10 +751,19 @@ def _plan_ano_siguiente(df: pd.DataFrame, sol: s.SolicitudSoMovil, d: pd.DataFra
             for i, nombre in enumerate(nombres):
                 if nombre in plan.index:
                     plan.loc[nombre] = valores[i]
-    return tuple(plan.to_numpy(float).sum(axis=0) for plan in (mercado, evacuacion, colocacion))
+    return mercado, evacuacion, colocacion
 
 
-def _columnas_so_movil(serie: pd.DataFrame, escenario: str, ano: int, corte: int, plan: np.ndarray, editable: bool) -> list[s.ColumnaSoMovil]:
+def _sumar(plan: pd.DataFrame) -> np.ndarray:
+    return plan.to_numpy(float).sum(axis=0)
+
+
+def _sumar_estimado(plan: pd.DataFrame) -> np.ndarray:
+    return plan.sum(min_count=1).to_numpy(float)
+
+
+def _columnas_so_movil(serie: pd.DataFrame, escenario: str, ano: int, corte: int, estimado: np.ndarray,
+                        plan: np.ndarray, editable: bool) -> list[s.ColumnaSoMovil]:
     def meses(columna: str, a: int) -> np.ndarray:
         return serie[columna].reindex(_meses_ano(a)).to_numpy(float)
 
@@ -763,14 +793,14 @@ def _columnas_so_movil(serie: pd.DataFrame, escenario: str, ano: int, corte: int
     derivada("variacion", "var_real", "% ∆ +(-)", "", "real", "real_1")
     derivada("cumplimiento", "cump_real_rev", "Cump. %", f"(Rev.{vigente})", "real", f"rev{vigente}")
 
-    nueva = np.where(cerrado, meses("real", ano), meses(SERIE_ESCENARIO[escenario], ano))
+    nueva = np.where(cerrado, meses("real", ano), estimado)
     if escenario == "PPTO":
         titulos = [("REAL", str(ano)), ("PPTO", str(ano + 1))]
     else:
         o = escenario.split(".")[0]
         titulos = [(f"{o}. REV.", "PTE. AÑO"), (f"{o}. APROX.", "PROX. AÑO")]
     cifra("ppto_1", "PPTO", str(ano + 1), meses("ppto", ano + 1), "nueva_0")
-    cifra("nueva_0", *titulos[0], nueva, "real_1")
+    cifra("nueva_0", *titulos[0], nueva, "real_1", editable=editable)
     cifra("nueva_1", *titulos[1], plan, "nueva_0", editable=editable)
     pronostico = np.where(cerrado, meses("real", ano), meses("fcst", ano))
     cifra("pron_0", *titulos[0], pronostico, "real_1")
@@ -827,16 +857,18 @@ def _serie_total(datos: pd.DataFrame, variable: str, indice: str) -> pd.DataFram
 
 def so_movil(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.SoMovil:
     f = _filtrar(df, sol)
-    plan_mercado, plan_evacuacion, _ = _plan_ano_siguiente(df, sol, f.datos, f.tq, f.ano + 1)
+    plan_mercado, plan_evacuacion, _ = _plan_del_ano(df, sol, f.datos, f.tq, f.ano + 1)
+    est_mercado, est_evacuacion = _estimado_en_curso(df, sol, f.datos, f.tq, f.ano)
 
-    def columnas(datos: pd.DataFrame, variable: str, indice: str, plan: np.ndarray, editable: bool) -> list[s.ColumnaSoMovil]:
-        return _columnas_so_movil(_serie_total(datos, variable, indice), sol.escenario, f.ano, f.corte, plan, editable)
+    def columnas(datos: pd.DataFrame, variable: str, indice: str, estimado: pd.DataFrame, plan: pd.DataFrame, editable: bool) -> list[s.ColumnaSoMovil]:
+        return _columnas_so_movil(_serie_total(datos, variable, indice), sol.escenario, f.ano, f.corte,
+                                  _sumar_estimado(estimado), _sumar(plan), editable)
 
     return s.SoMovil(
         ano=f.ano, mes_corte=f.corte, escenario=sol.escenario, revision_visible=f.revision_visible,
         linea_del_mercado=f.linea_del_mercado, mercados=f.mercados, marcas=f.marcas, editable=sol.mercado is not None,
-        columnas=columnas(f.datos, "mercado", "mercado", plan_mercado, sol.mercado is not None),
-        evacuacion=columnas(f.tq, "evacuacion", "marca", plan_evacuacion, sol.marca is not None),
+        columnas=columnas(f.datos, "mercado", "mercado", est_mercado, plan_mercado, sol.mercado is not None),
+        evacuacion=columnas(f.tq, "evacuacion", "marca", est_evacuacion, plan_evacuacion, sol.marca is not None),
     )
 
 
@@ -872,22 +904,26 @@ def grafica(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.Grafica:
     inicio = siguiente if revision is None else en_curso + 3 * (revision - 1)
     visibles = slice(en_curso - 6, None)
 
+    est_mercado, est_evacuacion = _estimado_en_curso(df, sol, d, tq_total, ano)
+
     def serie(datos: pd.DataFrame, variable: str) -> dict[str, np.ndarray]:
-        indice = "mercado" if variable == "mercado" else "marca"
+        indice, plan = ("mercado", est_mercado) if variable == "mercado" else ("marca", est_evacuacion)
         tabla = _serie_total(datos, variable, indice).reindex(periodos)
-        return {c: tabla[c].to_numpy(float) for c in SERIES_SO_MOVIL}
+        escenario = tabla[clave].to_numpy(float).copy()
+        escenario[cierre:siguiente] = _sumar_estimado(plan.loc[datos[indice].unique()])[f.corte:]
+        return {c: tabla[c].to_numpy(float) for c in SERIES_SO_MOVIL} | {"escenario": escenario}
 
     def con_plan(valores: np.ndarray, plan: np.ndarray) -> np.ndarray:
         return np.concatenate([valores[:siguiente], plan])
 
     def objetivo(tabla: dict[str, np.ndarray], plan: np.ndarray) -> np.ndarray:
-        return np.where(eje >= inicio, con_plan(tabla[clave], plan), np.nan)
+        return np.where(eje >= inicio, con_plan(tabla["escenario"], plan), np.nan)
 
     def presupuesto(tabla: dict[str, np.ndarray]) -> np.ndarray:
         return np.where((eje >= en_curso) & (eje < siguiente), tabla["ppto"], np.nan)
 
     def estimado(tabla: dict[str, np.ndarray]) -> np.ndarray:
-        return np.where(eje < cierre, tabla["real"], np.where(eje < siguiente, tabla[clave], np.nan))
+        return np.where(eje < cierre, tabla["real"], np.where(eje < siguiente, tabla["escenario"], np.nan))
 
     filas: list[s.FilaGrafica] = []
 
@@ -899,7 +935,7 @@ def grafica(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.Grafica:
             anual=_lista(_por_ano(valores, denominador) if anual is None else anual),
         ))
 
-    plan_mercado, plan_evacuacion, plan_colocacion = _plan_ano_siguiente(df, sol, d, f.tq, ano + 1)
+    plan_mercado, plan_evacuacion, plan_colocacion = map(_sumar, _plan_del_ano(df, sol, d, f.tq, ano + 1))
     mercado, foco = serie(d, "mercado"), serie(f.tq, "evacuacion")
     mercado_objetivo, evacuacion_objetivo = objetivo(mercado, plan_mercado), objetivo(foco, plan_evacuacion)
     mercado_ppto, mercado_estimado = presupuesto(mercado), estimado(mercado)

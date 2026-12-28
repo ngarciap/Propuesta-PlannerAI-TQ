@@ -180,3 +180,24 @@ def test_endpoint_responde_y_rechaza_filtros_invalidos(cliente, monkeypatch, tmp
     assert ok.status_code == 200
     assert ok.json()["data"]["escenario"] == "PPTO"
     assert invalido.status_code == 400
+
+
+def test_ca_11_16_los_estimados_digitados_mueven_el_escenario_y_el_promedio_del_ano_en_curso(datos):
+    ctx = s.Contexto(pais="Colombia", linea="L1", tipo_venta="Comercial", ano=2026)
+    celdas = {"tipo": "fijar_celdas", "valores": {11: 8000}}
+    plan = s.PlanDeContexto(contexto=ctx, operaciones=[
+        s.FijarCeldas(**celdas, variable="mercado", entidad="M1"),
+        s.FijarCeldas(tipo="fijar_celdas", variable="evacuacion", entidad="Marca B", valores={11: 4000}),
+    ])
+    antes, g = graficar(datos), graficar(datos, planes=[plan])
+    en_curso = antes.anos.index(2026)
+
+    def cambio(grupo, nombre=None):
+        return fila(g, grupo, nombre).anual[en_curso] - fila(antes, grupo, nombre).anual[en_curso]
+
+    assert mes(g, fila(g, "escenario"), "2026-11") == 8000.0
+    assert mes(g, fila(g, "obj_escenario"), "2026-11") == pytest.approx((0.2 * 1000 / 4004 * 8000 + 4000) / 8000)
+    assert cambio("real") == pytest.approx((8000 - 4004) / 12)
+    assert cambio("tq", "Marca B") > 0 > cambio("tq", "Marca A")
+    assert [mes(g, fila(g, x), "2026-11") for x in ("ppto", "obj_ppto")] == [mes(antes, fila(antes, x), "2026-11") for x in ("ppto", "obj_ppto")]
+    assert mes(g, fila(g, "escenario"), "2026-12") == 4004.0

@@ -12,8 +12,8 @@ Especificación: PAN-07 en `especificaciones/`. Decisión de arquitectura: [ADR 
 - **Mes fijado:** uno del año en curso que ya tenga real. Se mantiene aunque lleguen reales nuevos, y la pantalla avisa que los hay. Los
   reales posteriores no se borran, solo dejan de usarse.
 - Antes de guardar muestra qué meses quedan como real, estimado y planeación. Los estimados no se digitan aquí.
-- No guarda si el corte haría fallar un plan guardado (por ejemplo, cierra un mes con una cifra digitada): dice qué plan y qué mes. Tampoco
-  si otro Administrador lo cambió antes.
+- Una cifra digitada no impide cerrar su mes: manda el real. No guarda si el corte haría fallar un plan guardado (por ejemplo, un total de
+  trimestre menor que sus reales): dice qué plan y por qué. Tampoco si otro Administrador lo cambió antes.
 - Una pantalla de planeación ya abierta toma el corte nuevo en su siguiente cálculo.
 
 ## Cómo funciona
@@ -32,5 +32,6 @@ generada antes hay que volver a generarla, o esos meses quedan vacíos.
 
 ## Dudas
 
-- En «Automático», si llega el real de un mes que tiene una cifra guardada en Planeación Tabla, ese plan deja de calcularse hasta que se
-  borre la cifra: la revisión de planes solo corre al guardar el corte.
+- En «Automático», si el real que llega vuelve imposible un total guardado en Planeación Tabla, ese plan deja de calcularse hasta que se
+  ajuste: la revisión de planes solo corre al guardar el corte.
+- Un total de «resto de año» se reparte entre los meses que sigan abiertos: al cerrarse uno, el mismo total queda en los demás.
