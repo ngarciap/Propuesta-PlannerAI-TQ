@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 import pytest
 
 from modules.planeacion import schemas as s
@@ -235,6 +236,23 @@ def test_un_contexto_sin_datos_se_rechaza(datos_plan):
 
 def test_contextos_ofrece_los_anos_completos_desde_el_ultimo_real(datos_plan):
     assert service.contextos(datos_plan).anos == [2026, 2027]
+
+
+def test_ca_09_22_la_seleccion_inicial_es_el_primer_mercado_y_marca_tq_con_datos():
+    datos = pd.DataFrame(
+        [
+            ("Ecuador", "Comercial", "L0", "M0", "Marca 0", True), ("Colombia", "Comercial", "L2", "M2", "Marca Z", True),
+            ("Colombia", "Comercial", "L2", "M2", "Marca Y", True), ("Colombia", "Comercial", "L2", "M2", "Comp 1", False),
+            ("Colombia", "Institucional", "L1", "M1", "Marca X", True),
+        ],
+        columns=["pais", "tipo_venta", "linea", "mercado", "marca", "es_tq"],
+    )
+
+    inicial = service._seleccion_inicial(datos)
+    sin_marca_tq = service._seleccion_inicial(datos[datos["marca"] == "Comp 1"])
+
+    assert inicial.model_dump() == {"pais": "Colombia", "tipo_venta": "Comercial", "linea": "L2", "mercado": "M2", "marca": "Marca Y"}
+    assert sin_marca_tq.marca is None
 
 
 def test_la_simulacion_lista_el_antes_y_el_despues_sin_cambiar_el_plan(datos_plan):

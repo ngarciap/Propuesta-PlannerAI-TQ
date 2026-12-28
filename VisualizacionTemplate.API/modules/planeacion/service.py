@@ -120,13 +120,26 @@ def _pesos_calendario(df: pd.DataFrame, indice: str, columna: str, filas: list[s
     return _dividir(pesos, pesos.sum(axis=1, keepdims=True))
 
 
+def _seleccion_inicial(df: pd.DataFrame) -> s.SeleccionInicial:
+    d = df[df["pais"] == df["pais"].min()]
+    d = d[d["tipo_venta"] == ("Comercial" if (d["tipo_venta"] == "Comercial").any() else d["tipo_venta"].min())]
+    for nivel in ("linea", "mercado"):
+        d = d[d[nivel] == d[nivel].min()]
+    propias = d.loc[d["es_tq"], "marca"]
+    primera = d.iloc[0]
+    return s.SeleccionInicial(
+        pais=primera["pais"], tipo_venta=primera["tipo_venta"], linea=primera["linea"], mercado=primera["mercado"],
+        marca=None if propias.empty else propias.min(),
+    )
+
+
 def contextos(df: pd.DataFrame) -> s.Contextos:
     ultimo_real = df.loc[df["mercado_real"].notna(), "periodo"].max()
     meses_por_ano = df.groupby(df["periodo"].str[:4].astype(int))["periodo"].nunique()
     anos = sorted(int(a) for a, n in meses_por_ano.items() if n == N_MESES and int(ultimo_real[:4]) <= a <= int(ultimo_real[:4]) + 1)
     return s.Contextos(
         paises=sorted(df["pais"].unique()), lineas=sorted(df["linea"].unique()),
-        tipos_venta=sorted(df["tipo_venta"].unique()), anos=anos,
+        tipos_venta=sorted(df["tipo_venta"].unique()), anos=anos, inicial=_seleccion_inicial(df),
     )
 
 

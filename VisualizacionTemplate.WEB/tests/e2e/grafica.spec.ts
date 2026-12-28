@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Gráfica', () => {
-    test('CA-11-05 CA-11-08 el Planner planea sobre la gráfica, guarda y SO Móvil muestra lo mismo', async ({ page }) => {
+    test('CA-11-05 CA-11-08 CA-11-10 el Planner planea sobre la gráfica, guarda y SO Móvil muestra lo mismo', async ({ page }) => {
         await page.goto('/');
         await page.getByTestId('layout-sidebar-nav-link-grafica').click();
         const informe = page.getByTestId('planeacion-grafica-informe');
         await expect(informe).toHaveAttribute('data-estado', 'listo');
         await expect(page.getByTestId('grafica-chart')).toHaveAttribute('data-estado', 'listo');
-        await expect(page.getByTestId('grafica-estado-edicion')).toHaveText('Filtre un mercado para planear.');
+        await expect(page.getByTestId('grafica-mercado')).toHaveValue('Antigripales');
+        await expect(page.getByTestId('grafica-marca')).toHaveValue('Marca C');
 
         await page.getByTestId('grafica-linea').selectOption('Cuidado personal');
         await page.getByTestId('grafica-mercado').selectOption('Protección solar');

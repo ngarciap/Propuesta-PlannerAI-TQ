@@ -28,6 +28,7 @@ ado: pendiente
 **Captura:** `planeacion-grafica-filtros`
 
 - **RN-121** 🟩 El escenario es una sola selección para la Gráfica y SO Móvil: elegirlo en una lo cambia en la otra. Al abrir o recargar la aplicación es PPTO.
+- **CA-11-10** Abre la Gráfica → quedan elegidos el primer país, la primera línea, su primer mercado y la primera marca TQ de ese mercado.
 - **CA-11-09** Elige «2DA. REV.» en SO Móvil y abre la Gráfica → la Gráfica muestra «2DA. REV.»; al recargar, ambas abren en PPTO.
 
 ## Gráfica y tabla
@@ -72,3 +73,4 @@ ado: pendiente
 |---|---|---|---|---|---|
 | 0.1 | 2026-12-28 | Versión inicial desde la presentación «Gráficas Mercados TQ» | Pedido del Planner | — | Líder del proyecto |
 | 0.2 | 2026-12-28 | RN-121 y CA-11-09: escenario compartido con SO Móvil, predeterminado PPTO; CA-11-03 ajustado | Pedido del Planner | — | Líder del proyecto |
+| 0.3 | 2026-12-28 | Abre con el primer mercado y la primera marca elegidos (CA-11-10) | Pedido del Planner | — | Líder del proyecto |

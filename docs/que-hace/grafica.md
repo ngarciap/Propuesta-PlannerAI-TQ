@@ -16,6 +16,7 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
   evacuación con una marca. Es el mismo plan de [SO Móvil](so-movil.md) y [Planeación Tabla](espacio-de-planeacion.md), con el mismo
   amarillo, «Guardar», «Deshacer» y aviso ([Guardar y deshacer](guardar-planes.md)). En las cifras la coma es decimal; sin coma, el
   punto también lo es.
+- **Al abrir** quedan elegidos los mismos filtros que en [SO Móvil](so-movil.md): primer país, línea, mercado y marca.
 - **Escenario:** es el mismo que esté elegido en SO Móvil, y cambiarlo aquí lo cambia allá. Al abrir o recargar la aplicación es PPTO. Cada revisión se ve desde su trimestre; PPTO, solo en el año siguiente. En
   el año siguiente el azul siempre es el plan, sin importar el escenario.
 

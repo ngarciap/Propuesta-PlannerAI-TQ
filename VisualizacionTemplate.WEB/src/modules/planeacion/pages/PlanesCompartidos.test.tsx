@@ -20,7 +20,7 @@ function PlanDeSoMovil() {
 describe('plan compartido entre SO Móvil y la cuadrícula', () => {
     beforeEach(() => {
         vi.restoreAllMocks();
-        vi.spyOn(planeacionService, 'contextos').mockResolvedValue({ paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027] });
+        vi.spyOn(planeacionService, 'contextos').mockResolvedValue({ paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027], inicial: { pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: 'Dolor y fiebre', marca: 'Marca A' } });
         vi.spyOn(planeacionService, 'calcular').mockResolvedValue(BLOQUE);
         vi.spyOn(planeacionService, 'planes').mockResolvedValue([]);
         vi.spyOn(planeacionService, 'tablero').mockRejectedValue(new Error('sin tablero'));

@@ -22,12 +22,9 @@ const ultima = () => vi.mocked(planeacionService.grafica).mock.lastCall![0];
 
 async function filtrar(marca = true) {
     render(<GraficaPage />);
-    await userEvent.selectOptions(await screen.findByTestId('grafica-mercado'), 'Dolor y fiebre');
-    await waitFor(() => expect(ultima().mercado).toBe('Dolor y fiebre'));
-    if (!marca) return;
-    await screen.findByRole('option', { name: 'Marca A' });
-    await userEvent.selectOptions(screen.getByTestId('grafica-marca'), 'Marca A');
-    await waitFor(() => expect(ultima().marca).toBe('Marca A'));
+    const lista = await screen.findByTestId('grafica-marca');
+    if (!marca) await userEvent.selectOptions(lista, '');
+    await waitFor(() => expect(ultima()).toMatchObject({ mercado: 'Dolor y fiebre', marca: marca ? 'Marca A' : null }));
 }
 
 async function digitar(testId: string, texto: string) {
@@ -42,15 +39,16 @@ describe('GraficaPage', () => {
         vi.restoreAllMocks();
         vi.spyOn(planeacionService, 'contextos').mockResolvedValue({
             paises: ['Colombia', 'Ecuador'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027],
+            inicial: { pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: 'Dolor y fiebre', marca: 'Marca A' },
         });
         vi.spyOn(planeacionService, 'grafica').mockImplementation(async (s) => responder(s));
     });
 
-    it('CA-11-09 abre con el escenario PPTO y muestra la tabla con el formato de la gráfica', async () => {
+    it('CA-11-09 CA-11-10 abre con el escenario PPTO, el primer mercado y su primera marca, y muestra la tabla con el formato de la gráfica', async () => {
         render(<GraficaPage />);
 
         expect(await screen.findByTestId('grafica-escenario')).toHaveValue('PPTO');
-        expect(vi.mocked(planeacionService.grafica).mock.calls[0][0].escenario).toBe('PPTO');
+        expect(vi.mocked(planeacionService.grafica).mock.calls[0][0]).toMatchObject({ escenario: 'PPTO', mercado: 'Dolor y fiebre', marca: 'Marca A' });
         expect(screen.getByTestId('grafica-real-2025-07')).toHaveTextContent('45,0');
         expect(screen.getByTestId('grafica-real-2026-11')).toBeEmptyDOMElement();
         expect(screen.getByTestId('grafica-marca-a-2026-10')).toHaveTextContent('10,0');
@@ -60,7 +58,9 @@ describe('GraficaPage', () => {
 
     it('CA-11-04 sin mercado no se edita y con mercado solo se edita el mercado del año siguiente', async () => {
         render(<GraficaPage />);
-        await userEvent.click(await screen.findByTestId('grafica-escenario-2027-01'));
+        await userEvent.selectOptions(await screen.findByTestId('grafica-mercado'), '');
+        await waitFor(() => expect(screen.getByTestId('grafica-escenario-2027-01')).not.toHaveAttribute('tabindex'));
+        await userEvent.click(screen.getByTestId('grafica-escenario-2027-01'));
         expect(screen.queryByTestId('grafica-escenario-2027-01-input')).not.toBeInTheDocument();
         expect(screen.getByTestId('grafica-estado-edicion')).toHaveTextContent('Filtre un mercado para planear.');
 

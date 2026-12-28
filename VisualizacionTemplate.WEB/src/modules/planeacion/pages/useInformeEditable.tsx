@@ -77,8 +77,7 @@ export function useInformeEditable<T extends Informe>(
         planeacionService.contextos()
             .then((c) => {
                 setContextos(c);
-                const tipoVenta = c.tipos_venta.includes('Comercial') ? 'Comercial' : c.tipos_venta[0];
-                setSeleccion({ pais: c.paises[0], tipo_venta: tipoVenta, linea: c.lineas[0], mercado: null, marca: null });
+                setSeleccion(c.inicial);
             })
             .catch((e: Error) => { setError(e.message); setCargando(false); });
     }, []);

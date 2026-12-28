@@ -19,6 +19,9 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
   (línea › mercado; «(Todas)» y «(Todos)» suman), MARCA y TIPO VENTA, con las listas en el lugar del valor. MARCA
   ofrece las marcas TQ del mercado elegido, filtra solo la evacuación y la participación, y vuelve a «(Todas)» al cambiar país, línea o
   mercado. Las tablas de evacuación y participación repiten los filtros como texto.
+- **Al abrir** quedan elegidos el primer país, la venta Comercial, la primera línea, su primer mercado y la primera marca TQ de ese
+  mercado (`inicial` en `GET /api/Planeacion/contextos`), listos para planear. Los filtros no se conservan al salir de la pantalla,
+  salvo el escenario.
 - **Columnas visibles:** cinco años de real, PPTO del año, la revisión que corresponde al corte con su Cump. % y su aproximación del año
   siguiente, REAL con Cump. % contra el PPTO, % ∆ y Cump. % contra la revisión vigente, PPTO del año siguiente, Nueva Proyección de dos
   años y Proyección Pronóstico de dos (el año en curso y el siguiente; 2028 no se muestra). Filas: meses, trimestres, acumulados de 6 y 9 meses y total año, cada resumen con su % ∆. Lo que

@@ -17,6 +17,7 @@ export interface Contextos {
     lineas: string[];
     tipos_venta: string[];
     anos: number[];
+    inicial: { pais: string; tipo_venta: string; linea: string; mercado: string; marca: string | null };
 }
 
 export interface FijarCeldas {

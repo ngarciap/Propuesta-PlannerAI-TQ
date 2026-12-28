@@ -111,11 +111,20 @@ class Bloque(BaseModel):
     alertas: list[Alerta]
 
 
+class SeleccionInicial(BaseModel):
+    pais: str
+    tipo_venta: str
+    linea: str
+    mercado: str
+    marca: Optional[str]
+
+
 class Contextos(BaseModel):
     paises: list[str]
     lineas: list[str]
     tipos_venta: list[str]
     anos: list[int]
+    inicial: SeleccionInicial = Field(description="filtros con que abren SO Móvil y la Gráfica")
 
 
 class Impacto(BaseModel):

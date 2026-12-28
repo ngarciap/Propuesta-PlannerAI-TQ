@@ -34,8 +34,8 @@ const ultimaSolicitud = () => vi.mocked(planeacionService.soMovil).mock.lastCall
 
 async function filtrarMercado() {
     render(<SoMovilPage />);
-    await userEvent.selectOptions(await screen.findByTestId('somovil-mercado'), 'Dolor y fiebre');
-    await waitFor(() => expect(ultimaSolicitud().mercado).toBe('Dolor y fiebre'));
+    await userEvent.selectOptions(await screen.findByTestId('somovil-marca'), '');
+    await waitFor(() => expect(ultimaSolicitud()).toMatchObject({ mercado: 'Dolor y fiebre', marca: null }));
 }
 
 async function digitarEnero(texto: string) {
@@ -51,16 +51,17 @@ describe('SoMovilPage', () => {
         vi.restoreAllMocks();
         vi.spyOn(planeacionService, 'contextos').mockResolvedValue({
             paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial', 'Institucional'], anos: [2026, 2027],
+            inicial: { pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: 'Dolor y fiebre', marca: 'Marca A' },
         });
         vi.spyOn(planeacionService, 'soMovil').mockImplementation((s) => Promise.resolve(informe(s)));
     });
 
-    it('carga el informe con escenario PPTO, la primera línea y todos los mercados', async () => {
+    it('CA-09-22 abre con escenario PPTO y el primer mercado y marca de la primera línea', async () => {
         render(<SoMovilPage />);
 
         expect(await screen.findByTestId('planeacion-somovil-informe')).toBeInTheDocument();
         expect(planeacionService.soMovil).toHaveBeenCalledWith({
-            escenario: 'PPTO', pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: null, marca: null, planes: [],
+            escenario: 'PPTO', pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: 'Dolor y fiebre', marca: 'Marca A', planes: [],
         });
         expect(screen.getByTestId('somovil-real_1-ano')).toHaveTextContent('1.200');
         expect(screen.getByTestId('somovil-nueva_0-var_ano')).toHaveTextContent('10% ∆');
@@ -69,8 +70,10 @@ describe('SoMovilPage', () => {
 
     it('CA-09-01 en un nivel agregado la Nueva Proyección no se edita', async () => {
         render(<SoMovilPage />);
+        await userEvent.selectOptions(await screen.findByTestId('somovil-mercado'), '');
 
-        expect(await screen.findByTestId('somovil-estado-edicion')).toHaveTextContent('Filtre un mercado para planear.');
+        await waitFor(() => expect(ultimaSolicitud()).toMatchObject({ mercado: null, marca: null }));
+        expect(screen.getByTestId('somovil-estado-edicion')).toHaveTextContent('Filtre un mercado para planear.');
         await userEvent.click(screen.getByTestId('somovil-nueva_1-m1'));
         expect(screen.queryByTestId('somovil-nueva_1-m1-input')).not.toBeInTheDocument();
     });

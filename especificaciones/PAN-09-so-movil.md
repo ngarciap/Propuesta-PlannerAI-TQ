@@ -32,11 +32,12 @@ ado: pendiente
 - País: selección simple; predeterminado el primero de la lista.
 - Tipo venta: selección simple; predeterminado Comercial.
 - Línea: selección simple con «(Todas)»; predeterminado la primera línea.
-- Mercado: selección simple con «(Todos)», limitada a la línea; predeterminado «(Todos)». Cambiar país o línea lo devuelve a «(Todos)».
-- Marca: selección simple con «(Todas)», con las marcas TQ del mercado elegido; sin mercado solo ofrece «(Todas)». Predeterminado «(Todas)». Cambiar país, línea o mercado la devuelve a «(Todas)». No cambia la tabla de mercado.
+- Mercado: selección simple con «(Todos)», limitada a la línea; al abrir, el primero de la línea. Cambiar país o línea lo devuelve a «(Todos)».
+- Marca: selección simple con «(Todas)», con las marcas TQ del mercado elegido; sin mercado solo ofrece «(Todas)». Al abrir, la primera del mercado; si no tiene marcas TQ, «(Todas)». Cambiar país, línea o mercado la devuelve a «(Todas)». No cambia la tabla de mercado.
 **Captura:** `planeacion-somovil-filtros`
 
 **Insumo:** datos sintéticos con real hasta octubre del año en curso.
+- **CA-09-22** Abre la pantalla → quedan elegidos el primer país, la primera línea, su primer mercado y la primera marca TQ de ese mercado.
 - **CA-09-07** Línea «(Todas)» → cada cifra suma todos los mercados de todas las líneas del país y tipo venta.
 
 ## Informe
@@ -127,3 +128,4 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.8 | 2026-12-28 | Evacuación y participación por marca, filtro Marca y un color por tabla: RN-109 a RN-113 y CA-09-17 a CA-09-21 | Pedido del Planner | — | Líder del proyecto |
 | 0.9 | 2026-12-28 | Colores y orden de las tres tablas (Mercado, SOM, Evacuación) definidos por el Planner; la participación sin el símbolo % (RN-113) | Pedido del Planner | — | Líder del proyecto |
 | 0.10 | 2026-12-28 | El escenario se comparte con la Gráfica (RN-121) | Pedido del Planner | — | Líder del proyecto |
+| 0.11 | 2026-12-28 | Abre con el primer mercado y la primera marca elegidos (CA-09-22) | Pedido del Planner | — | Líder del proyecto |
