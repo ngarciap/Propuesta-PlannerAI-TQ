@@ -311,6 +311,24 @@ test.describe('SO Móvil', () => {
         await expect(page.getByTestId('planeacion-guardar')).toBeDisabled();
     });
 
+    test('CA-09-23 en la Nueva Proyección los reales van en blanco y los estimados y el año siguiente conservan el color', async ({ page }) => {
+        await page.goto('/so-movil');
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+
+        const BLANCO = 'rgb(255, 255, 255)';
+        for (const [prefijo, mes, trimestre] of [
+            ['somovil', 'rgb(218, 238, 243)', 'rgb(146, 205, 220)'],
+            ['somovil-evacuacion', 'rgb(249, 223, 235)', 'rgb(237, 155, 194)'],
+            ['somovil-participacion', 'rgb(242, 220, 219)', 'rgb(230, 184, 183)'],
+        ]) {
+            for (const [celda, fondo] of [
+                ['nueva_0-m1', BLANCO], ['nueva_0-m10', BLANCO], ['nueva_0-t1', BLANCO], ['nueva_0-t3', BLANCO],
+                ['nueva_0-m11', mes], ['nueva_0-m12', mes], ['nueva_0-t4', trimestre], ['nueva_1-m1', mes], ['nueva_1-t1', trimestre],
+                ['pron_0-m1', mes],
+            ]) await expect(page.getByTestId(`${prefijo}-${celda}`)).toHaveCSS('background-color', fondo);
+        }
+    });
+
     test('las tablas van en orden Mercado, SOM y Evacuación, cada una con sus tres tonos', async ({ page }) => {
         await page.goto('/so-movil');
         await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');

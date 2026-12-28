@@ -44,7 +44,7 @@ export default function SoMovilPage() {
     });
 
     const tabla = (variable: VariableSoMovil, columnas: SoMovil['columnas'], encabezado: Record<string, ReactNode>, i: SoMovil) => (
-        <TablaSoMovil variable={variable} columnas={columnas} revision={i.revision_visible} encabezado={encabezado}
+        <TablaSoMovil variable={variable} columnas={columnas} revision={i.revision_visible} mesCorte={i.mes_corte} encabezado={encabezado}
             fijados={fijadosDe(variable)} pendientes={pendientesDe(variable)} onEditar={(mes, valor) => void editar(variable, mes, valor)} />
     );
 
