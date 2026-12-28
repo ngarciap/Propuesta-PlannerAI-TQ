@@ -42,7 +42,7 @@ ado: pendiente
 - **CA-07-02** Fija agosto y guarda → SO Móvil dice «Real hasta el mes 8 de 2026», septiembre y octubre pasan a estimado con color y la Gráfica cierra en ago-26; al volver a «Automático», todo queda como antes.
 - **CA-07-03** En «Automático» llega el real de noviembre → noviembre muestra el real sin cambiar la configuración.
 - **CA-07-04** Un plan guardado tiene una cifra en septiembre de 2026 y el corte está en agosto; elige «Automático» → el corte cambia y septiembre muestra el real. Si lo guardado es un total del trimestre 3 menor que sus reales, se lee el plan y el corte sigue en agosto.
-- **CA-07-05** Un Planner → no ve «Configuración» en el menú y el servidor rechaza su consulta.
+- **CA-07-05** Un Planner → no ve «Configuración meses» en el menú y el servidor rechaza su consulta.
 - **CA-07-06** Otro Administrador cambió el corte antes → se lee que debe recargar y no se guarda.
 
 ## Lo que no hace
@@ -59,3 +59,4 @@ ado: pendiente
 | 0.3 | 2026-12-04 | Respuestas del negocio: Margen de la viabilidad | Ronda de preguntas de la Viabilidad | — | Líder del proyecto |
 | 0.4 | 2026-12-28 | «Administración» pasa a llamarse «Configuración»; corte de los reales: RN-125 a RN-129 y CA-07-01 a CA-07-06 | Pedido del Planner | — | Líder del proyecto |
 | 0.5 | 2026-12-28 | RN-129 y CA-07-04: una cifra digitada ya no impide cerrar su mes | Los estimados se digitan en SO Móvil (PAN-09, RN-131) | — | Líder del proyecto |
+| 0.6 | 2026-12-28 | CA-07-05: la opción pasa a «Configuración meses», dentro del grupo «Configuración» del menú, que el Planner ve solo con Catálogo Herramientas | Menú lateral por grupos | — | Líder del proyecto |

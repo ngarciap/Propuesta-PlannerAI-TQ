@@ -2,7 +2,7 @@
 
 ## Qué hace hoy
 
-- Solo el rol Planner ve la opción «Herramientas» del menú y puede abrir la pantalla; el endpoint también exige ese rol.
+- Solo el rol Planner ve la opción «Catálogo Herramientas», en el grupo Configuración del menú, y puede abrir la pantalla; el endpoint también exige ese rol.
 - Muestra el total de herramientas del PRD §10, cuántas están disponibles y cuántas planeadas.
 - Debajo, una tarjeta por herramienta agrupada por familia, con su nombre, su estado y una descripción breve.
 - «Disponible» es una herramienta que existe como operación del motor de planeación; «Planeada» solo está definida en el PRD.

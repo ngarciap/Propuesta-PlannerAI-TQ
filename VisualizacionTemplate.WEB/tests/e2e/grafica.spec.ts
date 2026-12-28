@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.describe('Gráfica', () => {
     test('CA-11-05 CA-11-08 CA-11-10 el Planner planea sobre la gráfica, guarda y SO Móvil muestra lo mismo', async ({ page }) => {
         await page.goto('/');
-        await page.getByTestId('layout-sidebar-nav-link-grafica').click();
+        await page.getByTestId('layout-sidebar-nav-child-grafica').click();
         const informe = page.getByTestId('planeacion-grafica-informe');
         await expect(informe).toHaveAttribute('data-estado', 'listo');
         await expect(page.getByTestId('grafica-chart')).toHaveAttribute('data-estado', 'listo');
@@ -29,7 +29,7 @@ test.describe('Gráfica', () => {
         await page.getByTestId('grafica-guardar').click();
         await expect(page.getByTestId('grafica-guardar')).toHaveText(/Guardar$/);
 
-        await page.getByTestId('layout-sidebar-nav-link-planeacion-somovil').click();
+        await page.getByTestId('layout-sidebar-nav-child-somovil').click();
         await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
         await page.getByTestId('somovil-linea').selectOption('Cuidado personal');
         await page.getByTestId('somovil-mercado').selectOption('Protección solar');
@@ -43,12 +43,12 @@ test.describe('Gráfica', () => {
         await expect(page.getByTestId('somovil-escenario')).toHaveValue('PPTO');
         await page.getByTestId('somovil-escenario').selectOption('2DA. REV.');
 
-        await page.getByTestId('layout-sidebar-nav-link-grafica').click();
+        await page.getByTestId('layout-sidebar-nav-child-grafica').click();
         await expect(page.getByTestId('grafica-escenario')).toHaveValue('2DA. REV.');
         await expect(page.getByTestId('planeacion-grafica-informe')).toContainText('Mcdo II Rev');
         await page.getByTestId('grafica-escenario').selectOption('4TA. REV.');
 
-        await page.getByTestId('layout-sidebar-nav-link-planeacion-somovil').click();
+        await page.getByTestId('layout-sidebar-nav-child-somovil').click();
         await expect(page.getByTestId('somovil-escenario')).toHaveValue('4TA. REV.');
 
         await page.goto('/grafica');
@@ -57,7 +57,7 @@ test.describe('Gráfica', () => {
 
     test('CA-11-14 CA-11-15 el Planner pasa entre SO Móvil y la Gráfica con los mismos filtros y sin perder lo digitado', async ({ page }) => {
         const irA = async (enlace: string, informe: string) => {
-            await page.getByTestId(`layout-sidebar-nav-link-${enlace}`).click();
+            await page.getByTestId(`layout-sidebar-nav-child-${enlace}`).click();
             await expect(page.getByTestId(informe)).toHaveAttribute('data-estado', 'listo');
             await expect(page.getByTestId('sin-guardar')).toBeHidden();
         };
@@ -87,7 +87,7 @@ test.describe('Gráfica', () => {
         await page.getByTestId('grafica-obj_escenario-2027-11-input').press('Enter');
         await expect(page.getByTestId('grafica-guardar')).toHaveText(/Guardar \(2\)$/);
 
-        await irA('planeacion-somovil', 'planeacion-somovil-informe');
+        await irA('somovil', 'planeacion-somovil-informe');
         await filtrosEn('somovil', 'Protección solar', 'Marca F');
         await expect(page.getByTestId('somovil-nueva_1-m11')).toHaveClass(/bg-pending-soft/);
         await expect(page.getByTestId('somovil-evacuacion-nueva_1-m11')).toHaveText('15.400');

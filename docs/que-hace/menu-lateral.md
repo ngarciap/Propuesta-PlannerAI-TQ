@@ -4,6 +4,15 @@
 
 - Aparece a la izquierda en todas las pantallas con el logo y las opciones del menú que el rol del usuario puede ver (una opción con
   grupo se oculta si el rol no ve ninguno de sus hijos).
+- Orden: Inicio; el grupo **Planeación** (Tabla, SOMóvil y Gráfica); el grupo
+  **[Informes](informes.md)**; y el grupo **Configuración**
+  ([Catálogo Herramientas](herramientas.md), [Configuración meses](configuracion.md),
+  [Patrón de Diapositivas](patron-de-diapositivas.md) y HealthCheck). El Planner ve Planeación y Catálogo Herramientas; el
+  Administrador, Configuración meses, Patrón de Diapositivas y HealthCheck. Inicio y los informes los ven todos.
+- Los grupos empiezan abiertos y un clic en su nombre los pliega o despliega. No se recuerda al recargar. Un grupo plegado, o el menú
+  colapsado, resalta el grupo de la pantalla actual.
+- Con el menú colapsado solo se ve el ícono de cada grupo; un clic en él abre el menú con ese grupo desplegado.
+- El encabezado y el título de la pestaña incluyen el grupo: «Planeación > Tabla».
 - En escritorio está abierto al entrar; la hamburguesa del Header lo alterna entre abierto y colapsado a una columna de íconos.
   Un clic en su parte blanca (el espacio vacío, el logo o los márgenes, sin tocar una opción) hace lo mismo: lo colapsa si
   está abierto y lo abre si está colapsado.

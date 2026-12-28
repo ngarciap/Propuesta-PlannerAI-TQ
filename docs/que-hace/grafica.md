@@ -4,7 +4,7 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
 
 ## Qué hace hoy
 
-- Pantalla propia en el menú «Gráfica», solo para el rol Planner. Reproduce la gráfica de la presentación «Gráficas Mercados TQ»: mismos
+- Pantalla propia en el menú, «Planeación > Gráfica», solo para el rol Planner. Reproduce la gráfica de la presentación «Gráficas Mercados TQ»: mismos
   colores y series, con la tabla alineada debajo. Todo escala con el ancho, y la gráfica además crece hasta llenar el alto libre de la
   pantalla; por debajo de 1.600 px se desplaza
   horizontalmente y los nombres de las filas quedan fijos.

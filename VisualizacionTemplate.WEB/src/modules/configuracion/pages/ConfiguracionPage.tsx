@@ -54,7 +54,7 @@ export default function ConfiguracionPage() {
     return (
         <div className="p-6 max-w-4xl mx-auto space-y-6" data-testid="configuracion-pagina">
             <div className="pb-4 border-b border-gray-soft">
-                <h1 className="text-3xl font-extrabold text-gray-fore tracking-tight">Configuración</h1>
+                <h1 className="text-3xl font-extrabold text-gray-fore tracking-tight">Configuración meses</h1>
                 <p className="text-gray mt-1">Los cambios aplican a todos los países y a todos los usuarios.</p>
             </div>
             {error && <p role="alert" data-testid="configuracion-error" className="rounded-lg bg-error-soft px-4 py-2 text-sm text-error-fore">{error}</p>}
