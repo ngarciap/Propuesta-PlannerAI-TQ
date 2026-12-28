@@ -50,6 +50,7 @@ ado: pendiente
 - **RN-117** 🟩 El mercado y la evacuación se muestran y se digitan en miles de la unidad de la fuente (miles de millones de pesos para Colombia) con un decimal, y la participación en puntos sin el signo %.
 - **RN-118** 🟩 Se ven diez marcas: todas las de TQ y los competidores de mayor participación en los últimos 12 meses, de mayor a menor; las demás van en «Resto de Competidores».
 - **RN-119** 🟩 Cada revisión se ve desde el primer mes de su trimestre; el escenario PPTO, solo en el año siguiente.
+- **RN-122** 🟩 Las tres filas que se planean llevan de fondo el tono claro de su variable en SO Móvil: mercado azul, participación rosado y evacuación magenta claro. Lo que está sin guardar se ve en amarillo.
 - **RN-120** 🟩 La fila «Mcdo» queda vacía después del cierre — porque la presentación repite ahí la cifra de la revisión.
 
 **Insumo:** datos sintéticos con real hasta octubre de 2026.
@@ -58,6 +59,7 @@ ado: pendiente
 - **CA-11-03** Escenario «4TA. REV.» → muestra «Mcdo IV Rev» desde oct-26, y el real termina en oct-26.
 - **CA-11-04** Mercado «(Todos)» → no se edita y se lee «Filtre un mercado para planear.»; con mercado se edita solo el mercado del año siguiente, y con marca también su participación y evacuación.
 - **CA-11-05** Con una marca, digita mercado 88,0 y participación 25,0 en dic-27 → las celdas quedan en amarillo, la evacuación muestra 22,0 y se mueven la barra y el rombo.
+- **CA-11-11** Abre la pantalla → solo las filas del mercado, el objetivo de participación y la evacuación del escenario tienen fondo de color; una cifra digitada se ve en amarillo.
 - **CA-11-06** Compara con la presentación → cada serie usa su mismo color y forma.
 - **CA-11-07** Digita «-5» → la celda queda en rojo y el plan no cambia.
 - **CA-11-08** Guarda mercado 88,0 en dic-27 → SO Móvil muestra 88.000 en diciembre de la Nueva Proyección.
@@ -74,3 +76,4 @@ ado: pendiente
 | 0.1 | 2026-12-28 | Versión inicial desde la presentación «Gráficas Mercados TQ» | Pedido del Planner | — | Líder del proyecto |
 | 0.2 | 2026-12-28 | RN-121 y CA-11-09: escenario compartido con SO Móvil, predeterminado PPTO; CA-11-03 ajustado | Pedido del Planner | — | Líder del proyecto |
 | 0.3 | 2026-12-28 | Abre con el primer mercado y la primera marca elegidos (CA-11-10) | Pedido del Planner | — | Líder del proyecto |
+| 0.4 | 2026-12-28 | RN-122 y CA-11-11: fondo de color en las filas que se planean | Pedido del Planner | — | Líder del proyecto |

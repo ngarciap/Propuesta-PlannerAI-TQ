@@ -55,6 +55,24 @@ test.describe('Gráfica', () => {
         await expect(page.getByTestId('grafica-escenario')).toHaveValue('PPTO');
     });
 
+    test('CA-11-11 las filas que se planean llevan el fondo de su variable y lo digitado sigue en amarillo', async ({ page }) => {
+        await page.goto('/grafica');
+        await expect(page.getByTestId('planeacion-grafica-informe')).toHaveAttribute('data-estado', 'listo');
+
+        for (const [fila, fondo] of [
+            ['escenario', 'rgb(218, 238, 243)'], ['obj_escenario', 'rgb(242, 220, 219)'], ['evacuacion', 'rgb(249, 223, 235)'], ['real', 'rgb(255, 255, 255)'],
+        ]) {
+            await expect(page.getByTestId(`grafica-fila-${fila}`)).toHaveCSS('background-color', fondo);
+            await expect(page.getByTestId(`grafica-fila-${fila}`).getByRole('rowheader')).toHaveCSS('background-color', fondo);
+        }
+
+        const enero = page.getByTestId('grafica-escenario-2027-01');
+        await enero.click();
+        await page.getByTestId('grafica-escenario-2027-01-input').fill('70,0');
+        await page.getByTestId('grafica-escenario-2027-01-input').press('Enter');
+        await expect(enero).toHaveCSS('background-color', 'rgb(255, 246, 199)');
+    });
+
     test('CA-11-01 cada columna de la tabla queda debajo de su mes en la gráfica', async ({ page }) => {
         await page.setViewportSize({ width: 1920, height: 1080 });
         await page.goto('/grafica');

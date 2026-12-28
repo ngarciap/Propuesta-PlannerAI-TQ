@@ -6,6 +6,9 @@ import type { VariableSoMovil } from './TablaSoMovil';
 const VARIABLE: Partial<Record<GrupoGrafica, VariableSoMovil>> = {
     escenario: 'mercado', obj_escenario: 'participacion', evacuacion: 'evacuacion',
 };
+const FONDO_PLANEADO: Partial<Record<GrupoGrafica, string>> = {
+    escenario: 'bg-somovil-mercado-mes', obj_escenario: 'bg-somovil-participacion-mes', evacuacion: 'bg-somovil-evacuacion-mes',
+};
 const BARRA = 'h-[0.42cqw] w-[0.42cqw]';
 const LINEA = 'h-[2px] w-[0.42cqw]';
 const ROMBO = 'h-[0.34cqw] w-[0.34cqw] rotate-45';
@@ -75,8 +78,8 @@ export function TablaGrafica({ grafica, fijadosDe, pendientesDe, onEditar }: Tab
             </thead>
             <tbody>
                 {grafica.filas.map((f) => (
-                    <tr key={idDe(f)} data-testid={`grafica-fila-${idDe(f)}`}>
-                        <th scope="row" className={`${BORDE} sticky left-0 z-10 h-[1.12cqw] overflow-hidden bg-white p-0 text-left font-normal whitespace-nowrap`}>
+                    <tr key={idDe(f)} data-testid={`grafica-fila-${idDe(f)}`} className={FONDO_PLANEADO[f.grupo] ?? 'bg-white'}>
+                        <th scope="row" className={`${BORDE} sticky left-0 z-10 h-[1.12cqw] overflow-hidden bg-inherit p-0 text-left font-normal whitespace-nowrap`}>
                             <span className="flex items-center gap-[0.1cqw]">
                                 <span aria-hidden="true" className="flex w-[0.45cqw] shrink-0 justify-center"><span className={simbolo(f)} /></span>
                                 {f.nombre}
