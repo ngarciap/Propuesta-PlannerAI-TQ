@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Icon } from '../../../components/Common/Icon';
 import { healthCheckService } from '../services/HealthCheckService';
 import type { HealthCheck } from '../types/healthcheck.types';
@@ -9,54 +9,30 @@ interface CheckState {
   errorMsg: string | null;
 }
 
+const PENDIENTE: CheckState = { status: 'idle', data: null, errorMsg: null };
+
+async function ejecutar(
+  consultar: () => Promise<HealthCheck>,
+  setState: Dispatch<SetStateAction<CheckState>>,
+  mensajePorDefecto: string,
+) {
+  setState((prev) => ({ ...prev, status: 'loading', errorMsg: null }));
+  try {
+    setState({ status: 'success', data: await consultar(), errorMsg: null });
+  } catch (err) {
+    setState({ status: 'error', data: null, errorMsg: (err instanceof Error && err.message) || mensajePorDefecto });
+  }
+}
+
 export default function HealthCheckPage() {
-  const [pingState, setPingState] = useState<CheckState>({
-    status: 'idle',
-    data: null,
-    errorMsg: null,
-  });
+  const [pingState, setPingState] = useState<CheckState>(PENDIENTE);
+  const [pingAuthState, setPingAuthState] = useState<CheckState>(PENDIENTE);
 
-  const [pingAuthState, setPingAuthState] = useState<CheckState>({
-    status: 'idle',
-    data: null,
-    errorMsg: null,
-  });
+  const handlePing = () =>
+    ejecutar(() => healthCheckService.ping(), setPingState, 'Error al conectar con el endpoint público.');
 
-  const handlePing = async () => {
-    setPingState((prev) => ({ ...prev, status: 'loading', errorMsg: null }));
-    try {
-      const response = await healthCheckService.ping();
-      setPingState({
-        status: 'success',
-        data: response,
-        errorMsg: null,
-      });
-    } catch (err) {
-      setPingState({
-        status: 'error',
-        data: null,
-        errorMsg: (err instanceof Error && err.message) || 'Error al conectar con el endpoint público.',
-      });
-    }
-  };
-
-  const handlePingAuth = async () => {
-    setPingAuthState((prev) => ({ ...prev, status: 'loading', errorMsg: null }));
-    try {
-      const response = await healthCheckService.pingAuth();
-      setPingAuthState({
-        status: 'success',
-        data: response,
-        errorMsg: null,
-      });
-    } catch (err) {
-      setPingAuthState({
-        status: 'error',
-        data: null,
-        errorMsg: (err instanceof Error && err.message) || 'Error al conectar con el endpoint autenticado.',
-      });
-    }
-  };
+  const handlePingAuth = () =>
+    ejecutar(() => healthCheckService.pingAuth(), setPingAuthState, 'Error al conectar con el endpoint autenticado.');
 
   const handleRunAll = async () => {
     await Promise.all([handlePing(), handlePingAuth()]);

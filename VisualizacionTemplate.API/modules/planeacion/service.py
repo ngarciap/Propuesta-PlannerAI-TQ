@@ -180,7 +180,7 @@ class Base:
 
 def construir_base(df: pd.DataFrame, contexto: s.Contexto) -> Base:
     d = df[(df["pais"] == contexto.pais) & (df["linea"] == contexto.linea) & (df["tipo_venta"] == contexto.tipo_venta)]
-    meses = [f"{contexto.ano}-{m:02d}" for m in range(1, N_MESES + 1)]
+    meses = _meses_ano(contexto.ano)
     if d.empty or not set(meses) <= set(d["periodo"]):
         raise ContextoInvalido("No hay datos para el país, la línea, el tipo venta y el año elegidos.")
     tq = d[d["es_tq"]]
@@ -191,7 +191,8 @@ def construir_base(df: pd.DataFrame, contexto: s.Contexto) -> Base:
     mercado_de = [tq.loc[tq["marca"] == m, "mercado"].iloc[0] for m in marcas]
     mercados = sorted(set(mercado_de))
 
-    merc = np.where(cerrado, _matriz(d, "mercado", "mercado_real", mercados, meses), _matriz(d, "mercado", "mercado_fcst", mercados, meses))
+    merc_fcst = _matriz(d, "mercado", "mercado_fcst", mercados, meses)
+    merc = np.where(cerrado, _matriz(d, "mercado", "mercado_real", mercados, meses), merc_fcst)
     evac_real = _matriz(tq, "marca", "evacuacion_real", marcas, meses)
     evac_fcst = _matriz(tq, "marca", "evacuacion_fcst", marcas, meses)
     ventana = reales[-VENTANA_COBERTURA:]
@@ -215,7 +216,7 @@ def construir_base(df: pd.DataFrame, contexto: s.Contexto) -> Base:
         ano=contexto.ano, meses=meses, cerrado=cerrado, ultimo_real=ultimo_real,
         marcas=marcas, mercado_de=mercado_de, mercados=mercados,
         idx_mercado=np.array([mercados.index(m) for m in mercado_de]),
-        merc=merc, merc_fcst=_matriz(d, "mercado", "mercado_fcst", mercados, meses),
+        merc=merc, merc_fcst=merc_fcst,
         evac=np.where(cerrado, evac_real, evac_fcst), evac_fcst=evac_fcst,
         coloc_real=_matriz(tq, "marca", "colocacion_real", marcas, meses),
         inv_real=_matriz(tq, "marca", "inventario_real", marcas, meses),
@@ -775,9 +776,9 @@ def _columnas_so_movil(serie: pd.DataFrame, escenario: str, ano: int, corte: int
         columnas.append(s.ColumnaSoMovil(clave=clave, tipo=tipo, titulo=titulo, subtitulo=subtitulo,
                                          base=base, referencia=referencia))
 
-    for k in range(5, 0, -1):
+    for k in range(ANOS_HISTORIA, 0, -1):
         cifra(f"real_{k}", "AÑO", str(ano - k), meses("real", ano - k),
-              f"real_{k + 1}" if k < 5 else None, historica=True)
+              f"real_{k + 1}" if k < ANOS_HISTORIA else None, historica=True)
     cifra("ppto", "PPTO", str(ano), meses("ppto", ano), "real_1")
     for n, o in enumerate(ORDINALES, 1):
         pendiente = np.where(np.arange(N_MESES) >= 3 * (n - 1), meses(f"rev{n}", ano), np.nan)
