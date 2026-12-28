@@ -157,13 +157,16 @@ export interface PlanGuardado extends PlanDeContexto {
     version: number;
 }
 
-export interface SolicitudSoMovil {
+export interface Filtros {
     escenario: Escenario;
     pais: string;
     tipo_venta: string;
     linea: string | null;
     mercado: string | null;
     marca: string | null;
+}
+
+export interface SolicitudSoMovil extends Filtros {
     planes: PlanDeContexto[];
 }
 

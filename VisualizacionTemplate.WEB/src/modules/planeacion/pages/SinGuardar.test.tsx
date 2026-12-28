@@ -27,8 +27,8 @@ function Cambios() {
 async function montar() {
     const router = createMemoryRouter([{
         path: '/',
-        element: <PlanesProvider><AvisoAlSalir /><Cambios /><Link to="/planeacion">Planeación</Link><Outlet /></PlanesProvider>,
-        children: [{ path: 'so-movil', element: <PantallaConCambios /> }, { path: 'planeacion', element: <p>planeacion</p> }],
+        element: <PlanesProvider><AvisoAlSalir /><Cambios /><Link to="/planeacion">Planeación</Link><Link to="/grafica">Gráfica</Link><Outlet /></PlanesProvider>,
+        children: [{ path: 'so-movil', element: <PantallaConCambios /> }, { path: 'planeacion', element: <p>planeacion</p> }, { path: 'grafica', element: <p>grafica</p> }],
     }], { initialEntries: ['/so-movil'] });
     await act(async () => { render(<RouterProvider router={router} />); });
     await waitFor(() => expect(screen.getByTestId('cambios')).toHaveTextContent('1'));
@@ -54,5 +54,18 @@ describe('AvisoAlSalir', () => {
 
         expect(await screen.findByText('planeacion')).toBeInTheDocument();
         expect(screen.getByTestId('cambios')).toHaveTextContent('0');
+    });
+
+    it('CA-11-14 ir de SO Móvil a la Gráfica no avisa y conserva lo digitado; salir de ella a otra pantalla sí avisa', async () => {
+        await montar();
+
+        await userEvent.click(screen.getByText('Gráfica'));
+        expect(await screen.findByText('grafica')).toBeInTheDocument();
+        expect(screen.queryByTestId('sin-guardar')).not.toBeInTheDocument();
+        expect(screen.getByTestId('cambios')).toHaveTextContent('1');
+
+        await userEvent.click(screen.getByText('Planeación'));
+        expect(screen.getByTestId('sin-guardar')).toBeInTheDocument();
+        expect(screen.getByText('grafica')).toBeInTheDocument();
     });
 });

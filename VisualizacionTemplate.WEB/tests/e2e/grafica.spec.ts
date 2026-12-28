@@ -55,6 +55,51 @@ test.describe('Gráfica', () => {
         await expect(page.getByTestId('grafica-escenario')).toHaveValue('PPTO');
     });
 
+    test('CA-11-14 CA-11-15 el Planner pasa entre SO Móvil y la Gráfica con los mismos filtros y sin perder lo digitado', async ({ page }) => {
+        const irA = async (enlace: string, informe: string) => {
+            await page.getByTestId(`layout-sidebar-nav-link-${enlace}`).click();
+            await expect(page.getByTestId(informe)).toHaveAttribute('data-estado', 'listo');
+            await expect(page.getByTestId('sin-guardar')).toBeHidden();
+        };
+        const filtrosEn = async (prefijo: string, mercado: string, marca: string) => {
+            await expect(page.getByTestId(`${prefijo}-linea`)).toHaveValue('Cuidado personal');
+            await expect(page.getByTestId(`${prefijo}-mercado`)).toHaveValue(mercado);
+            await expect(page.getByTestId(`${prefijo}-marca`)).toHaveValue(marca);
+        };
+        await page.goto('/so-movil');
+        await page.getByTestId('somovil-linea').selectOption('Cuidado personal');
+        await page.getByTestId('somovil-mercado').selectOption('Protección solar');
+        await page.getByTestId('somovil-marca').selectOption('Marca F');
+        await expect(page.getByTestId('somovil-estado-edicion')).toContainText('en Marca F');
+        await page.getByTestId('somovil-nueva_1-m11').click();
+        await page.getByTestId('somovil-nueva_1-m11-input').fill('77000');
+        await page.getByTestId('somovil-nueva_1-m11-input').press('Enter');
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)$/);
+
+        await irA('grafica', 'planeacion-grafica-informe');
+        await filtrosEn('grafica', 'Protección solar', 'Marca F');
+        const noviembre = page.getByTestId('grafica-escenario-2027-11');
+        await expect(noviembre).toHaveText('77,0');
+        await expect(noviembre).toHaveClass(/bg-pending-soft/);
+        await page.getByTestId('grafica-obj_escenario-2027-11').click();
+        await page.getByTestId('grafica-obj_escenario-2027-11-input').fill('20,0');
+        await page.getByTestId('grafica-obj_escenario-2027-11-input').press('Enter');
+        await expect(page.getByTestId('grafica-guardar')).toHaveText(/Guardar \(2\)$/);
+
+        await irA('planeacion-somovil', 'planeacion-somovil-informe');
+        await filtrosEn('somovil', 'Protección solar', 'Marca F');
+        await expect(page.getByTestId('somovil-nueva_1-m11')).toHaveClass(/bg-pending-soft/);
+        await expect(page.getByTestId('somovil-evacuacion-nueva_1-m11')).toHaveText('15.400');
+        await page.getByTestId('somovil-guardar').click();
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar$/);
+
+        await page.getByTestId('somovil-marca').selectOption('');
+        await expect(page.getByTestId('somovil-marca')).toHaveValue('');
+        await irA('grafica', 'planeacion-grafica-informe');
+        await filtrosEn('grafica', 'Protección solar', '');
+        await expect(noviembre).toHaveText('77,0');
+    });
+
     test('CA-11-11 las filas que se planean llevan el fondo de su variable y lo digitado sigue en amarillo', async ({ page }) => {
         await page.goto('/grafica');
         await expect(page.getByTestId('planeacion-grafica-informe')).toHaveAttribute('data-estado', 'listo');

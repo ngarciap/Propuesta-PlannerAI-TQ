@@ -24,12 +24,13 @@ ado: pendiente
 **Qué ve:** Escenario, País, Tipo venta, Línea, Mercado y Marca en una fila.
 **Filtros:**
 - Escenario: selección simple entre PPTO, 1RA. REV., 2DA. REV., 3RA. REV. y 4TA. REV.; predeterminado PPTO, compartido con PAN-09 (RN-121). Afecta las barras y los objetivos azules.
-- País, Tipo venta, Línea, Mercado y Marca: los de PAN-09, con sus predeterminados y dependencias.
+- País, Tipo venta, Línea, Mercado y Marca: los de PAN-09, con sus predeterminados y dependencias, y compartidos con ella (RN-121).
 **Captura:** `planeacion-grafica-filtros`
 
-- **RN-121** 🟩 El escenario es una sola selección para la Gráfica y SO Móvil: elegirlo en una lo cambia en la otra. Al abrir o recargar la aplicación es PPTO.
+- **RN-121** 🟩 Los filtros son una sola selección para la Gráfica y SO Móvil: elegir escenario, país, tipo venta, línea, mercado o marca en una lo cambia en la otra. Al abrir o recargar la aplicación vuelven los predeterminados.
 - **CA-11-10** Abre la Gráfica → quedan elegidos el primer país, la primera línea, su primer mercado y la primera marca TQ de ese mercado.
 - **CA-11-09** Elige «2DA. REV.» en SO Móvil y abre la Gráfica → la Gráfica muestra «2DA. REV.»; al recargar, ambas abren en PPTO.
+- **CA-11-15** Elige línea, mercado y marca en SO Móvil y abre la Gráfica → la Gráfica muestra los mismos, y al revés.
 
 ## Gráfica y tabla
 
@@ -66,6 +67,7 @@ ado: pendiente
 - **CA-11-06** Compara con la presentación → cada serie usa su mismo color y forma.
 - **CA-11-07** Digita «-5» → la celda queda en rojo y el plan no cambia.
 - **CA-11-08** Guarda mercado 88,0 en dic-27 → SO Móvil muestra 88.000 en diciembre de la Nueva Proyección y, con participación 25,0, una evacuación de 22.000.
+- **CA-11-14** Digita una cifra en SO Móvil y, sin guardar, abre la Gráfica → no hay aviso, la cifra sigue en amarillo y cuenta en «Guardar (N)»; al volver sigue igual y se guarda desde cualquiera de las dos. Ir a otra pantalla sí avisa (RN-101).
 
 ## Lo que no hace
 
@@ -81,3 +83,4 @@ ado: pendiente
 | 0.3 | 2026-12-28 | Abre con el primer mercado y la primera marca elegidos (CA-11-10) | Pedido del Planner | — | Líder del proyecto |
 | 0.4 | 2026-12-28 | RN-122 y CA-11-11: fondo de color en las filas que se planean | Pedido del Planner | — | Líder del proyecto |
 | 0.5 | 2026-12-28 | La evacuación sale de la Gráfica y queda como resultado en SO Móvil: RN-114, RN-122, CA-11-04 y CA-11-11 ajustados; CA-11-12. RN-123 y CA-11-13: la gráfica llena el alto de la pantalla | Pedido del Planner | — | Líder del proyecto |
+| 0.6 | 2026-12-28 | RN-121: todos los filtros compartidos con SO Móvil; paso entre las dos sin guardar: CA-11-14 y CA-11-15 | Pedido del Planner | — | Líder del proyecto |

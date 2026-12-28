@@ -18,7 +18,9 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
   Móvil, cambiar el mercado de ese mes la mantiene y mueve la participación; digitar la participación la reemplaza. Es el mismo plan de [SO Móvil](so-movil.md) y [Planeación Tabla](espacio-de-planeacion.md), con el mismo
   amarillo, «Guardar», «Deshacer» y aviso ([Guardar y deshacer](guardar-planes.md)). En las cifras la coma es decimal; sin coma, el
   punto también lo es.
-- **Al abrir** quedan elegidos los mismos filtros que en [SO Móvil](so-movil.md): primer país, línea, mercado y marca.
+- **Al abrir** quedan elegidos los mismos filtros que en [SO Móvil](so-movil.md): primer país, línea, mercado y marca. Desde ahí los
+  filtros son una sola selección para las dos pantallas: cambiarlos en una los cambia en la otra, y duran hasta recargar la aplicación.
+  Se pasa de una a otra sin guardar y sin perder lo digitado.
 - **Filas que se planean** (mercado y objetivo de participación del escenario): llevan completas el tono claro de su variable en SO Móvil (tokens `--color-somovil-*-mes`), para ubicarlas de
   un vistazo; lo digitado sin guardar se ve en amarillo.
 - **Escenario:** es el mismo que esté elegido en SO Móvil, y cambiarlo aquí lo cambia allá. Al abrir o recargar la aplicación es PPTO. Cada revisión se ve desde su trimestre; PPTO, solo en el año siguiente. En
@@ -29,8 +31,8 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
 - `POST /api/Planeacion/grafica` recibe los mismos filtros y planes de `/so-movil` y devuelve los
   ejes, las filas ya calculadas y las tendencias. El navegador no calcula cifras: solo escala, da formato y dibuja.
 - `services/grafica.ts` arma las opciones de ECharts y el formato; `pages/TablaGrafica.tsx`, la tabla; `pages/GraficaPage.tsx`, la página.
-- El escenario compartido vive en `pages/usePlanes.ts`, junto a los planes.
-- `pages/useInformeEditable.tsx` lleva los demás filtros, la consulta y la edición, y lo comparten SO Móvil y esta pantalla.
+- Los filtros compartidos viven en `pages/usePlanes.ts`, junto a los planes.
+- `pages/useInformeEditable.tsx` lleva las listas de filtros, la consulta y la edición, y lo comparten SO Móvil y esta pantalla.
 - La alineación depende de que el margen de la gráfica y el ancho de la columna de nombres usen los mismos porcentajes en
   `grafica.ts` y `TablaGrafica.tsx`; la prueba E2E de CA-11-01 la revisa.
 - Los colores son los tokens `--color-grafica-*` de `src/index.css`.

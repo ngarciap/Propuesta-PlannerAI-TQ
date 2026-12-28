@@ -20,8 +20,8 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
   ofrece las marcas TQ del mercado elegido, filtra solo la evacuación y la participación, y vuelve a «(Todas)» al cambiar país, línea o
   mercado. Las tablas de evacuación y participación repiten los filtros como texto.
 - **Al abrir** quedan elegidos el primer país, la venta Comercial, la primera línea, su primer mercado y la primera marca TQ de ese
-  mercado (`inicial` en `GET /api/Planeacion/contextos`), listos para planear. Los filtros no se conservan al salir de la pantalla,
-  salvo el escenario.
+  mercado (`inicial` en `GET /api/Planeacion/contextos`), listos para planear. Los filtros se
+  comparten con la [Gráfica](grafica.md) y se conservan al cambiar de pantalla, hasta recargar la aplicación.
 - **Columnas visibles:** cinco años de real, PPTO del año, la revisión que corresponde al corte con su Cump. % y su aproximación del año
   siguiente, REAL con Cump. % contra el PPTO, % ∆ y Cump. % contra la revisión vigente, PPTO del año siguiente, Nueva Proyección de dos
   años y Proyección Pronóstico de dos (el año en curso y el siguiente; 2028 no se muestra). Filas: meses, trimestres, acumulados de 6 y 9 meses y total año, cada resumen con su % ∆. Lo que
@@ -54,7 +54,7 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
   fijos y celdas combinadas), sin cifras. Si el libro cambia de formato, ese archivo se vuelve a extraer.
 - El API entrega todas las revisiones y `revision_visible`, la que se dibuja en el bloque de revisión del libro.
 - El plan es el mismo de la cuadrícula: un proveedor de React (`PlanesProvider`, alrededor del layout) lo guarda por contexto, de modo
-  que lo guardado aquí aparece en `/planeacion` y viceversa; lo no guardado se descarta al salir de la pantalla. Lo guardado se carga
+  que lo guardado aquí aparece en `/planeacion` y viceversa; lo no guardado se descarta al salir de la pantalla, salvo hacia la Gráfica. Lo guardado se carga
   al abrir la aplicación.
 - El endpoint exige el rol Planner y solo existe con `BE_USE_MOCK=BACK_MOCK`. Un mercado que no es de la línea, o una marca
   que no es del mercado, responde 400.

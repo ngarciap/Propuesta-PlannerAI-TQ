@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { planeacionService } from '../services/PlaneacionService';
 import { columnasDeParticipacion, moneda } from '../services/soMovil';
-import type { SoMovil, SolicitudSoMovil } from '../types/planeacion.types';
+import type { Filtros, SoMovil, SolicitudSoMovil } from '../types/planeacion.types';
 import { BotonesGuardado } from './BotonesGuardado';
 import { TablaSoMovil, type VariableSoMovil } from './TablaSoMovil';
-import { useInformeEditable, type Filtros } from './useInformeEditable';
+import { useInformeEditable } from './useInformeEditable';
 
 const pedirInforme = (solicitud: SolicitudSoMovil) => planeacionService.soMovil(solicitud);
 

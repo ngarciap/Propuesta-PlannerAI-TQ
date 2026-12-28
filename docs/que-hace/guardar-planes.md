@@ -14,6 +14,8 @@ Lo que se dice de SO Móvil aplica igual a la [Gráfica](grafica.md).
 - Solo hay cambios sin guardar en el plan que se ve. Cambiar un filtro de Planeación o de SO Móvil, o ir a otra pantalla por el menú,
   con cambios sin guardar abre el aviso «Si no guarda, lo que hizo en esta pantalla se perderá»: «Continuar sin guardar» descarta lo no
   guardado y sigue; «Seguir editando» deja el filtro y la pantalla como estaban. Lo no guardado no se conserva en ningún otro lado.
+- Entre SO Móvil y la Gráfica se pasa sin aviso: lo no guardado sigue pendiente y se guarda o se deshace desde cualquiera de las dos. Una
+  evacuación digitada en SO Móvil cuenta en «Guardar (N)» de la Gráfica aunque allí no tenga celda.
 - «Guardar (N)» está en la barra de la cuadrícula y arriba del informe de SO Móvil. N son los cambios sin guardar del plan (lo agregado
   más lo guardado que se quitó) y guarda ese plan. Cada mes de una cifra fijada cuenta como un cambio (un reparto de trimestre
   son 3 y el del año, 12); las demás operaciones (participación, marcas foco, eventos) cuentan 1.
@@ -34,7 +36,8 @@ Lo que se dice de SO Móvil aplica igual a la [Gráfica](grafica.md).
   vacío y lo registra en la consola. `descartar()` vuelve a poner los planes guardados y quita los que nunca se guardaron.
 - El aviso al cambiar de filtro lo pone `pages/useConfirmarSinGuardar.tsx` en cada pantalla. El de salir de la pantalla,
   `AvisoAlSalir` (`pages/SinGuardar.tsx`), dentro de `PlanesProvider`, con `useBlocker` de React Router: por eso la app usa un router
-  de datos (`createBrowserRouter` en `src/App.tsx`). Solo se bloquea si cambia la ruta, no al volver a la misma.
+  de datos (`createBrowserRouter` en `src/App.tsx`). Solo se bloquea si cambia la ruta, no al volver a la misma
+  ni entre `/so-movil` y `/grafica` (`COMPARTEN_PLAN`).
 - `GET /api/Planeacion/planes` devuelve todos los planes guardados. `PUT /api/Planeacion/planes` recibe hasta 50 planes con la versión
   que el navegador conoce (0 si nunca se guardó), reemplaza sus operaciones y sube la versión, todo en una transacción. Una versión
   distinta de la guardada responde 409; el mismo plan dos veces en una solicitud, 400. Sin base configurada, ambos responden 503.
