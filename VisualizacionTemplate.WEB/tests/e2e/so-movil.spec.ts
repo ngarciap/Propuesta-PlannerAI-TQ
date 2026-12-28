@@ -99,7 +99,7 @@ test.describe('SO Móvil', () => {
         await page.getByTestId(`${participacion}-m1`).click();
         await page.getByTestId(`${participacion}-m1-input`).fill('25,5');
         await page.getByTestId(`${participacion}-m1-input`).press('Enter');
-        await expect(page.getByTestId(`${participacion}-m1`)).toHaveText('25,5 %');
+        await expect(page.getByTestId(`${participacion}-m1`)).toHaveText('25,5');
         await expect(page.getByTestId(`${participacion}-m1`)).toHaveClass(/bg-pending-soft/);
         expect(Math.abs(await numero(`${evacuacion}-m1`) - 0.255 * await numero('somovil-nueva_1-m1'))).toBeLessThan(1);
 
@@ -296,5 +296,22 @@ test.describe('SO Móvil', () => {
         await expect(page.getByTestId('planeacion-cuadricula')).toHaveAttribute('data-estado', 'listo');
         await expect(page.getByTestId('celda-mercado-dolor-y-fiebre-1')).not.toHaveText('33.333');
         await expect(page.getByTestId('planeacion-guardar')).toBeDisabled();
+    });
+
+    test('las tablas van en orden Mercado, SOM y Evacuación, cada una con sus tres tonos', async ({ page }) => {
+        await page.goto('/so-movil');
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+
+        const tablas = await page.locator('table[data-testid^="somovil-tabla-"]').evaluateAll((t) => t.map((x) => x.getAttribute('data-testid')));
+        expect(tablas).toEqual(['somovil-tabla-mercado', 'somovil-tabla-participacion', 'somovil-tabla-evacuacion']);
+        for (const [prefijo, encabezado, mes, trimestre] of [
+            ['somovil', 'rgb(33, 89, 103)', 'rgb(218, 238, 243)', 'rgb(146, 205, 220)'],
+            ['somovil-evacuacion', 'rgb(175, 31, 100)', 'rgb(249, 223, 235)', 'rgb(237, 155, 194)'],
+            ['somovil-participacion', 'rgb(99, 37, 35)', 'rgb(242, 220, 219)', 'rgb(230, 184, 183)'],
+        ]) {
+            await expect(page.getByTestId(`${prefijo}-fila-m1`).getByText('ENE', { exact: true })).toHaveCSS('background-color', encabezado);
+            await expect(page.getByTestId(`${prefijo}-nueva_1-m1`)).toHaveCSS('background-color', mes);
+            await expect(page.getByTestId(`${prefijo}-nueva_1-t1`)).toHaveCSS('background-color', trimestre);
+        }
     });
 });

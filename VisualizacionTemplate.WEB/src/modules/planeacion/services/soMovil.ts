@@ -1,5 +1,5 @@
 import type { ColumnaSoMovil } from '../types/planeacion.types';
-import { formatear } from './formato';
+import { formatear, interpretar } from './formato';
 
 export type TipoFila = 'mes' | 'suma' | 'variacion';
 
@@ -149,11 +149,16 @@ export const formatoPorcentaje = (v: number) => `${ENTERO.format(Math.round(v * 
 export const formatoRitmo = (v: number | null) => (v === null ? '' : `${UN_DECIMAL.format(v * 100)}%`);
 
 /** El texto que muestra el libro: una cifra sin dato es 0 y una razón sin dato queda en blanco. */
+export const FORMATO_SOM = {
+    mostrar: (valor: Valor) => formatear(valor, 'participacion').replace(' %', ''),
+    leer: (texto: string) => interpretar(texto, 'participacion'),
+};
+
 export function textoCelda(columna: ColumnaSoMovil, fila: FilaSoMovil, valor: Valor): string {
     if (!tieneContenido(columna.clave, fila)) return '';
     if (fila.tipo === 'variacion' || columna.tipo === 'variacion') return valor === null ? '' : formatoDelta(valor);
     if (columna.tipo === 'cumplimiento') return valor === null ? '' : formatoPorcentaje(valor);
-    if (columna.denominador) return valor === null ? '' : formatear(valor, 'participacion');
+    if (columna.denominador) return valor === null ? '' : FORMATO_SOM.mostrar(valor);
     return ENTERO.format(valor ?? 0);
 }
 

@@ -101,6 +101,16 @@
   --color-grafica-serie-9: #660066;
   --color-grafica-serie-10: #FFCC00;
 
+  --color-somovil-mercado: #215967;
+  --color-somovil-mercado-mes: #DAEEF3;
+  --color-somovil-mercado-trimestre: #92CDDC;
+  --color-somovil-evacuacion: #AF1F64;
+  --color-somovil-evacuacion-mes: #F9DFEB;
+  --color-somovil-evacuacion-trimestre: #ED9BC2;
+  --color-somovil-participacion: #632523;
+  --color-somovil-participacion-mes: #F2DCDB;
+  --color-somovil-participacion-trimestre: #E6B8B7;
+
   --color-info-soft: #F4F2FE;
   --color-info-fore: #150362;
 }

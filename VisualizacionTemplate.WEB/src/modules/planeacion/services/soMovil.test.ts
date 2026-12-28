@@ -181,7 +181,7 @@ describe('IND-02 Participación en SO Móvil', () => {
         expect(celda(p.a, fila('t1'), p)).toBeCloseTo(0.1);
         expect(celda(p.a, fila('t2'), p)).toBeNull();
         expect(textoCelda(p.a, fila('t2'), null)).toBe('');
-        expect(textoCelda(p.a, fila('t1'), 0.1234)).toBe('12,3 %');
+        expect(textoCelda(p.a, fila('t1'), 0.1234)).toBe('12,3');
     });
 
     it('el % ∆ y el Cump. % son relativos: de 10 % a 11 % es 10 % ∆ y 110 %', () => {

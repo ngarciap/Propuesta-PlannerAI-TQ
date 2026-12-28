@@ -42,7 +42,7 @@ ado: pendiente
 ## Informe
 
 **Qué ve:** la hoja «SO Movil» del libro con su formato (bordes, anchos y altos al 100 %, salvo los espaciadores vacíos, angostos), los colores propios de cada tabla y la columna de meses entre los históricos y el PPTO. En filas, los meses, cada trimestre con su % ∆, los acumulados de 6 y 9 meses y el total año con su % ∆; debajo, los ritmos.
-Son tres tablas con las mismas filas y columnas, una debajo de otra: Mercado (azul), Evacuación (turquesa) y Participación (morado). Las dos últimas repiten los filtros como texto.
+Son tres tablas con las mismas filas y columnas, una debajo de otra: Mercado (azul petróleo), Participación o SOM (vinotinto) y Evacuación (magenta). Cada una usa un tono oscuro en encabezados y meses, uno claro en los meses de los escenarios y uno medio en sus trimestres. Las dos últimas repiten los filtros como texto.
 Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del año; la revisión visible (PTE. AÑO) con su Cump. % contra el PPTO y su APROX. (PROX. AÑO); REAL del año con Cump. % contra el PPTO, % ∆ contra el año anterior y Cump. % contra la revisión vigente; PPTO año+1; Nueva Proyección (año, año+1); Proyección Pronóstico (año, año+1).
 **Indicadores:** IND-01, IND-03 e IND-02 en las cifras de cada tabla, IND-14 en Cump. %, IND-15 en % ∆, en tabla.
 **Captura:** `planeacion-somovil-informe`
@@ -55,7 +55,7 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 - **RN-90** 🟩 Formatos del libro: una cifra sin dato se muestra 0; un Cump. % o un ritmo sin dato queda en blanco; el % ∆ se escribe «10,5% ∆» con un decimal como máximo; el Cump. % sin decimales y el ritmo con un decimal; toda cifra va alineada a la derecha. Las columnas espaciadoras vacías entre bloques se angostan para no abrir huecos. La fuente es la de la aplicación.
 - **RN-91** 🟩 Los títulos de la Nueva Proyección y el Pronóstico siguen el escenario como en el libro: con PPTO, «REAL» del año y «PPTO» de los siguientes; con una revisión, «PTE. AÑO» de esa revisión y su «PROX. AÑO».
 - **RN-112** 🟩 El % ∆ y el Cump. % de la participación son relativos: de 10 % a 11 % es 10 % ∆, no un punto porcentual.
-- **RN-113** 🟩 Una participación sin mercado o sin evacuación queda en blanco; las demás llevan un decimal.
+- **RN-113** 🟩 Una participación sin mercado o sin evacuación queda en blanco; las demás llevan un decimal y no muestran el símbolo %: 25,2 % se escribe 25,2.
 - **RN-85** 🟩 En el MOCK las revisiones 1RA. a 4TA. y sus APROX. son datos sintéticos de solo lectura, hasta que PAN-05 cree versiones reales.
 - **RN-87** 🟨 Supuesto: cada columna se compara (% ∆ y año móvil) así: los años y las revisiones del año contra el año anterior; cada APROX. contra su revisión; el PPTO año+1 contra la Nueva Proyección del año; el PPTO año+2 contra el PPTO año+1; la Nueva Proyección y el Pronóstico contra la columna anterior de su bloque — porque el libro compara el PPTO año+1 contra el real del año, que aún no tiene noviembre ni diciembre.
 - **RN-88** 🟨 Supuesto: el Cump. % (Rev.N) del REAL compara contra la revisión vigente según el mes de corte (hasta marzo la 1RA., hasta junio la 2DA., hasta septiembre la 3RA., después la 4TA.) — porque el libro rotula la revisión vigente pero su fórmula siempre usa la 1RA. REV.
@@ -87,7 +87,7 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 **Insumo:** mercado «Dolor y fiebre» de Analgésicos, Colombia, Comercial.
 - **CA-09-01** Mercado «(Todos)» → las celdas no se editan y se lee «Filtre un mercado para planear.»
 - **CA-09-17** Mercado elegido y marca «(Todas)» → evacuación y participación muestran el total TQ y no se editan; el mercado sí.
-- **CA-09-18** Con una marca, digita 25,5 en la participación de enero → la celda muestra 25,5 % en amarillo y la evacuación de enero es el 25,5 % del mercado.
+- **CA-09-18** Con una marca, digita 25,5 en la participación de enero → la celda muestra 25,5 en amarillo y la evacuación de enero es el 25,5 % del mercado.
 - **CA-09-19** Digita la evacuación de un mes que tenía participación digitada → manda la evacuación, la participación se calcula y deja el amarillo; si cambia el mercado, la evacuación se mantiene.
 - **CA-09-21** Con una marca elegida, cambia el mercado → la marca vuelve a «(Todas)».
 - **CA-09-02** Sin cifras digitadas → la Nueva Proyección del año siguiente es igual al forecast.
@@ -125,3 +125,4 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.6 | 2026-12-05 | RN-96: sin año+2 en el Pronóstico ni en los datos sintéticos | Pedido del Planner | — | Líder del proyecto |
 | 0.7 | 2026-12-05 | «Deshacer» vuelve a lo guardado de una vez (RN-94); aviso al cambiar de filtro o pantalla (RN-101); CA-09-03 y CA-09-13 ajustados; CA-09-15 y CA-09-16 | Pedido del Planner | — | Líder del proyecto |
 | 0.8 | 2026-12-28 | Evacuación y participación por marca, filtro Marca y un color por tabla: RN-109 a RN-113 y CA-09-17 a CA-09-21 | Pedido del Planner | — | Líder del proyecto |
+| 0.9 | 2026-12-28 | Colores y orden de las tres tablas (Mercado, SOM, Evacuación) definidos por el Planner; la participación sin el símbolo % (RN-113) | Pedido del Planner | — | Líder del proyecto |

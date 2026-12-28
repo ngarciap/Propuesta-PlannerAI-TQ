@@ -144,7 +144,7 @@ describe('SoMovilPage', () => {
             await filtrarMercado();
 
             expect(screen.getByTestId(`${EVACUACION}-t1`)).toHaveTextContent('75');
-            expect(screen.getByTestId(`${PARTICIPACION}-t1`)).toHaveTextContent('12,5 %');
+            expect(screen.getByTestId(`${PARTICIPACION}-t1`)).toHaveTextContent(/^12,5$/);
             await userEvent.click(screen.getByTestId(`${PARTICIPACION}-m1`));
             await userEvent.click(screen.getByTestId(`${EVACUACION}-m1`));
             expect(screen.queryByTestId(`${PARTICIPACION}-m1-input`)).not.toBeInTheDocument();

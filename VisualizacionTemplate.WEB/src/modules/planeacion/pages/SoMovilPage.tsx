@@ -70,8 +70,8 @@ export default function SoMovilPage() {
                     <section ref={informeRef} data-testid="planeacion-somovil-informe" data-estado={cargando ? 'cargando' : 'listo'} aria-busy={cargando}
                         className="space-y-6 overflow-x-auto bg-white">
                         {tabla('mercado', informe.columnas, encabezadoConFiltros(filtros, listas), informe)}
-                        {tabla('evacuacion', informe.evacuacion, encabezadoDeLectura(`EVACUACIÓN POSICIÓN UN ${moneda(filtros.pais)}`, filtros), informe)}
                         {tabla('participacion', participacion, encabezadoDeLectura('PARTICIPACIÓN % (EVACUACIÓN ÷ MERCADO)', filtros), informe)}
+                        {tabla('evacuacion', informe.evacuacion, encabezadoDeLectura(`EVACUACIÓN POSICIÓN UN ${moneda(filtros.pais)}`, filtros), informe)}
                     </section>
                 </>
             )}

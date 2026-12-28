@@ -8,9 +8,10 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
   su formato: bordes, anchos y altos al 100 % y la columna de meses en el medio. Las columnas espaciadoras vacías entre bloques
   miden 16 px para no abrir huecos; las cifras, porcentajes y ritmos van a la derecha y los encabezados centrados. La fuente es la de la
   aplicación.
-- **Tres tablas** con las mismas filas y columnas, una debajo de otra: Mercado (azul), Evacuación (turquesa) y Participación (morado). El
-  color cubre encabezados, meses y cifras resaltadas; el amarillo es solo para lo que está sin guardar.
-- **Evacuación:** la de TQ; sus trimestres, acumulados y total año suman los meses. **Participación:** en % con un decimal; cualquier
+- **Tres tablas** con las mismas filas y columnas, una debajo de otra: Mercado (azul petróleo), Participación o SOM (vinotinto) y Evacuación (magenta).
+  Cada una usa tres tonos: oscuro en los encabezados y la columna de meses, claro en los meses de los escenarios y medio en sus
+  trimestres. El amarillo es solo para lo que está sin guardar.
+- **Evacuación:** la de TQ; sus trimestres, acumulados y total año suman los meses. **Participación:** en puntos con un decimal, sin el símbolo %; cualquier
   período o nivel agregado es la suma de la evacuación entre la suma del mercado de los meses que tienen ambas. Su % ∆ y su Cump. % son
   relativos, y sin dato queda en blanco.
 - **Encabezado y filtros:** título con la moneda del país y el escenario (PPTO o 1RA. a 4TA. REV.); recuadros PAÍS, MERCADO
@@ -43,7 +44,7 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
 - El navegador (`services/soMovil.ts`) arma las filas: sumas, cumplimiento y variación sobre los meses en que la cifra existe, ritmos y
   promedio sin atípicos; decide qué celda tiene contenido (cada revisión desde su trimestre) y la escribe con el formato numérico del
   libro.
-- `pages/TablaSoMovil.tsx` dibuja cada tabla y define sus colores; `pages/useInformeEditable.tsx` lleva los
+- `pages/TablaSoMovil.tsx` dibuja cada tabla con sus colores (tokens `--color-somovil-*` de `src/index.css`); `pages/useInformeEditable.tsx` lleva los
   filtros, el plan y la edición, compartidos con la [Gráfica](grafica.md); `pages/SoMovilPage.tsx` arma la página.
 - `pages/plantillaSoMovil.ts` guarda el formato del libro extraído celda por celda (clases de Tailwind por celda, anchos, altos, textos
   fijos y celdas combinadas), sin cifras. Si el libro cambia de formato, ese archivo se vuelve a extraer.

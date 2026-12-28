@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-    FILA_DE_EXCEL, RITMO_DE_EXCEL, celda, claveDeColumna, formatoRitmo, promedioSinAtipicos, ritmos, textoCelda,
+    FILA_DE_EXCEL, FORMATO_SOM, RITMO_DE_EXCEL, celda, claveDeColumna, formatoRitmo, promedioSinAtipicos, ritmos, textoCelda,
 } from '../services/soMovil';
 import type { ColumnaSoMovil } from '../types/planeacion.types';
 import { Celda, PENDIENTE } from './Cuadricula';
@@ -9,12 +9,12 @@ import { ANCHO_TABLA, CELDAS, COLUMNAS, COMBINADAS, ESTILOS, FILAS } from './pla
 export type VariableSoMovil = 'mercado' | 'evacuacion' | 'participacion';
 
 const COLORES: Record<VariableSoMovil, string> = {
-    mercado: '[--tabla-encabezado:var(--color-secondary)] [--tabla-texto:var(--color-white)] '
-        + '[--tabla-mes:color-mix(in_srgb,var(--color-secondary)_12%,white)] [--tabla-resumen:color-mix(in_srgb,var(--color-secondary)_28%,white)]',
-    evacuacion: '[--tabla-encabezado:var(--color-teal)] [--tabla-texto:var(--color-teal-fore)] '
-        + '[--tabla-mes:color-mix(in_srgb,var(--color-teal)_14%,white)] [--tabla-resumen:color-mix(in_srgb,var(--color-teal)_38%,white)]',
-    participacion: '[--tabla-encabezado:var(--color-purple)] [--tabla-texto:var(--color-white)] '
-        + '[--tabla-mes:color-mix(in_srgb,var(--color-purple)_9%,white)] [--tabla-resumen:color-mix(in_srgb,var(--color-purple)_24%,white)]',
+    mercado: '[--tabla-encabezado:var(--color-somovil-mercado)] [--tabla-mes:var(--color-somovil-mercado-mes)] '
+        + '[--tabla-resumen:var(--color-somovil-mercado-trimestre)]',
+    evacuacion: '[--tabla-encabezado:var(--color-somovil-evacuacion)] [--tabla-mes:var(--color-somovil-evacuacion-mes)] '
+        + '[--tabla-resumen:var(--color-somovil-evacuacion-trimestre)]',
+    participacion: '[--tabla-encabezado:var(--color-somovil-participacion)] [--tabla-mes:var(--color-somovil-participacion-mes)] '
+        + '[--tabla-resumen:var(--color-somovil-participacion-trimestre)]',
 };
 const CELDA = 'px-[3px] whitespace-nowrap overflow-visible';
 const aLaDerecha = (clase: string) => `${clase.replace(/\btext-(center|left)\b/g, '')} text-right`;
@@ -89,6 +89,7 @@ export function TablaSoMovil({ variable, columnas, revision, encabezado, fijados
                         const base = pendientes.has(mes) ? clase.replace(/\bbg-\S+/g, '') : clase;
                         return (
                             <Celda key={letra} testId={testIdDe(letra, fila)!} variable={variable} editable base={base}
+                                formato={variable === 'participacion' ? FORMATO_SOM : undefined}
                                 valor={celda(columna, filaInforme, porClave)}
                                 titulo={`${filaInforme.etiqueta} ${columna.subtitulo}${pendientes.has(mes) ? ' · sin guardar' : fijados.has(mes) ? ' · fijado' : ''}`}
                                 clase={pendientes.has(mes) ? PENDIENTE : ''} onCambiar={(v) => onEditar(mes, v)} />
