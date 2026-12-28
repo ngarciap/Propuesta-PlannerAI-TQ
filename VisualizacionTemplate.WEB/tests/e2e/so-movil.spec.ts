@@ -100,6 +100,7 @@ test.describe('SO Móvil', () => {
 
         const participacion = 'somovil-participacion-nueva_1';
         const evacuacion = 'somovil-evacuacion-nueva_1';
+        await expect(page.getByTestId(`${participacion}-m1`)).toHaveAttribute('tabindex', '0');
         await page.getByTestId(`${participacion}-m1`).click();
         await page.getByTestId(`${participacion}-m1-input`).fill('25,5');
         await page.getByTestId(`${participacion}-m1-input`).press('Enter');

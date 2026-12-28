@@ -1,12 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
 
 from auth import roles
 from auth.jwt_bearer import exige_rol
 from core.config import settings
+from core.database import get_db
 from core.response import ApiResponse
 from modules.asistente import llm
 from modules.asistente import schemas as a
 from modules.asistente import service
+from modules.configuracion.service import leer_base
 from modules.parquet_upload.router import solo_en_mock
 from modules.planeacion import service as plan
 
@@ -17,9 +20,9 @@ router = APIRouter(
 
 
 @router.post("/mensaje", response_model=ApiResponse[a.RespuestaAsistente])
-def mensaje(solicitud: a.SolicitudMensaje):
+def mensaje(solicitud: a.SolicitudMensaje, db: Session | None = Depends(get_db)):
     try:
-        respuesta = service.responder(plan.leer_base(settings.BE_PARQUET_DIR), solicitud,
+        respuesta = service.responder(leer_base(settings.BE_PARQUET_DIR, db), solicitud,
                                       cliente=llm.crear_cliente(settings), modelo=settings.BE_LLM_MODELO)
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))

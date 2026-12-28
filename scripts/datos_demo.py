@@ -99,15 +99,16 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
                             epm = np.round(np.where(t < n_real, coloc, coloc_fcst) * azar.uniform(0.98, 1.05))
                         for i, periodo in enumerate(periodos):
                             es_real = i < n_real
+                            sin_fcst = es_real and anos[i] < ano_real
                             filas.append((
                                 str(periodo), pais, linea, mercado, marca, es_tq, tipo_venta,
                                 mercado_serie[i] if es_real else np.nan,
                                 evac[i] if es_real else np.nan,
                                 coloc[i] if es_real else np.nan,
                                 inv[i] if es_real else np.nan,
-                                np.nan if es_real else mercado_fcst[i],
-                                np.nan if es_real else evac_fcst[i],
-                                np.nan if es_real else coloc_fcst[i],
+                                np.nan if sin_fcst else mercado_fcst[i],
+                                np.nan if sin_fcst else evac_fcst[i],
+                                np.nan if sin_fcst else coloc_fcst[i],
                                 epm[i],
                                 ppto[i], *(r[i] for r in revisiones), *(e[i] for e in evac_escenarios),
                             ))
@@ -117,17 +118,19 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
                         es_plan = np.isfinite(ppto)
                         for i, periodo in enumerate(periodos):
                             es_real = i < n_real
+                            sin_fcst = es_real and anos[i] < ano_real
                             filas.append((
                                 str(periodo), pais, linea, mercado, marca, False, tipo_venta,
                                 mercado_serie[i] if es_real else np.nan, evac[i] if es_real else np.nan, np.nan, np.nan,
-                                np.nan if es_real else mercado_fcst[i], np.nan if es_real else np.floor(mercado_fcst[i] * cuota_menor),
+                                np.nan if sin_fcst else mercado_fcst[i], np.nan if sin_fcst else np.floor(mercado_fcst[i] * cuota_menor),
                                 np.nan, np.nan, ppto[i], *(r[i] for r in revisiones), *(np.floor(max(resto[i], 0) * peso) if es_plan[i] else np.nan for resto in libre_escenarios),
                             ))
     return pd.DataFrame(filas, columns=COLUMNAS)
 
 
 def reiniciar(conexion) -> None:
-    conexion.cursor().execute("DELETE FROM PLANES")
+    for tabla in ("PLANES", "CORTE_REALES"):
+        conexion.cursor().execute(f"DELETE FROM {tabla}")
 
 
 def main(argumentos: list[str] | None = None) -> int:

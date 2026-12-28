@@ -17,6 +17,7 @@ VENTANA_COBERTURA = 6  # RN-16
 VENTANA_ESTACIONALIDAD = 12  # RN-74
 DIAS_MES = 30  # RN-18
 TOLERANCIA = 1e-6
+COLUMNAS_REALES = ["mercado_real", "evacuacion_real", "colocacion_real", "inventario_real"]
 MESES_PERIODO = {
     "T1": np.arange(N_MESES) < 3,
     "T2": (np.arange(N_MESES) >= 3) & (np.arange(N_MESES) < 6),
@@ -90,16 +91,27 @@ def ruta_base(parquet_dir: str) -> str:
     return os.path.join(parquet_dir, "data", "base_plana.parquet")
 
 
-@lru_cache(maxsize=2)
-def _leer(ruta: str, _modificado: float) -> pd.DataFrame:
-    return pd.read_parquet(ruta, engine="pyarrow")
+@lru_cache(maxsize=4)
+def _leer(ruta: str, _modificado: float, corte: str | None) -> pd.DataFrame:
+    df = pd.read_parquet(ruta, engine="pyarrow")
+    return df if corte is None else aplicar_corte(df, corte)
 
 
-def leer_base(parquet_dir: str) -> pd.DataFrame:
+def aplicar_corte(df: pd.DataFrame, corte: str) -> pd.DataFrame:
+    df = df.copy()
+    df.loc[df["periodo"] > corte, COLUMNAS_REALES] = np.nan
+    return df
+
+
+def ultimo_periodo_real(df: pd.DataFrame) -> str:
+    return df.loc[df["mercado_real"].notna(), "periodo"].max()
+
+
+def leer_base(parquet_dir: str, corte: str | None = None) -> pd.DataFrame:
     ruta = ruta_base(parquet_dir)
     if not os.path.exists(ruta):
         raise FileNotFoundError("No hay datos cargados: ejecute scripts/datos_demo.py.")
-    return _leer(ruta, os.path.getmtime(ruta))
+    return _leer(ruta, os.path.getmtime(ruta), corte)
 
 
 def _dividir(num, den):
@@ -134,7 +146,7 @@ def _seleccion_inicial(df: pd.DataFrame) -> s.SeleccionInicial:
 
 
 def contextos(df: pd.DataFrame) -> s.Contextos:
-    ultimo_real = df.loc[df["mercado_real"].notna(), "periodo"].max()
+    ultimo_real = ultimo_periodo_real(df)
     meses_por_ano = df.groupby(df["periodo"].str[:4].astype(int))["periodo"].nunique()
     anos = sorted(int(a) for a, n in meses_por_ano.items() if n == N_MESES and int(ultimo_real[:4]) <= a <= int(ultimo_real[:4]) + 1)
     return s.Contextos(
@@ -263,23 +275,25 @@ def _entidad_valida(base: Base, variable: str, entidad: str) -> int:
 
 def aplicar(base: Base, operaciones: list) -> Estado:
     estado = Estado()
+    fijos_en_cerrados: dict[tuple[str, str, int], float] = {}
     abiertos = [m for m in range(N_MESES) if not base.cerrado[m]]
     for op in operaciones:
         if isinstance(op, s.FijarCeldas):
             _entidad_valida(base, op.variable, op.entidad)
             for mes, valor in op.valores.items():
                 m = mes - 1
-                if base.cerrado[m]:
-                    raise ContradiccionError([f"{base.meses[m]} está cerrado: tiene el real y no se edita."])
+                fijos = fijos_en_cerrados if base.cerrado[m] else estado.fijos
                 if op.variable == "participacion" and valor is not None and valor > 1:
                     raise ContradiccionError(["La participación no puede superar 100 %."])
                 if valor is None:
-                    estado.fijos.pop((op.variable, op.entidad, m), None)
+                    fijos.pop((op.variable, op.entidad, m), None)
                     continue
-                estado.fijos[(op.variable, op.entidad, m)] = valor
+                fijos[(op.variable, op.entidad, m)] = valor
                 if op.variable in ("participacion", "evacuacion"):
                     otra = "evacuacion" if op.variable == "participacion" else "participacion"
-                    estado.fijos.pop((otra, op.entidad, m), None)
+                    fijos.pop((otra, op.entidad, m), None)
+                    if base.cerrado[m]:
+                        continue
                     estado.modos[(op.entidad, m)] = op.variable == "evacuacion"
         elif isinstance(op, s.FijarRestriccion):
             _entidad_valida(base, op.variable, op.entidad)
@@ -321,6 +335,9 @@ def aplicar(base: Base, operaciones: list) -> Estado:
             if base.cerrado[op.mes - 1]:
                 raise ContradiccionError([f"{base.meses[op.mes - 1]} está cerrado: no admite eventos."])
             estado.eventos.append(op)
+    if fijos_en_cerrados:
+        m = min(mes for _, _, mes in fijos_en_cerrados)
+        raise ContradiccionError([f"{base.meses[m]} está cerrado: tiene el real y no se edita."])
     return estado
 
 
@@ -795,7 +812,7 @@ def _filtrar(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> Filtrado:
             raise ContextoInvalido(f"«{sol.marca}» no es una marca TQ del mercado elegido.")
         tq = tq[tq["marca"] == sol.marca]
 
-    ultimo_real = df.loc[df["mercado_real"].notna(), "periodo"].max()
+    ultimo_real = ultimo_periodo_real(df)
     return Filtrado(
         datos=d, tq=tq, mercados=opciones, marcas=marcas,
         linea_del_mercado=str(d["linea"].iloc[0]) if sol.mercado is not None else None,

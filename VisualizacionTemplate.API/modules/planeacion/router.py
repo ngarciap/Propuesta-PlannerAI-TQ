@@ -6,6 +6,7 @@ from auth.jwt_bearer import exige_rol
 from core.config import settings
 from core.database import get_db
 from core.response import ApiResponse
+from modules.configuracion.service import leer_base
 from modules.parquet_upload.router import solo_en_mock
 from modules.planeacion import schemas as s
 from modules.planeacion import service
@@ -17,16 +18,16 @@ router = APIRouter(
 )
 
 
-def _datos():
+def _datos(db: Session | None):
     try:
-        return service.leer_base(settings.BE_PARQUET_DIR)
+        return leer_base(settings.BE_PARQUET_DIR, db)
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
 
-def _ejecutar(funcion, *args):
+def _ejecutar(db: Session | None, funcion, *args):
     try:
-        return funcion(_datos(), *args)
+        return funcion(_datos(db), *args)
     except service.ContextoInvalido as e:
         raise HTTPException(status_code=400, detail=str(e))
     except service.ContradiccionError as e:
@@ -34,36 +35,36 @@ def _ejecutar(funcion, *args):
 
 
 @router.get("/contextos", response_model=ApiResponse[s.Contextos])
-def contextos():
-    return ApiResponse.ok(data=service.contextos(_datos()))
+def contextos(db: Session | None = Depends(get_db)):
+    return ApiResponse.ok(data=service.contextos(_datos(db)))
 
 
 @router.post("/calcular", response_model=ApiResponse[s.Bloque])
-def calcular(solicitud: s.SolicitudCalculo):
-    base, resultado = _ejecutar(service.calcular, solicitud.contexto, solicitud.operaciones)
+def calcular(solicitud: s.SolicitudCalculo, db: Session | None = Depends(get_db)):
+    base, resultado = _ejecutar(db, service.calcular, solicitud.contexto, solicitud.operaciones)
     return ApiResponse.ok(data=service.armar_bloque(base, resultado), message="Plan recalculado.")
 
 
 @router.post("/simular", response_model=ApiResponse[s.Simulacion])
-def simular(solicitud: s.SolicitudSimulacion):
-    simulacion = _ejecutar(service.simular, solicitud.contexto, solicitud.operaciones, solicitud.propuesta)
+def simular(solicitud: s.SolicitudSimulacion, db: Session | None = Depends(get_db)):
+    simulacion = _ejecutar(db, service.simular, solicitud.contexto, solicitud.operaciones, solicitud.propuesta)
     return ApiResponse.ok(data=simulacion, message="Propuesta simulada.")
 
 
 @router.post("/tablero", response_model=ApiResponse[s.EspecificacionGrafico])
-def tablero(solicitud: s.SolicitudTablero):
-    grafico = _ejecutar(service.tablero, solicitud.contexto, solicitud.operaciones, solicitud.vista, solicitud.entidad)
+def tablero(solicitud: s.SolicitudTablero, db: Session | None = Depends(get_db)):
+    grafico = _ejecutar(db, service.tablero, solicitud.contexto, solicitud.operaciones, solicitud.vista, solicitud.entidad)
     return ApiResponse.ok(data=grafico)
 
 
 @router.post("/so-movil", response_model=ApiResponse[s.SoMovil])
-def so_movil(solicitud: s.SolicitudSoMovil):
-    return ApiResponse.ok(data=_ejecutar(service.so_movil, solicitud))
+def so_movil(solicitud: s.SolicitudSoMovil, db: Session | None = Depends(get_db)):
+    return ApiResponse.ok(data=_ejecutar(db, service.so_movil, solicitud))
 
 
 @router.post("/grafica", response_model=ApiResponse[s.Grafica])
-def grafica(solicitud: s.SolicitudSoMovil):
-    return ApiResponse.ok(data=_ejecutar(service.grafica, solicitud))
+def grafica(solicitud: s.SolicitudSoMovil, db: Session | None = Depends(get_db)):
+    return ApiResponse.ok(data=_ejecutar(db, service.grafica, solicitud))
 
 
 def _sesion(db: Session | None = Depends(get_db)) -> Session:

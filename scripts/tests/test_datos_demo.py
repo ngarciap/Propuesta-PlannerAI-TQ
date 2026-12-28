@@ -17,12 +17,14 @@ def test_cubre_cada_mes_marca_pais_y_tipo_venta():
     assert len(datos) == datos["periodo"].nunique() * marcas * len(PAISES) * len(TIPOS_VENTA)
 
 
-def test_los_meses_reales_traen_real_y_los_futuros_forecast():
+def test_los_meses_reales_traen_real_y_los_del_ano_en_curso_y_futuros_forecast():
     datos = generar()
     reales, futuros = datos[datos["periodo"] <= ULTIMO_MES], datos[datos["periodo"] > ULTIMO_MES]
 
     assert reales[["mercado_real", "evacuacion_real"]].notna().all().all()
-    assert reales[["mercado_fcst", "evacuacion_fcst"]].isna().all().all()
+    en_curso = reales["periodo"].str[:4] == ULTIMO_MES[:4]
+    assert reales.loc[~en_curso, ["mercado_fcst", "evacuacion_fcst"]].isna().all().all()
+    assert reales.loc[en_curso, ["mercado_fcst", "evacuacion_fcst"]].notna().all().all()
     assert futuros[["mercado_fcst", "evacuacion_fcst"]].notna().all().all()
     assert futuros[["mercado_real", "evacuacion_real"]].isna().all().all()
 

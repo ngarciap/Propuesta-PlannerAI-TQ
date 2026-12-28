@@ -23,6 +23,7 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
 - **Al abrir** quedan elegidos el primer país, la venta Comercial, la primera línea, su primer mercado y la primera marca TQ de ese
   mercado (`inicial` en `GET /api/Planeacion/contextos`), listos para planear. Los filtros se
   comparten con la [Gráfica](grafica.md) y se conservan al cambiar de pantalla, hasta recargar la aplicación.
+- **Mes de corte:** el último con real cargado, o el que fije el Administrador en [Configuración](configuracion.md).
 - **Columnas visibles:** cinco años de real, PPTO del año, la revisión que corresponde al corte con su Cump. % y su aproximación del año
   siguiente, REAL con Cump. % contra el PPTO, % ∆ y Cump. % contra la revisión vigente, PPTO del año siguiente, Nueva Proyección de dos
   años y Proyección Pronóstico de dos (el año en curso y el siguiente; 2028 no se muestra). Filas: meses, trimestres, acumulados de 6 y 9 meses y total año, cada resumen con su % ∆. Lo que
