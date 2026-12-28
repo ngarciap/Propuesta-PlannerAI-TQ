@@ -1,6 +1,5 @@
-// Levanta la aplicación con un rol simulado sobre datos sintéticos, para los scripts que la capturan o la graban
-// (centro-ayuda y generacion-video-explicativo). Nunca usa los servidores de desarrollo ni sus datos: el Parquet va en la carpeta de
-// trabajo y la base SQL Server es la de pruebas de scripts/entorno_demo.py.
+// Levanta la aplicación con un rol simulado para centro-ayuda y generacion-video-explicativo.
+// Nunca usa los servidores ni los datos de desarrollo: los datos sintéticos salen de scripts/entorno_demo.py.
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';

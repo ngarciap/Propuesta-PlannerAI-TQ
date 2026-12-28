@@ -29,10 +29,7 @@ async def cargar_base_plana(
     archivo: UploadFile = File(...),
     current_user: dict = Depends(exige_rol(roles.ADMINISTRADOR)),
 ):
-    """
-    Recibe un archivo Excel (.xlsx) o CSV, lo convierte a Parquet y lo guarda en `{BE_PARQUET_DIR}/data/base_plana.parquet`,
-    reemplazando el anterior. Después, GET /datos-crudos devuelve sus filas.
-    """
+    """Reemplaza la base plana anterior."""
     nombre = archivo.filename or ""
     if not any(nombre.lower().endswith(ext) for ext in FORMATOS_PERMITIDOS):
         raise HTTPException(
@@ -67,9 +64,6 @@ async def cargar_base_plana(
 def obtener_datos_crudos(
     current_user: dict = Depends(get_current_user),
 ):
-    """
-    Devuelve las filas de la base plana cargada, para que el frontend calcule los KPIs en FASE MOCK.
-    """
     try:
         resultado = ParquetUploadService.leer_parquet(
             parquet_dir=settings.BE_PARQUET_DIR,

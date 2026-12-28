@@ -13,9 +13,9 @@ from modules.planeacion import schemas as s
 from modules.planeacion.models import Plan
 
 N_MESES = 12
-VENTANA_COBERTURA = 6  # RN-16
-VENTANA_ESTACIONALIDAD = 12  # RN-74
-DIAS_MES = 30  # RN-18
+VENTANA_COBERTURA = 6
+VENTANA_ESTACIONALIDAD = 12
+DIAS_MES = 30
 TOLERANCIA = 1e-6
 COLUMNAS_REALES = ["mercado_real", "evacuacion_real", "colocacion_real", "inventario_real"]
 MESES_PERIODO = {

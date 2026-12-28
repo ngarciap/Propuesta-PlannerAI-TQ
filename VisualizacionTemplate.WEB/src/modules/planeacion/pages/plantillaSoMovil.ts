@@ -1,7 +1,5 @@
-// Formato de la hoja «SO Movil» (B17:BX68) del libro de presupuesto de mercados, extraído celda por celda; no contiene cifras.
-// Anchos y altos al 100 % como clases de Tailwind; solo las columnas y filas visibles en el libro. Los espaciadores vacíos de
-// ancho 13 (L, W, AC, AM, AP, AX, BA, BB, BJ, BR) se reducen a 16 px para no abrir huecos entre bloques.
-// Los rellenos del libro son variables (--tabla-*): cada tabla define su color en TablaSoMovil.
+// Formato de la hoja «SO Movil» (B17:BX68) del libro de presupuesto de mercados, extraído sin cifras ni lo oculto.
+// Los espaciadores vacíos se angostan a 16 px. Los rellenos son variables (--tabla-*) que cada tabla define en TablaSoMovil.
 
 export const COLUMNAS: [string, string][] = [["B", "w-[80px]"], ["C", "w-[10px]"], ["D", "w-[80px]"], ["E", "w-[10px]"], ["F", "w-[80px]"], ["G", "w-[10px]"], ["H", "w-[80px]"], ["I", "w-[10px]"], ["J", "w-[80px]"], ["K", "w-[10px]"], ["L", "w-[16px]"], ["M", "w-[80px]"], ["N", "w-[10px]"], ["O", "w-[80px]"], ["P", "w-[10px]"], ["W", "w-[16px]"], ["AC", "w-[16px]"], ["AI", "w-[10px]"], ["AJ", "w-[80px]"], ["AK", "w-[76px]"], ["AL", "w-[10px]"], ["AM", "w-[16px]"], ["AN", "w-[90px]"], ["AO", "w-[10px]"], ["AP", "w-[16px]"], ["AQ", "w-[80px]"], ["AR", "w-[66px]"], ["AS", "w-[91px]"], ["AT", "w-[91px]"], ["AU", "w-[10px]"], ["AV", "w-[80px]"], ["AX", "w-[16px]"], ["AZ", "w-[10px]"], ["BA", "w-[16px]"], ["BB", "w-[16px]"], ["BC", "w-[80px]"], ["BD", "w-[10px]"], ["BE", "w-[80px]"], ["BH", "w-[10px]"], ["BJ", "w-[16px]"], ["BQ", "w-[10px]"], ["BR", "w-[16px]"], ["BS", "w-[80px]"], ["BT", "w-[10px]"], ["BU", "w-[80px]"], ["BX", "w-[10px]"]];
 

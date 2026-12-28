@@ -16,7 +16,7 @@ from modules.planeacion import service as plan
 logger = logging.getLogger(__name__)
 
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
-MARGEN_AMARILLO = 0.01  # RN-76
+MARGEN_AMARILLO = 0.01
 NUMERO = r"(\d[\d.]*(?:,\d+)?)"
 AYUDA = (
     "Puedo ayudarle con: «¿cómo está el mercado y la competencia?», «¿por qué el forecast da eso?», "

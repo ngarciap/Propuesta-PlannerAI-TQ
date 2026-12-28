@@ -1,4 +1,3 @@
-// Roles del Componente de Seguridad (IdentityServer).
 export const ROLES = {
     ADMIN: 'ERPTQ.Propuesta-PlannerAI-TQ.Administrador',
     PLANNER: 'ERPTQ.Propuesta-PlannerAI-TQ.Planner',

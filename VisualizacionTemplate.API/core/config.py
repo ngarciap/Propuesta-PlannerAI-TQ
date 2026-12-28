@@ -44,8 +44,7 @@ class Settings(BaseSettings):
         extra="ignore"
     )
 
-    # Un #{VARIABLE}# que el pipeline no reemplazó, o una variable vacía, toma el valor por defecto: así un Variable Group
-    # incompleto nunca relaja la seguridad (autenticación, cifrado de la base).
+    # Un #{VARIABLE}# sin reemplazar o vacío toma el valor por defecto: un Variable Group incompleto nunca relaja la seguridad.
     @field_validator("*", mode="before")
     @classmethod
     def clean_placeholder(cls, v, info):

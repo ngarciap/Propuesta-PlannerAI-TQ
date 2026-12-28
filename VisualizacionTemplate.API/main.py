@@ -73,8 +73,7 @@ class CabecerasSeguridadMiddleware(BaseHTTPMiddleware):
         return response
 
 
-# El último middleware agregado envuelve a los anteriores. ErroresMiddleware va dentro de CORS para que el 500 lleve sus
-# cabeceras: el exception_handler(Exception) de Starlette corre fuera de CORSMiddleware y el navegador lo vería como error de CORS.
+# ErroresMiddleware se agrega antes que CORS para quedar dentro de él: sin sus cabeceras, el navegador vería un 500 como error de CORS.
 app.add_middleware(ErroresMiddleware)
 app.add_middleware(
     CORSMiddleware,

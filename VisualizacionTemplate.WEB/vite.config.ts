@@ -17,9 +17,8 @@ export default defineConfig({
   preview: { port: 4200 },
   test: {
     environment: 'jsdom',
-    // Con antivirus que escanea cada archivo, cargar jsdom tarda ~40 s y Vitest aborta el worker que no arranca en 60 s:
-    // un solo worker sin aislar carga jsdom una vez para todos los archivos. Las pruebas comparten estado de módulos;
-    // src/test/setup.ts y las reglas de test-unit-frontend-react lo mantienen limpio entre pruebas.
+    // Con antivirus, cargar jsdom tarda ~40 s y Vitest aborta a los 60 s: un solo worker sin aislar lo carga una vez.
+    // Las pruebas comparten estado de módulos; src/test/setup.ts lo limpia.
     pool: 'threads',
     maxWorkers: 1,
     isolate: false,
