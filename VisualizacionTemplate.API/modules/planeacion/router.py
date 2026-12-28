@@ -61,6 +61,11 @@ def so_movil(solicitud: s.SolicitudSoMovil):
     return ApiResponse.ok(data=_ejecutar(service.so_movil, solicitud))
 
 
+@router.post("/grafica", response_model=ApiResponse[s.Grafica])
+def grafica(solicitud: s.SolicitudSoMovil):
+    return ApiResponse.ok(data=_ejecutar(service.grafica, solicitud))
+
+
 def _sesion(db: Session | None = Depends(get_db)) -> Session:
     if db is None:
         raise HTTPException(status_code=503, detail="El guardado de planes no está disponible en este ambiente.")

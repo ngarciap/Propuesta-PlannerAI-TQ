@@ -19,10 +19,10 @@ createServer((req, res) => {
     const trimestre = Number(/trimestre (\d)/.exec(mensaje)?.[1] ?? 0);
     const crecimiento = /crezca el año (\d+)/.exec(mensaje)?.[1];
     const crecimientoTrimestre = /crecimiento del trimestre (\d) en (\d+)/.exec(mensaje);
-    const entrada = crecimientoTrimestre ? { alcance: 'trimestre', trimestre: Number(crecimientoTrimestre[1]), crecimiento_pct: Number(crecimientoTrimestre[2]) }
+    const periodo = crecimientoTrimestre ? { alcance: 'trimestre', trimestre: Number(crecimientoTrimestre[1]), crecimiento_pct: Number(crecimientoTrimestre[2]) }
       : trimestre ? { alcance: 'trimestre', trimestre, total: Number(/en ([\d.]+)/.exec(mensaje)?.[1].replaceAll('.', '')) }
-      : crecimiento ? { alcance: 'ano', crecimiento_pct: Number(crecimiento) }
-      : mes && cifra ? { valores: { [mes]: cifra } } : null;
+      : crecimiento ? { alcance: 'ano', crecimiento_pct: Number(crecimiento) } : null;
+    const entrada = periodo ? { periodos: [periodo] } : mes && cifra ? { valores: { [mes]: cifra } } : null;
     const content = entrada
       ? [{ type: 'tool_use', id: 'toolu_e2e', name: 'fijar_cifras_mercado', input: { ...(nombrado && { mercado: nombrado }), ...entrada } }]
       : [{ type: 'tool_use', id: 'toolu_e2e', name: 'no_aplica', input: { motivo: 'fuera_de_tema' } }];

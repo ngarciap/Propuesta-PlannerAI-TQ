@@ -16,15 +16,21 @@ export const menuItems: SidebarItem[] = [
         path: '/'
     },
     {
-        title: 'Planeación',
+        title: 'Planeación Tabla',
         icon: <Icon name="table_chart" size={20} />,
         path: '/planeacion',
         roles: [ROLES.PLANNER]
     },
     {
-        title: 'SO Móvil',
+        title: 'Planeación SOMóvil',
         icon: <Icon name="calendar_view_month" size={20} />,
         path: '/so-movil',
+        roles: [ROLES.PLANNER]
+    },
+    {
+        title: 'Gráfica',
+        icon: <Icon name="bar_chart" size={20} />,
+        path: '/grafica',
         roles: [ROLES.PLANNER]
     },
     {

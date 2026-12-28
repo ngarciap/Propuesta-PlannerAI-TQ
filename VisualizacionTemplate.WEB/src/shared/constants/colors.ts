@@ -57,6 +57,28 @@ export const RED          = '#EF4444';
 export const INFO_SOFT = '#F4F2FE';
 export const INFO_FORE = '#150362';
 
+export const GRAFICA_REAL = '#A6A6A6';
+export const GRAFICA_PPTO = '#E6B9B8';
+export const GRAFICA_ESCENARIO = '#8EB4E3';
+export const GRAFICA_TQ = '#FF0000';
+export const GRAFICA_OBJ_ESCENARIO = '#0A11A6';
+export const GRAFICA_NORMALIZADA = '#4F6228';
+export const GRAFICA_TENDENCIA_CORTA = '#000000';
+export const GRAFICA_TENDENCIA_LARGA = '#888888';
+export const GRAFICA_GUIA = '#E6E6E6';
+export const GRAFICA_EJE = '#808080';
+export const GRAFICA_TITULO = '#03309D';
+export const GRAFICA_SERIE_1 = '#666699';
+export const GRAFICA_SERIE_2 = '#131C8B';
+export const GRAFICA_SERIE_3 = '#003366';
+export const GRAFICA_SERIE_4 = '#008000';
+export const GRAFICA_SERIE_5 = '#333300';
+export const GRAFICA_SERIE_6 = '#99CC00';
+export const GRAFICA_SERIE_7 = '#333399';
+export const GRAFICA_SERIE_8 = '#33CCCC';
+export const GRAFICA_SERIE_9 = '#660066';
+export const GRAFICA_SERIE_10 = '#FFCC00';
+
 export const CHART_PALETTE: string[] = [
   PRIMARY,
   ACCENT,

@@ -199,7 +199,8 @@ def test_la_url_del_proveedor_exige_https_salvo_en_local():
 
 @pytest.fixture
 def datos_escenarios(datos_plan):
-    return datos_plan.assign(mercado_ppto=3000.0, mercado_rev1=0.0, mercado_rev2=0.0, mercado_rev3=0.0, mercado_rev4=0.0)
+    revisiones = {f"{variable}_rev{n}": 0.0 for variable in ("mercado", "evacuacion") for n in range(1, 5)}
+    return datos_plan.assign(mercado_ppto=3000.0, evacuacion_ppto=300.0, **revisiones)
 
 
 def valores_de(r):

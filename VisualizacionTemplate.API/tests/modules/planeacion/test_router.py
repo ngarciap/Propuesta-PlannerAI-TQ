@@ -15,7 +15,10 @@ def test_el_planner_recalcula_el_plan(cliente, parquet_plan):
 def test_contextos_lista_paises_lineas_tipos_venta_y_anos(cliente, parquet_plan):
     datos = cliente.get("/api/Planeacion/contextos").json()["data"]
 
-    assert datos == {"paises": ["Colombia"], "lineas": ["Analgésicos"], "tipos_venta": ["Comercial"], "anos": [2026, 2027]}
+    assert datos == {
+        "paises": ["Colombia"], "lineas": ["Analgésicos"], "tipos_venta": ["Comercial"], "anos": [2026, 2027],
+        "inicial": {"pais": "Colombia", "tipo_venta": "Comercial", "linea": "Analgésicos", "mercado": "M1", "marca": "Marca A"},
+    }
 
 
 def test_una_contradiccion_responde_422_con_el_motivo(cliente, parquet_plan):

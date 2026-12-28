@@ -138,6 +138,22 @@ ado: pendiente
 - **Cómo leerlo:** es la referencia para juzgar si el ritmo de la Nueva Proyección es razonable.
 - **CV-17-01** (muestra) Ritmos 1,00; 1,02; 0,98; 1,01 y 1,30 → promedio 1,062, desviación 0,134, límites 0,928 y 1,196; se descarta 1,30 → 1,0025.
 
+### IND-18 Venta normalizada
+- **Definición:** la venta de TQ al cliente sin los picos de un mes, como participación del mercado.
+- **Fórmula:** promedio de la colocación (IND-05) del mes y los dos anteriores ÷ mercado del mes. En los meses abiertos del año en curso usa el forecast de colocación; en el año siguiente, la del plan.
+- **Tipo:** derivado · no aditivo: en el año, Σ venta normalizada ÷ Σ mercado.
+- **Formato:** porcentaje con un decimal.
+- **Cómo leerlo:** por encima de la participación, TQ coloca más de lo que el cliente evacúa.
+- **CV-18-01** (muestra) Colocación 167, 168 y 169 en agosto, septiembre y octubre, y mercado de octubre 1.690 → 168 ÷ 1.690 = 9,9 %.
+
+### IND-19 Tendencias del mercado
+- **Definición:** hacia dónde va el mercado si sigue el ritmo reciente (corto plazo) o el de los últimos años (largo plazo).
+- **Fórmula:** recta de mínimos cuadrados de los últimos 13 meses reales (corto plazo) y de los últimos 36 (largo plazo), prolongada hasta diciembre del año siguiente. En las columnas de año, la recta de los promedios anuales visibles. Con menos de dos reales → vacío.
+- **Tipo:** derivado · no aditivo.
+- **Formato:** el del mercado.
+- **Cómo leerlo:** barras del escenario por encima de las dos rectas piden un crecimiento mayor que el de la historia.
+- **CV-19-01** (muestra) Últimos 13 reales de 200 a 260, subiendo 5 por mes → el mes siguiente la tendencia de corto plazo vale 265.
+
 ## Lo que no hace
 
 - No planea por SKU ni por cliente individual.
@@ -152,3 +168,4 @@ ado: pendiente
 | 0.3 | 2026-12-04 | Respuestas del negocio: RN-14, RN-74 y RN-75 🟩; RN-78 supuesto; RN-77 abierta; pasa a mock | Ronda de preguntas de la Viabilidad | — | Líder del proyecto |
 | 0.4 | 2026-12-04 | CV-01-01 sobre el total línea: el tipo venta es parte del contexto y no se agrega | MOCK iteración 1 | — | Líder del proyecto |
 | 0.5 | 2026-12-04 | IND-14 a IND-17 y estructura del informe «SO MOVIL» en Cómo se hace hoy | Viabilidad de PAN-09 | — | Líder del proyecto |
+| 0.6 | 2026-12-28 | IND-18 e IND-19 para la gráfica de PAN-11 | Pedido del Planner | — | Líder del proyecto |

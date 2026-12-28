@@ -1,11 +1,16 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { StrictMode, useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { planeacionService } from '../services/PlaneacionService';
 import type { Bloque, Contexto, Operacion } from '../types/planeacion.types';
+import { GRAFICA_DE_PRUEBA } from './datosDePrueba';
+import GraficaPage from './GraficaPage';
 import PlaneacionPage from './PlaneacionPage';
 import { PlanesProvider } from './PlanesContext';
 import { claveDePlan, usePlanes } from './usePlanes';
+
+vi.mock('../../../components/Common/Chart', () => ({ Chart: () => null }));
 
 const CONTEXTO: Contexto = { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 };
 const OPERACION: Operacion = { tipo: 'fijar_celdas', variable: 'mercado', entidad: 'Dolor y fiebre', valores: { 1: 99999 } };
@@ -20,7 +25,7 @@ function PlanDeSoMovil() {
 describe('plan compartido entre SO Móvil y la cuadrícula', () => {
     beforeEach(() => {
         vi.restoreAllMocks();
-        vi.spyOn(planeacionService, 'contextos').mockResolvedValue({ paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027] });
+        vi.spyOn(planeacionService, 'contextos').mockResolvedValue({ paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027], inicial: { pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: 'Dolor y fiebre', marca: 'Marca A' } });
         vi.spyOn(planeacionService, 'calcular').mockResolvedValue(BLOQUE);
         vi.spyOn(planeacionService, 'planes').mockResolvedValue([]);
         vi.spyOn(planeacionService, 'tablero').mockRejectedValue(new Error('sin tablero'));
@@ -42,5 +47,17 @@ describe('plan compartido entre SO Móvil y la cuadrícula', () => {
 
         await waitFor(() => expect(planeacionService.planes).toHaveBeenCalledTimes(2));
         expect(screen.getByTestId('cambios').textContent).toBe('0');
+    });
+
+    it('CA-11-15 al volver a abrir una pantalla con filtros se conserva la selección, sin volver a los predeterminados', async () => {
+        vi.spyOn(planeacionService, 'grafica').mockResolvedValue({ ...GRAFICA_DE_PRUEBA, mercados: ['Dolor y fiebre', 'Antigripales'] });
+        const { rerender } = render(<PlanesProvider><GraficaPage key="primera" /></PlanesProvider>);
+        await userEvent.selectOptions(await screen.findByTestId('grafica-mercado'), 'Antigripales');
+
+        rerender(<PlanesProvider><GraficaPage key="segunda" /></PlanesProvider>);
+
+        expect(await screen.findByTestId('grafica-mercado')).toHaveValue('Antigripales');
+        await waitFor(() => expect(planeacionService.contextos).toHaveBeenCalledTimes(2));
+        expect(vi.mocked(planeacionService.grafica).mock.lastCall![0]).toMatchObject({ mercado: 'Antigripales', marca: null });
     });
 });

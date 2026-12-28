@@ -12,34 +12,40 @@ ado: pendiente
 
 # PAN-09 · SO Móvil
 
-**Objetivo:** ver el mercado de un nivel de producto y geografía con cinco años de historia, el año en curso, las revisiones y los presupuestos siguientes en el formato del informe «SO MOVIL», y digitar la Nueva Proyección del año siguiente de un mercado con sus ritmos trimestrales históricos al lado.
-**Fuera de alcance:** el bloque «SOM» (participación) del mismo libro; las columnas y filas que el libro tiene ocultas; editar en niveles agregados (línea o total); crear, copiar o congelar versiones (PAN-05).
+**Objetivo:** ver el mercado de un nivel de producto y geografía con cinco años de historia, el año en curso, las revisiones y los presupuestos siguientes en el formato del informe «SO MOVIL», con la evacuación y la participación de TQ debajo, y digitar la Nueva Proyección del año siguiente del mercado, la evacuación o la participación.
+**Fuera de alcance:** las columnas y filas que el libro tiene ocultas; editar en niveles agregados (línea, total o todas las marcas); digitar trimestres, acumulados o totales; cobertura y colocación (PAN-01); crear, copiar o congelar versiones (PAN-05).
 **Quién lo usa:** el Planner, durante el ciclo de presupuesto y en cada revisión trimestral.
 
 - **RN-79** 🟩 Lo que el Planner digita en la Nueva Proyección es el plan de mercado del mismo motor de PAN-01: la cuadrícula y los dashboards lo muestran sin pasos adicionales.
 - **RN-80** 🟩 La Nueva Proyección solo se edita cuando el filtro llega a un único mercado (país × tipo venta × mercado), el grano donde se guarda el mercado (IND-01); en niveles agregados el informe es de solo lectura — porque repartir entre mercados exigiría una regla que el negocio no ha definido.
 - **RN-81** 🟩 Los meses de la Nueva Proyección del año siguiente arrancan con el forecast vigente.
+- **RN-109** 🟩 La evacuación y la participación se digitan por marca TQ, el grano en que las guarda el motor; con «(Todas)» se ve el total TQ del nivel filtrado en solo lectura — porque repartir un total entre marcas exigiría una regla que el negocio no ha definido.
+- **RN-110** 🟩 En un mes manda la última digitada entre evacuación y participación, y la otra se calcula. Si cambia el mercado, se mantiene la digitada.
+- **RN-111** 🟩 En la evacuación, los trimestres, acumulados y total año suman los meses, como en el mercado. En la participación, todo período y todo nivel agregado es Σ evacuación ÷ Σ mercado de los meses que tienen ambas cifras (IND-02), nunca una suma ni un promedio de porcentajes.
 - **RN-86** 🟩 Solo se digita el año siguiente; la Nueva Proyección del año en curso y la del año+2 son de lectura.
 
 ## Filtros
 
-**Qué ve:** el encabezado del libro: el título «MERCADO POSICIÓN UN (MILLONES DE PESOS) - <escenario>» y los recuadros PAÍS, MERCADO y TIPO VENTA, con cada lista desplegable en el lugar del valor; MERCADO lleva la línea y el mercado.
-**Filtros:**
+**Qué ve:** el encabezado del libro: el título «MERCADO POSICIÓN UN (MILLONES DE PESOS) - <escenario>» y los recuadros PAÍS, MERCADO, MARCA y TIPO VENTA, con cada lista desplegable en el lugar del valor; MERCADO lleva la línea y el mercado.
+**Filtros:** todos compartidos con la Gráfica (RN-121).
 - Escenario: selección simple entre PPTO, 1RA. REV., 2DA. REV., 3RA. REV. y 4TA. REV.; predeterminado PPTO. Afecta la Nueva Proyección del año en curso (RN-84).
 - País: selección simple; predeterminado el primero de la lista.
 - Tipo venta: selección simple; predeterminado Comercial.
 - Línea: selección simple con «(Todas)»; predeterminado la primera línea.
-- Mercado: selección simple con «(Todos)», limitada a la línea; predeterminado «(Todos)». Cambiar país o línea lo devuelve a «(Todos)».
+- Mercado: selección simple con «(Todos)», limitada a la línea; al abrir, el primero de la línea. Cambiar país o línea lo devuelve a «(Todos)».
+- Marca: selección simple con «(Todas)», con las marcas TQ del mercado elegido; sin mercado solo ofrece «(Todas)». Al abrir, la primera del mercado; si no tiene marcas TQ, «(Todas)». Cambiar país, línea o mercado la devuelve a «(Todas)». No cambia la tabla de mercado.
 **Captura:** `planeacion-somovil-filtros`
 
 **Insumo:** datos sintéticos con real hasta octubre del año en curso.
+- **CA-09-22** Abre la pantalla → quedan elegidos el primer país, la primera línea, su primer mercado y la primera marca TQ de ese mercado.
 - **CA-09-07** Línea «(Todas)» → cada cifra suma todos los mercados de todas las líneas del país y tipo venta.
 
 ## Informe
 
-**Qué ve:** la hoja «SO Movil» del libro con su formato: colores, bordes, anchos y altos al 100 % (salvo los espaciadores vacíos, angostos) y la columna de meses entre los históricos y el PPTO. En filas, los meses, cada trimestre con su % ∆, los acumulados de 6 y 9 meses y el total año con su % ∆; debajo, los ritmos.
+**Qué ve:** la hoja «SO Movil» del libro con su formato (bordes, anchos y altos al 100 %, salvo los espaciadores vacíos, angostos), los colores propios de cada tabla y la columna de meses entre los históricos y el PPTO. En filas, los meses, cada trimestre con su % ∆, los acumulados de 6 y 9 meses y el total año con su % ∆; debajo, los ritmos.
+Son tres tablas con las mismas filas y columnas, una debajo de otra: Mercado (azul petróleo), Participación o SOM (vinotinto) y Evacuación (magenta). Cada una usa un tono oscuro en encabezados y meses, uno claro en los meses de los escenarios y uno medio en sus trimestres. Las dos últimas repiten los filtros como texto.
 Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del año; la revisión visible (PTE. AÑO) con su Cump. % contra el PPTO y su APROX. (PROX. AÑO); REAL del año con Cump. % contra el PPTO, % ∆ contra el año anterior y Cump. % contra la revisión vigente; PPTO año+1; Nueva Proyección (año, año+1); Proyección Pronóstico (año, año+1).
-**Indicadores:** IND-01 en las cifras, IND-14 en Cump. %, IND-15 en % ∆, en tabla.
+**Indicadores:** IND-01, IND-03 e IND-02 en las cifras de cada tabla, IND-14 en Cump. %, IND-15 en % ∆, en tabla.
 **Captura:** `planeacion-somovil-informe`
 
 - **RN-82** retirado
@@ -49,12 +55,15 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 - **RN-89** 🟨 Supuesto: se ve una sola revisión, la siguiente al último trimestre cerrado (corte hasta febrero la 1RA., de marzo a mayo la 2DA., de junio a agosto la 3RA., desde septiembre la 4TA.), en el bloque fijo del libro — porque cada revisión trae cifras desde el trimestre siguiente a su elaboración y con corte en septiembre el libro muestra la 4TA.
 - **RN-90** 🟩 Formatos del libro: una cifra sin dato se muestra 0; un Cump. % o un ritmo sin dato queda en blanco; el % ∆ se escribe «10,5% ∆» con un decimal como máximo; el Cump. % sin decimales y el ritmo con un decimal; toda cifra va alineada a la derecha. Las columnas espaciadoras vacías entre bloques se angostan para no abrir huecos. La fuente es la de la aplicación.
 - **RN-91** 🟩 Los títulos de la Nueva Proyección y el Pronóstico siguen el escenario como en el libro: con PPTO, «REAL» del año y «PPTO» de los siguientes; con una revisión, «PTE. AÑO» de esa revisión y su «PROX. AÑO».
+- **RN-112** 🟩 El % ∆ y el Cump. % de la participación son relativos: de 10 % a 11 % es 10 % ∆, no un punto porcentual.
+- **RN-113** 🟩 Una participación sin mercado o sin evacuación queda en blanco; las demás llevan un decimal y no muestran el símbolo %: 25,2 % se escribe 25,2.
 - **RN-85** 🟩 En el MOCK las revisiones 1RA. a 4TA. y sus APROX. son datos sintéticos de solo lectura, hasta que PAN-05 cree versiones reales.
 - **RN-87** 🟨 Supuesto: cada columna se compara (% ∆ y año móvil) así: los años y las revisiones del año contra el año anterior; cada APROX. contra su revisión; el PPTO año+1 contra la Nueva Proyección del año; el PPTO año+2 contra el PPTO año+1; la Nueva Proyección y el Pronóstico contra la columna anterior de su bloque — porque el libro compara el PPTO año+1 contra el real del año, que aún no tiene noviembre ni diciembre.
 - **RN-88** 🟨 Supuesto: el Cump. % (Rev.N) del REAL compara contra la revisión vigente según el mes de corte (hasta marzo la 1RA., hasta junio la 2DA., hasta septiembre la 3RA., después la 4TA.) — porque el libro rotula la revisión vigente pero su fórmula siempre usa la 1RA. REV.
 
 **Insumo:** datos sintéticos con real hasta octubre de 2026.
 - **CA-09-04** Escenario «2DA. REV.» → la Nueva Proyección 2026 muestra el real de enero a octubre y la 2DA. REV. en noviembre y diciembre.
+- **CA-09-20** Participación de un trimestre, de 6 o 9 meses o del año → es la evacuación del período dividida entre el mercado del mismo período.
 - **CA-09-08** Corte en octubre → el Cump. % del REAL se rotula «(Rev.4)» y compara contra la 4TA. REV.
 - **CA-09-09** Corte en octubre → el bloque de revisión muestra «4TA. REV.» con cifras de octubre a diciembre y su Cump. % solo en 4 TRIM y TOTAL AÑO.
 - **CA-09-10** Escenario «2DA. REV.» → la Nueva Proyección se titula «2DA. REV. / PTE. AÑO» y «2DA. APROX. / PROX. AÑO».
@@ -63,12 +72,12 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 
 **Qué ve:** la Nueva Proyección del año siguiente editable cuando hay un mercado filtrado, con los meses sin guardar en amarillo claro, cuántos meses están fijados y el mes de corte; los trimestres, totales, % ∆ y ritmos se recalculan al instante. Arriba, «Guardar (N)» con los cambios pendientes y «Deshacer».
 **Qué puede hacer:**
-1. Filtra hasta un mercado.
+1. Filtra hasta un mercado y, para digitar evacuación o participación, hasta una marca.
 2. Digita la cifra de un mes del año siguiente y confirma con Enter (RN-92).
-3. Borra una cifra para volver al forecast.
+3. Borra una cifra digitada para volver al forecast; borrar una que no se digitó no cambia nada.
 4. Presiona «Deshacer» para descartar todas las cifras sin guardar y volver a lo guardado, con los mismos filtros (RN-94).
 5. Presiona «Guardar» para guardar los cambios pendientes del plan (RN-93).
-6. Cambia de filtro o de pantalla con cambios sin guardar: confirma si los descarta (RN-101).
+6. Cambia de filtro o de pantalla con cambios sin guardar: confirma si los descarta; a la Gráfica pasa sin aviso y sin perderlos (RN-101).
 **Escribe:** el plan de mercado del mes en el motor de PAN-01 (RN-79); al guardar, el plan en la base de datos con quién y cuándo (RN-93).
 **Si falla:**
 - Cifra negativa o que no es un número → la celda queda en rojo y no se guarda; no deja rastro.
@@ -78,6 +87,10 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 
 **Insumo:** mercado «Dolor y fiebre» de Analgésicos, Colombia, Comercial.
 - **CA-09-01** Mercado «(Todos)» → las celdas no se editan y se lee «Filtre un mercado para planear.»
+- **CA-09-17** Mercado elegido y marca «(Todas)» → evacuación y participación muestran el total TQ y no se editan; el mercado sí.
+- **CA-09-18** Con una marca, digita 25,5 en la participación de enero → la celda muestra 25,5 en amarillo y la evacuación de enero es el 25,5 % del mercado.
+- **CA-09-19** Digita la evacuación de un mes que tenía participación digitada → manda la evacuación, la participación se calcula y deja el amarillo; si cambia el mercado, la evacuación se mantiene.
+- **CA-09-21** Con una marca elegida, cambia el mercado → la marca vuelve a «(Todas)».
 - **CA-09-02** Sin cifras digitadas → la Nueva Proyección del año siguiente es igual al forecast.
 - **CA-09-03** Digita 99.999 en enero del año siguiente → la celda muestra 99.999 y el total año cambia; al guardar, la cuadrícula de PAN-01 de ese año muestra 99.999 en el mercado.
 - **CA-09-05** Digita «-5» → la celda queda en rojo y el plan no cambia.
@@ -91,13 +104,13 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 
 ## Ritmos históricos
 
-**Qué ve:** las filas «RITMOS HISTORICOS TRIMESTRALES» del libro: el ritmo de cada trimestre (IND-16) bajo cada columna de cifras y el PROM 5 AÑOS sin atípicos (IND-17) en la columna de meses.
+**Qué ve:** las filas «RITMOS HISTORICOS TRIMESTRALES» del libro: el ritmo de cada trimestre (IND-16) bajo cada columna de cifras y el PROM 5 AÑOS sin atípicos (IND-17) en la columna de meses, en las tablas de mercado y evacuación.
 **Indicadores:** IND-16 e IND-17 en tabla.
 **Captura:** `planeacion-somovil-ritmos`
 
 ## Lo que no hace
 
-- No muestra el bloque «SOM» ni la participación.
+- No muestra ritmos de la participación.
 - No reparte una cifra entre mercados ni marcas.
 - No convierte moneda: el título dice millones de pesos para Colombia y miles de dólares para los demás países, como el libro, pero las cifras sintéticas no cambian.
 
@@ -112,3 +125,8 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.5 | 2026-12-05 | Encabezado sin ENTIDAD ni EVACUACIÓN; Guardar y Deshacer (RN-92 a RN-95) y CA-09-11 a CA-09-14 | Pedido del Planner | — | Líder del proyecto |
 | 0.6 | 2026-12-05 | RN-96: sin año+2 en el Pronóstico ni en los datos sintéticos | Pedido del Planner | — | Líder del proyecto |
 | 0.7 | 2026-12-05 | «Deshacer» vuelve a lo guardado de una vez (RN-94); aviso al cambiar de filtro o pantalla (RN-101); CA-09-03 y CA-09-13 ajustados; CA-09-15 y CA-09-16 | Pedido del Planner | — | Líder del proyecto |
+| 0.8 | 2026-12-28 | Evacuación y participación por marca, filtro Marca y un color por tabla: RN-109 a RN-113 y CA-09-17 a CA-09-21 | Pedido del Planner | — | Líder del proyecto |
+| 0.9 | 2026-12-28 | Colores y orden de las tres tablas (Mercado, SOM, Evacuación) definidos por el Planner; la participación sin el símbolo % (RN-113) | Pedido del Planner | — | Líder del proyecto |
+| 0.10 | 2026-12-28 | El escenario se comparte con la Gráfica (RN-121) | Pedido del Planner | — | Líder del proyecto |
+| 0.11 | 2026-12-28 | Abre con el primer mercado y la primera marca elegidos (CA-09-22) | Pedido del Planner | — | Líder del proyecto |
+| 0.12 | 2026-12-28 | Todos los filtros compartidos con la Gráfica (RN-121) y paso a ella sin guardar (RN-101) | Pedido del Planner | — | Líder del proyecto |

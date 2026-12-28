@@ -120,13 +120,26 @@ def _pesos_calendario(df: pd.DataFrame, indice: str, columna: str, filas: list[s
     return _dividir(pesos, pesos.sum(axis=1, keepdims=True))
 
 
+def _seleccion_inicial(df: pd.DataFrame) -> s.SeleccionInicial:
+    d = df[df["pais"] == df["pais"].min()]
+    d = d[d["tipo_venta"] == ("Comercial" if (d["tipo_venta"] == "Comercial").any() else d["tipo_venta"].min())]
+    for nivel in ("linea", "mercado"):
+        d = d[d[nivel] == d[nivel].min()]
+    propias = d.loc[d["es_tq"], "marca"]
+    primera = d.iloc[0]
+    return s.SeleccionInicial(
+        pais=primera["pais"], tipo_venta=primera["tipo_venta"], linea=primera["linea"], mercado=primera["mercado"],
+        marca=None if propias.empty else propias.min(),
+    )
+
+
 def contextos(df: pd.DataFrame) -> s.Contextos:
     ultimo_real = df.loc[df["mercado_real"].notna(), "periodo"].max()
     meses_por_ano = df.groupby(df["periodo"].str[:4].astype(int))["periodo"].nunique()
     anos = sorted(int(a) for a, n in meses_por_ano.items() if n == N_MESES and int(ultimo_real[:4]) <= a <= int(ultimo_real[:4]) + 1)
     return s.Contextos(
         paises=sorted(df["pais"].unique()), lineas=sorted(df["linea"].unique()),
-        tipos_venta=sorted(df["tipo_venta"].unique()), anos=anos,
+        tipos_venta=sorted(df["tipo_venta"].unique()), anos=anos, inicial=_seleccion_inicial(df),
     )
 
 
@@ -665,18 +678,28 @@ def puente_colocacion(base: Base, forecast: Resultado, plan: Resultado) -> list[
 
 
 ORDINALES = ["1RA", "2DA", "3RA", "4TA"]
-COLUMNA_ESCENARIO = {"PPTO": "mercado_ppto", **{f"{o}. REV.": f"mercado_rev{n}" for n, o in enumerate(ORDINALES, 1)}}
-SERIES_SO_MOVIL = ["mercado_real", "mercado_fcst", *COLUMNA_ESCENARIO.values()]
+ROMANOS = ["I", "II", "III", "IV"]
+ANOS_HISTORIA = 5
+MESES_TENDENCIA_CORTA = 13
+MESES_TENDENCIA_LARGA = 36
+VENTANA_NORMALIZADA = 3
+MAX_MARCAS_GRAFICA = 10
+SERIE_ESCENARIO = {"PPTO": "ppto", **{f"{o}. REV.": f"rev{n}" for n, o in enumerate(ORDINALES, 1)}}
+SERIES_SO_MOVIL = ["real", "fcst", *SERIE_ESCENARIO.values()]
 
 
 def _meses_ano(ano: int) -> list[str]:
     return [f"{ano}-{m:02d}" for m in range(1, N_MESES + 1)]
 
 
-def _plan_mercado_ano_siguiente(df: pd.DataFrame, sol: s.SolicitudSoMovil, d: pd.DataFrame, ano: int) -> np.ndarray:
-    meses = _meses_ano(ano)
-    mercados = sorted(d["mercado"].unique())
-    plan = pd.DataFrame(_matriz(d, "mercado", "mercado_fcst", mercados, meses), index=mercados)
+def _plan_ano_siguiente(df: pd.DataFrame, sol: s.SolicitudSoMovil, d: pd.DataFrame, tq: pd.DataFrame, ano: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def forecast(datos: pd.DataFrame, indice: str, columna: str) -> pd.DataFrame:
+        filas = sorted(datos[indice].unique())
+        return pd.DataFrame(_matriz(datos, indice, columna, filas, _meses_ano(ano)), index=filas)
+
+    mercado = forecast(d, "mercado", "mercado_fcst")
+    evacuacion = forecast(tq, "marca", "evacuacion_fcst")
+    colocacion = forecast(tq, "marca", "colocacion_fcst")
     for p in sol.planes:
         c = p.contexto
         if (c.ano, c.pais, c.tipo_venta) != (ano, sol.pais, sol.tipo_venta) or not p.operaciones:
@@ -684,33 +707,20 @@ def _plan_mercado_ano_siguiente(df: pd.DataFrame, sol: s.SolicitudSoMovil, d: pd
         if c.linea not in set(d["linea"]):
             continue
         base, res = calcular(df, c, p.operaciones)
-        for i, mercado in enumerate(base.mercados):
-            if mercado in plan.index:
-                plan.loc[mercado] = res.merc[i]
-    return plan.to_numpy(float).sum(axis=0)
+        for plan, nombres, valores in (
+            (mercado, base.mercados, res.merc), (evacuacion, base.marcas, res.evac), (colocacion, base.marcas, res.coloc),
+        ):
+            for i, nombre in enumerate(nombres):
+                if nombre in plan.index:
+                    plan.loc[nombre] = valores[i]
+    return tuple(plan.to_numpy(float).sum(axis=0) for plan in (mercado, evacuacion, colocacion))
 
 
-def so_movil(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.SoMovil:
-    d = df[(df["pais"] == sol.pais) & (df["tipo_venta"] == sol.tipo_venta)]
-    if sol.linea is not None:
-        d = d[d["linea"] == sol.linea]
-    opciones = sorted(d["mercado"].unique())
-    if sol.mercado is not None:
-        if sol.mercado not in opciones:
-            raise ContextoInvalido(f"«{sol.mercado}» no es un mercado de la línea elegida.")
-        d = d[d["mercado"] == sol.mercado]
-    if d.empty:
-        raise ContextoInvalido("No hay datos para el país, el tipo venta y la línea elegidos.")
-
-    ultimo_real = df.loc[df["mercado_real"].notna(), "periodo"].max()
-    ano, corte = int(ultimo_real[:4]), int(ultimo_real[5:])
-    serie = d.groupby(["mercado", "periodo"])[SERIES_SO_MOVIL].first().groupby("periodo").sum(min_count=1)
-
+def _columnas_so_movil(serie: pd.DataFrame, escenario: str, ano: int, corte: int, plan: np.ndarray, editable: bool) -> list[s.ColumnaSoMovil]:
     def meses(columna: str, a: int) -> np.ndarray:
         return serie[columna].reindex(_meses_ano(a)).to_numpy(float)
 
     cerrado = np.arange(1, N_MESES + 1) <= corte
-    escenario = COLUMNA_ESCENARIO[sol.escenario]
     columnas: list[s.ColumnaSoMovil] = []
 
     def cifra(clave, titulo, subtitulo, valores, comparar_con=None, **extra):
@@ -722,36 +732,204 @@ def so_movil(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.SoMovil:
                                          base=base, referencia=referencia))
 
     for k in range(5, 0, -1):
-        cifra(f"real_{k}", "AÑO", str(ano - k), meses("mercado_real", ano - k),
+        cifra(f"real_{k}", "AÑO", str(ano - k), meses("real", ano - k),
               f"real_{k + 1}" if k < 5 else None, historica=True)
-    cifra("ppto", "PPTO", str(ano), meses("mercado_ppto", ano), "real_1")
+    cifra("ppto", "PPTO", str(ano), meses("ppto", ano), "real_1")
     for n, o in enumerate(ORDINALES, 1):
-        pendiente = np.where(np.arange(N_MESES) >= 3 * (n - 1), meses(f"mercado_rev{n}", ano), np.nan)
+        pendiente = np.where(np.arange(N_MESES) >= 3 * (n - 1), meses(f"rev{n}", ano), np.nan)
         cifra(f"rev{n}", f"{o}. REV.", "PTE. AÑO", pendiente, "real_1")
         derivada("cumplimiento", f"cump_rev{n}", "Cump. %", "(Ppto)", f"rev{n}", "ppto")
-        cifra(f"aprox{n}", f"{o}. APROX.", "PROX. AÑO", meses(f"mercado_rev{n}", ano + 1), f"rev{n}")
+        cifra(f"aprox{n}", f"{o}. APROX.", "PROX. AÑO", meses(f"rev{n}", ano + 1), f"rev{n}")
     vigente = min(4, -(-corte // 3))
-    cifra("real", "REAL", str(ano), meses("mercado_real", ano), "real_1")
+    cifra("real", "REAL", str(ano), meses("real", ano), "real_1")
     derivada("cumplimiento", "cump_real", "Cump. %", "(Ppto)", "real", "ppto")
     derivada("variacion", "var_real", "% ∆ +(-)", "", "real", "real_1")
     derivada("cumplimiento", "cump_real_rev", "Cump. %", f"(Rev.{vigente})", "real", f"rev{vigente}")
 
-    nueva = np.where(cerrado, meses("mercado_real", ano), meses(escenario, ano))
-    if sol.escenario == "PPTO":
+    nueva = np.where(cerrado, meses("real", ano), meses(SERIE_ESCENARIO[escenario], ano))
+    if escenario == "PPTO":
         titulos = [("REAL", str(ano)), ("PPTO", str(ano + 1))]
     else:
-        o = sol.escenario.split(".")[0]
+        o = escenario.split(".")[0]
         titulos = [(f"{o}. REV.", "PTE. AÑO"), (f"{o}. APROX.", "PROX. AÑO")]
-    cifra("ppto_1", "PPTO", str(ano + 1), meses("mercado_ppto", ano + 1), "nueva_0")
+    cifra("ppto_1", "PPTO", str(ano + 1), meses("ppto", ano + 1), "nueva_0")
     cifra("nueva_0", *titulos[0], nueva, "real_1")
-    cifra("nueva_1", *titulos[1], _plan_mercado_ano_siguiente(df, sol, d, ano + 1),
-          "nueva_0", editable=sol.mercado is not None)
-    pronostico = np.where(cerrado, meses("mercado_real", ano), meses("mercado_fcst", ano))
+    cifra("nueva_1", *titulos[1], plan, "nueva_0", editable=editable)
+    pronostico = np.where(cerrado, meses("real", ano), meses("fcst", ano))
     cifra("pron_0", *titulos[0], pronostico, "real_1")
-    cifra("pron_1", *titulos[1], meses("mercado_fcst", ano + 1), "pron_0")
+    cifra("pron_1", *titulos[1], meses("fcst", ano + 1), "pron_0")
+
+    return columnas
+
+
+@dataclass
+class Filtrado:
+    datos: pd.DataFrame
+    tq: pd.DataFrame
+    mercados: list[str]
+    marcas: list[str]
+    linea_del_mercado: str | None
+    ano: int
+    corte: int
+
+    @property
+    def revision_visible(self) -> int:
+        return min(4, self.corte // 3 + 1)
+
+
+def _filtrar(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> Filtrado:
+    d = df[(df["pais"] == sol.pais) & (df["tipo_venta"] == sol.tipo_venta)]
+    if sol.linea is not None:
+        d = d[d["linea"] == sol.linea]
+    opciones = sorted(d["mercado"].unique())
+    if sol.mercado is not None:
+        if sol.mercado not in opciones:
+            raise ContextoInvalido(f"«{sol.mercado}» no es un mercado de la línea elegida.")
+        d = d[d["mercado"] == sol.mercado]
+    if d.empty:
+        raise ContextoInvalido("No hay datos para el país, el tipo venta y la línea elegidos.")
+    tq = d[d["es_tq"]]
+    marcas = sorted(tq["marca"].unique()) if sol.mercado is not None else []
+    if sol.marca is not None:
+        if sol.marca not in marcas:
+            raise ContextoInvalido(f"«{sol.marca}» no es una marca TQ del mercado elegido.")
+        tq = tq[tq["marca"] == sol.marca]
+
+    ultimo_real = df.loc[df["mercado_real"].notna(), "periodo"].max()
+    return Filtrado(
+        datos=d, tq=tq, mercados=opciones, marcas=marcas,
+        linea_del_mercado=str(d["linea"].iloc[0]) if sol.mercado is not None else None,
+        ano=int(ultimo_real[:4]), corte=int(ultimo_real[5:]),
+    )
+
+
+def _serie_total(datos: pd.DataFrame, variable: str, indice: str) -> pd.DataFrame:
+    serie = datos.rename(columns={f"{variable}_{x}": x for x in SERIES_SO_MOVIL})
+    return serie.groupby([indice, "periodo"])[SERIES_SO_MOVIL].first().groupby("periodo").sum(min_count=1)
+
+
+def so_movil(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.SoMovil:
+    f = _filtrar(df, sol)
+    plan_mercado, plan_evacuacion, _ = _plan_ano_siguiente(df, sol, f.datos, f.tq, f.ano + 1)
+
+    def columnas(datos: pd.DataFrame, variable: str, indice: str, plan: np.ndarray, editable: bool) -> list[s.ColumnaSoMovil]:
+        return _columnas_so_movil(_serie_total(datos, variable, indice), sol.escenario, f.ano, f.corte, plan, editable)
 
     return s.SoMovil(
-        ano=ano, mes_corte=corte, escenario=sol.escenario, revision_visible=min(4, corte // 3 + 1),
-        linea_del_mercado=str(d["linea"].iloc[0]) if sol.mercado is not None else None,
-        mercados=opciones, editable=sol.mercado is not None, columnas=columnas,
+        ano=f.ano, mes_corte=f.corte, escenario=sol.escenario, revision_visible=f.revision_visible,
+        linea_del_mercado=f.linea_del_mercado, mercados=f.mercados, marcas=f.marcas, editable=sol.mercado is not None,
+        columnas=columnas(f.datos, "mercado", "mercado", plan_mercado, sol.mercado is not None),
+        evacuacion=columnas(f.tq, "evacuacion", "marca", plan_evacuacion, sol.marca is not None),
+    )
+
+
+def _por_ano(numerador: np.ndarray, denominador: np.ndarray | None = None) -> np.ndarray:
+    """Promedio mensual del año o, con denominador, Σ ÷ Σ de los meses que tienen ambas cifras."""
+    den = np.ones_like(numerador) if denominador is None else denominador
+    presentes = np.isfinite(numerador) & np.isfinite(den)
+    num, den = (np.where(presentes, x, 0.0).reshape(-1, N_MESES).sum(axis=1) for x in (numerador, den))
+    return _dividir(num, den)
+
+
+def _tendencia(valores: np.ndarray, ultimos: int) -> np.ndarray:
+    eje = np.arange(len(valores))
+    puntos = np.flatnonzero(np.isfinite(valores))[-ultimos:]
+    if len(puntos) < 2:
+        return np.full(len(valores), np.nan)
+    pendiente, origen = np.polyfit(puntos, valores[puntos], 1)
+    return np.where(eje >= puntos[0], pendiente * eje + origen, np.nan)
+
+
+def grafica(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.Grafica:
+    f = _filtrar(df, sol)
+    ano, d = f.ano, f.datos
+    tq_total = d[d["es_tq"]]
+    clave = SERIE_ESCENARIO[sol.escenario]
+    revision = None if sol.escenario == "PPTO" else int(clave[-1])
+    nombre_escenario = f"Ppto {ano + 1}" if revision is None else f"{ROMANOS[revision - 1]} Rev"
+
+    periodos = [p for a in range(ano - ANOS_HISTORIA, ano + 2) for p in _meses_ano(a)]
+    eje = np.arange(len(periodos))
+    en_curso, siguiente = ANOS_HISTORIA * N_MESES, (ANOS_HISTORIA + 1) * N_MESES
+    cierre = en_curso + f.corte
+    inicio = siguiente if revision is None else en_curso + 3 * (revision - 1)
+    visibles = slice(en_curso - 6, None)
+
+    def serie(datos: pd.DataFrame, variable: str) -> dict[str, np.ndarray]:
+        indice = "mercado" if variable == "mercado" else "marca"
+        tabla = _serie_total(datos, variable, indice).reindex(periodos)
+        return {c: tabla[c].to_numpy(float) for c in SERIES_SO_MOVIL}
+
+    def con_plan(valores: np.ndarray, plan: np.ndarray) -> np.ndarray:
+        return np.concatenate([valores[:siguiente], plan])
+
+    def objetivo(tabla: dict[str, np.ndarray], plan: np.ndarray) -> np.ndarray:
+        return np.where(eje >= inicio, con_plan(tabla[clave], plan), np.nan)
+
+    def presupuesto(tabla: dict[str, np.ndarray]) -> np.ndarray:
+        return np.where((eje >= en_curso) & (eje < siguiente), tabla["ppto"], np.nan)
+
+    def estimado(tabla: dict[str, np.ndarray]) -> np.ndarray:
+        return np.where(eje < cierre, tabla["real"], np.where(eje < siguiente, tabla[clave], np.nan))
+
+    filas: list[s.FilaGrafica] = []
+
+    def fila(grupo: str, nombre: str, valores: np.ndarray, denominador: np.ndarray | None = None, anual: np.ndarray | None = None,
+             editable: bool = False) -> None:
+        mensual = valores if denominador is None else _dividir(valores, denominador)
+        filas.append(s.FilaGrafica(
+            grupo=grupo, nombre=nombre, editable=editable, mensual=_lista(mensual[visibles]),
+            anual=_lista(_por_ano(valores, denominador) if anual is None else anual),
+        ))
+
+    plan_mercado, plan_evacuacion, plan_colocacion = _plan_ano_siguiente(df, sol, d, f.tq, ano + 1)
+    mercado, foco = serie(d, "mercado"), serie(f.tq, "evacuacion")
+    mercado_objetivo, evacuacion_objetivo = objetivo(mercado, plan_mercado), objetivo(foco, plan_evacuacion)
+    mercado_ppto, mercado_estimado = presupuesto(mercado), estimado(mercado)
+
+    fila("real", "Mcdo", mercado["real"], anual=_por_ano(mercado_estimado))
+    fila("ppto", f"Mcdo Ppto {ano}", mercado_ppto)
+    # En el año en curso la barra anual del escenario es el estimado de la fila Mcdo, como en el original.
+    fila("escenario", f"Mcdo {nombre_escenario}", mercado_objetivo, editable=sol.mercado is not None,
+         anual=np.where(np.arange(ANOS_HISTORIA + 2) == ANOS_HISTORIA, np.nan, _por_ano(mercado_objetivo)))
+
+    colocacion = f.tq.groupby("periodo")[["colocacion_real", "colocacion_fcst"]].sum(min_count=1).reindex(periodos)
+    colocacion = con_plan(colocacion["colocacion_real"].fillna(colocacion["colocacion_fcst"]).to_numpy(float), plan_colocacion)
+    normalizada = pd.Series(colocacion).rolling(VENTANA_NORMALIZADA, min_periods=1).mean().to_numpy()
+    fila("normalizada", "Vta Normalizada", normalizada, con_plan(mercado_estimado, plan_mercado))
+
+    evacuacion = d.pivot_table(index="marca", columns="periodo", values="evacuacion_real", aggfunc="sum").reindex(columns=periodos)
+    reciente = evacuacion.iloc[:, cierre - N_MESES:cierre].sum(axis=1).sort_values(ascending=False, kind="stable")
+    propias = [m for m in reciente.index if m in set(tq_total["marca"])]
+    competidores = [m for m in reciente.index if m not in propias][:max(0, MAX_MARCAS_GRAFICA - len(propias))]
+    mostradas = [m for m in reciente.index if m in {*propias, *competidores}]
+
+    def participacion_propia(grupo: str, nombre: str, datos: pd.DataFrame) -> None:
+        tabla = serie(datos, "evacuacion")
+        fila(grupo, nombre, tabla["real"], mercado["real"], anual=_por_ano(estimado(tabla), mercado_estimado))
+
+    def participacion_competidor(grupo: str, nombre: str, real: np.ndarray) -> None:
+        hasta_el_ano_anterior = np.where(eje < en_curso, real, np.nan)
+        fila(grupo, nombre, real, mercado["real"], anual=_por_ano(hasta_el_ano_anterior, mercado["real"]))
+
+    for marca in mostradas:
+        if marca in propias:
+            participacion_propia("tq", marca, tq_total[tq_total["marca"] == marca])
+        else:
+            participacion_competidor("competidor", marca, evacuacion.loc[marca].to_numpy(float))
+    participacion_competidor("resto", "Resto de Competidores", mercado["real"] - evacuacion.loc[mostradas].sum(axis=0).to_numpy(float))
+    participacion_propia("total_tq", "Total TQ Corp", tq_total)
+
+    nombre_foco = sol.marca or "Total TQ"
+    fila("obj_ppto", f"{nombre_foco} (Obj Ppto {ano})", presupuesto(foco), mercado_ppto)
+    fila("obj_escenario", f"{nombre_foco} (Obj {nombre_escenario})", evacuacion_objetivo, mercado_objetivo, editable=sol.marca is not None)
+
+    anual = _por_ano(mercado_estimado)
+    return s.Grafica(
+        ano=ano, mes_corte=f.corte, escenario=sol.escenario, linea_del_mercado=f.linea_del_mercado, mercados=f.mercados, marcas=f.marcas,
+        anos=list(range(ano - ANOS_HISTORIA, ano + 2)), periodos=periodos[visibles], filas=filas,
+        tendencia_corta=_lista(_tendencia(mercado["real"], MESES_TENDENCIA_CORTA)[visibles]),
+        tendencia_larga=_lista(_tendencia(mercado["real"], MESES_TENDENCIA_LARGA)[visibles]),
+        tendencia_anual=_lista(np.where(np.isfinite(anual), _tendencia(anual, len(anual)), np.nan)),
+        total_ano=_escalar(np.nansum(mercado_estimado[en_curso:siguiente])),
     )

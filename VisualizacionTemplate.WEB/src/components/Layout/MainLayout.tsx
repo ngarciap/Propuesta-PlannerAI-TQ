@@ -66,7 +66,7 @@ export const MainLayout = ({ asistente }: MainLayoutProps) => {
                 <main className="flex-1 p-2 md:p-4 scroll-smooth">
                     <div className="w-full md:w-[99%] mx-auto h-full">
                         <div className="bg-white rounded-xl shadow-sm border border-gray-soft h-full p-4 transition-all hover:shadow-md">
-                            <Outlet />
+                            <Outlet context={{ asistenteAbierto: asistente !== undefined && asistenteAbierto }} />
                         </div>
                     </div>
                 </main>

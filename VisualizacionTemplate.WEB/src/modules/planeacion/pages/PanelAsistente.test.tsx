@@ -21,7 +21,7 @@ describe('PanelAsistente', () => {
     beforeEach(() => {
         vi.restoreAllMocks();
         vi.spyOn(planeacionService, 'planes').mockResolvedValue([]);
-        vi.spyOn(planeacionService, 'contextos').mockResolvedValue({ paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027] });
+        vi.spyOn(planeacionService, 'contextos').mockResolvedValue({ paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027], inicial: { pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: 'Dolor y fiebre', marca: 'Marca A' } });
         vi.spyOn(planeacionService, 'calcular').mockResolvedValue(BLOQUE);
         vi.spyOn(planeacionService, 'tablero').mockResolvedValue(GRAFICO);
     });
@@ -100,7 +100,7 @@ describe('PanelAsistente', () => {
     it('rn_99 sin un plan abierto el chat explica qué hacer y no deja escribir', async () => {
         await montar(<p>inicio</p>);
 
-        expect(screen.getByTestId('asistente-contexto')).toHaveTextContent('Abra Planeación o SO Móvil');
+        expect(screen.getByTestId('asistente-contexto')).toHaveTextContent('Abra Planeación SOMóvil o Planeación Tabla');
         expect(screen.getByTestId('asistente-entrada')).toBeDisabled();
         expect(screen.getByTestId('asistente-microfono')).toBeDisabled();
     });
@@ -123,7 +123,7 @@ describe('PanelAsistente', () => {
         });
         const informe = (sol: SolicitudSoMovil): SoMovil => ({
             ano: 2026, mes_corte: 10, escenario: sol.escenario, revision_visible: 4, linea_del_mercado: sol.mercado ? 'Analgésicos' : null,
-            mercados: ['Dolor y fiebre'], editable: sol.mercado !== null,
+            mercados: ['Dolor y fiebre'], marcas: [], evacuacion: [], editable: sol.mercado !== null,
             columnas: [{ clave: 'nueva_1', tipo: 'cifra', titulo: 'PPTO', subtitulo: '2027', valores: Array(12).fill(1), comparar_con: null, base: null, referencia: null, editable: sol.mercado !== null, historica: false }],
         });
         const soMovil = vi.spyOn(planeacionService, 'soMovil').mockImplementation((sol) => Promise.resolve(informe(sol)));
@@ -143,7 +143,7 @@ describe('PanelAsistente', () => {
         const mensaje = vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({ ...RESPUESTA, agente: 'cifras', propuesta: null, viabilidad: null });
         const informe = (sol: SolicitudSoMovil): SoMovil => ({
             ano: 2026, mes_corte: 10, escenario: sol.escenario, revision_visible: 4, linea_del_mercado: sol.mercado ? 'Analgésicos' : null,
-            mercados: ['Dolor y fiebre'], editable: sol.mercado !== null,
+            mercados: ['Dolor y fiebre'], marcas: [], evacuacion: [], editable: sol.mercado !== null,
             columnas: [{ clave: 'nueva_1', tipo: 'cifra', titulo: 'PPTO', subtitulo: '2027', valores: Array(12).fill(1), comparar_con: null, base: null, referencia: null, editable: sol.mercado !== null, historica: false }],
         });
         vi.spyOn(planeacionService, 'soMovil').mockImplementation((sol) => Promise.resolve(informe(sol)));
@@ -260,8 +260,8 @@ describe('PanelAsistente', () => {
                 hablado.length = 0;
                 vi.stubGlobal('speechSynthesis', { speak: (f: { text: string; onend: (() => void) | null }) => hablado.push(f), cancel: vi.fn() });
                 vi.stubGlobal('SpeechSynthesisUtterance', class {
-                    lang = ''; voice = null; onend: (() => void) | null = null; onerror: (() => void) | null = null;
-                    constructor(public text: string) {}
+                    text: string; lang = ''; voice = null; onend: (() => void) | null = null; onerror: (() => void) | null = null;
+                    constructor(text: string) { this.text = text; }
                 });
             });
 

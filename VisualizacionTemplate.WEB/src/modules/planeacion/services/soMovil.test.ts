@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ColumnaSoMovil } from '../types/planeacion.types';
 import {
-    FILAS, FILA_DE_EXCEL, celda, claveDeColumna, formatoDelta, formatoPorcentaje, formatoRitmo, moneda,
+    FILAS, FILA_DE_EXCEL, celda, claveDeColumna, columnasDeParticipacion, formatoDelta, formatoPorcentaje, formatoRitmo, moneda,
     promedioSinAtipicos, ritmos, textoCelda, tieneContenido,
 } from './soMovil';
 
@@ -158,5 +158,39 @@ describe('presentación del libro SO MOVIL', () => {
     it('la moneda del título sigue el país', () => {
         expect(moneda('Colombia')).toBe('(MILLONES DE PESOS)');
         expect(moneda('Ecuador')).toBe('(MILES DE DÓLARES)');
+    });
+});
+
+describe('IND-02 Participación en SO Móvil', () => {
+    const participacion = (evacuacion: ColumnaSoMovil[], mercado: ColumnaSoMovil[]) =>
+        porClave(...columnasDeParticipacion(evacuacion, mercado));
+
+    it('CV-02-01 CA-09-20: los períodos dividen la evacuación entre el mercado, sin promediar los meses', () => {
+        const p = participacion([col('a', [100, 600, 0, ...doce(50).slice(3)])], [col('a', [1000, 3000, 0, ...doce(500).slice(3)])]);
+
+        expect(celda(p.a, fila('m1'), p)).toBeCloseTo(0.1);
+        expect(celda(p.a, fila('t1'), p)).toBeCloseTo(0.175);
+        expect(celda(p.a, fila('6m'), p)).toBeCloseTo(850 / 5500);
+        expect(celda(p.a, fila('9m'), p)).toBeCloseTo(1000 / 7000);
+        expect(celda(p.a, fila('ano'), p)).toBeCloseTo(1150 / 8500);
+    });
+
+    it('solo usa los meses con ambas cifras, y sin mercado queda en blanco', () => {
+        const p = participacion([col('a', [100, null, null, ...doce(0).slice(3)])], [col('a', [1000, 1000, 1000, ...doce(0).slice(3)])]);
+
+        expect(celda(p.a, fila('t1'), p)).toBeCloseTo(0.1);
+        expect(celda(p.a, fila('t2'), p)).toBeNull();
+        expect(textoCelda(p.a, fila('t2'), null)).toBe('');
+        expect(textoCelda(p.a, fila('t1'), 0.1234)).toBe('12,3');
+    });
+
+    it('el % ∆ y el Cump. % son relativos: de 10 % a 11 % es 10 % ∆ y 110 %', () => {
+        const p = participacion(
+            [col('ppto', doce(10)), col('real', doce(22), { comparar_con: 'ppto' }), derivada('cumplimiento', 'real', 'ppto')],
+            [col('ppto', doce(100)), col('real', doce(200))],
+        );
+
+        expect(celda(p.real, fila('var_ano'), p)).toBeCloseTo(0.1);
+        expect(celda(p.cumplimiento_real, fila('ano'), p)).toBeCloseTo(1.1);
     });
 });

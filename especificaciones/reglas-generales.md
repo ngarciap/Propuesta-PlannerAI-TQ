@@ -16,7 +16,7 @@
 - **RN-93** 🟩 «Guardar» guarda en la base de datos el plan que se ve, con quién y cuándo; al abrir la aplicación se carga lo guardado, y cerrar la pestaña con cambios pendientes pide confirmación.
 - **RN-94** 🟩 «Deshacer» descarta de una vez todo lo digitado sin guardar del plan que se ve y lo deja como está guardado en la base, con los mismos filtros. No hay historial de ediciones: lo guardado se cambia editándolo de nuevo y guardando.
 - **RN-95** 🟩 [técnica] Si otro Planner guardó el mismo plan después de que este lo abrió, el guardado se rechaza con el motivo, no se guarda ningún plan de esa vez y lo digitado sigue pendiente — porque guardar encima borraría en silencio el trabajo del otro.
-- **RN-101** 🟩 Solo se edita el plan que se ve. Cambiar un filtro o ir a otra pantalla con cambios sin guardar avisa «Si no guarda, lo que hizo en esta pantalla se perderá»: con «Continuar sin guardar» lo no guardado se descarta; con «Seguir editando» todo queda como estaba. Lo no guardado no se conserva en ningún otro lado.
+- **RN-101** 🟩 Solo se edita el plan que se ve. Cambiar un filtro o ir a otra pantalla con cambios sin guardar avisa «Si no guarda, lo que hizo en esta pantalla se perderá»: con «Continuar sin guardar» lo no guardado se descarta; con «Seguir editando» todo queda como estaba. Lo no guardado no se conserva en ningún otro lado. Excepción: entre SO Móvil y la Gráfica se pasa sin aviso y lo no guardado sigue pendiente — porque son dos vistas del mismo plan con los mismos filtros (RN-121).
 
 ## Historial
 
@@ -29,3 +29,4 @@
 | 0.5 | 2026-12-17 | RN-41 anota la excepción de RN-102 | Pedido del Planner | — | Líder del proyecto |
 | 0.6 | 2026-12-17 | RN-32 se precisa: la excepción de RN-103 aplica las cifras de un mercado al plan al instante; «Guardar» sigue siendo la aprobación final | Pedido del Planner | — | Líder del proyecto |
 | 0.7 | 2026-12-17 | RN-92: «Guardar (N)» cuenta meses fijados y otras operaciones | Pedido del Planner | — | Líder del proyecto |
+| 0.8 | 2026-12-28 | RN-101: entre SO Móvil y la Gráfica se pasa sin aviso y sin perder lo no guardado | Pedido del Planner | — | Líder del proyecto |

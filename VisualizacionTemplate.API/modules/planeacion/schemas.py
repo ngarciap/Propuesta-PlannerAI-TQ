@@ -111,11 +111,20 @@ class Bloque(BaseModel):
     alertas: list[Alerta]
 
 
+class SeleccionInicial(BaseModel):
+    pais: str
+    tipo_venta: str
+    linea: str
+    mercado: str
+    marca: Optional[str]
+
+
 class Contextos(BaseModel):
     paises: list[str]
     lineas: list[str]
     tipos_venta: list[str]
     anos: list[int]
+    inicial: SeleccionInicial = Field(description="filtros con que abren SO Móvil y la Gráfica")
 
 
 class Impacto(BaseModel):
@@ -179,6 +188,7 @@ class SolicitudSoMovil(BaseModel):
     tipo_venta: Nombre
     linea: Optional[Nombre] = Field(None, description="null = todas las líneas")
     mercado: Optional[Nombre] = Field(None, description="null = todos los mercados de la línea")
+    marca: Optional[Nombre] = Field(None, description="null = total TQ; solo aplica con un mercado y no cambia sus cifras")
     planes: Annotated[list[PlanDeContexto], Field(max_length=50)] = Field(default_factory=list)
 
 
@@ -202,5 +212,32 @@ class SoMovil(BaseModel):
     revision_visible: int = Field(ge=1, le=4)
     linea_del_mercado: Optional[str]
     mercados: list[str]
+    marcas: list[str] = Field(description="marcas TQ del mercado elegido; vacío sin mercado")
     editable: bool
     columnas: list[ColumnaSoMovil]
+    evacuacion: list[ColumnaSoMovil] = Field(description="las mismas columnas con la evacuación TQ")
+
+
+class FilaGrafica(BaseModel):
+    grupo: Literal["real", "ppto", "escenario", "normalizada", "tq", "competidor", "resto", "total_tq",
+                   "obj_ppto", "obj_escenario"]
+    nombre: str
+    anual: list[Optional[float]] = Field(description="un valor por año de `anos`: promedio mensual o participación del año")
+    mensual: list[Optional[float]] = Field(description="un valor por mes de `periodos`")
+    editable: bool
+
+
+class Grafica(BaseModel):
+    ano: int
+    mes_corte: int
+    escenario: Escenario
+    linea_del_mercado: Optional[str]
+    mercados: list[str]
+    marcas: list[str]
+    anos: list[int]
+    periodos: list[str]
+    filas: list[FilaGrafica]
+    tendencia_corta: list[Optional[float]]
+    tendencia_larga: list[Optional[float]]
+    tendencia_anual: list[Optional[float]]
+    total_ano: Optional[float] = Field(description="mercado estimado del año en curso: real más el escenario en los meses abiertos")

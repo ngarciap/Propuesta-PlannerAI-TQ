@@ -27,6 +27,11 @@ const METODOS: { id: MetodoTiempo; nombre: string }[] = [
     { id: 'iguales', nombre: 'Partes iguales' },
 ];
 
+export interface FormatoCelda {
+    mostrar: (valor: number | null) => string;
+    leer: (texto: string) => number | null;
+}
+
 interface CeldaProps {
     testId: string;
     valor: number | null;
@@ -35,22 +40,29 @@ interface CeldaProps {
     clase: string;
     titulo?: string;
     base?: string;
+    formato?: FormatoCelda;
+    compacta?: boolean;
     onCambiar: (valor: number | null) => void;
 }
 
-export function Celda({ testId, valor, variable, editable, clase, titulo, base = 'px-2 py-1 text-right text-sm whitespace-nowrap', onCambiar }: CeldaProps) {
+export function Celda({ testId, valor, variable, editable, clase, titulo, base = 'px-2 py-1 text-right text-sm whitespace-nowrap', formato, compacta = false, onCambiar }: CeldaProps) {
+    const mostrar = formato?.mostrar ?? ((v: number | null) => formatear(v, variable));
+    const leer = formato?.leer ?? ((t: string) => interpretar(t, variable));
     const [editando, setEditando] = useState(false);
     const [texto, setTexto] = useState('');
     const [invalido, setInvalido] = useState(false);
 
+    const textoActual = valor === null ? '' : mostrar(valor).replace(' %', '');
     const empezar = () => {
         if (!editable) return;
-        setTexto(valor === null ? '' : formatear(valor, variable).replace(' %', ''));
+        setTexto(textoActual);
         setInvalido(false);
         setEditando(true);
     };
     const confirmar = () => {
-        const nuevo = interpretar(texto, variable);
+        // Lo que se ve está redondeado: salir sin cambiarlo no debe fijar la cifra redondeada.
+        if (texto === textoActual) { setEditando(false); return; }
+        const nuevo = leer(texto);
         if (Number.isNaN(nuevo)) { setInvalido(true); return; }
         setEditando(false);
         if (nuevo !== valor) onCambiar(nuevo);
@@ -62,7 +74,7 @@ export function Celda({ testId, valor, variable, editable, clase, titulo, base =
 
     if (editando) {
         return (
-            <td className="px-1 py-0.5">
+            <td className={compacta ? 'p-0' : 'px-1 py-0.5'}>
                 <input
                     data-testid={`${testId}-input`}
                     autoFocus
@@ -72,7 +84,7 @@ export function Celda({ testId, valor, variable, editable, clase, titulo, base =
                     onChange={(e) => setTexto(e.target.value)}
                     onBlur={confirmar}
                     onKeyDown={teclas}
-                    className={`w-20 rounded border px-1 py-0.5 text-right text-sm ${invalido ? 'border-error-fore' : 'border-primary'}`}
+                    className={`${compacta ? 'block h-[1.1cqw] w-full border text-center' : 'w-20 rounded border px-1 py-0.5 text-right text-sm'} ${invalido ? 'border-error-fore' : 'border-primary'}`}
                 />
             </td>
         );
@@ -86,7 +98,7 @@ export function Celda({ testId, valor, variable, editable, clase, titulo, base =
             onKeyDown={(e) => { if (e.key === 'Enter') empezar(); }}
             className={`${base} ${clase} ${editable ? 'cursor-text hover:ring-1 hover:ring-primary' : ''}`}
         >
-            {formatear(valor, variable)}
+            {mostrar(valor)}
         </td>
     );
 }

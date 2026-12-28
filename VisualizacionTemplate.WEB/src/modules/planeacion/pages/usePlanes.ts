@@ -1,9 +1,11 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
-import type { Contexto, Operacion, PlanDeContexto, PlanGuardado } from '../types/planeacion.types';
+import type { Contexto, Escenario, Filtros, Operacion, PlanDeContexto, PlanGuardado } from '../types/planeacion.types';
 
 export type Planes = Record<string, PlanDeContexto>;
 export type Guardados = Record<string, PlanGuardado>;
+
+export type Seleccion = Omit<Filtros, 'escenario'>;
 
 export interface EstadoPlanes {
     planes: Planes;
@@ -15,6 +17,10 @@ export interface EstadoPlanes {
     guardando: boolean;
     guardar: () => Promise<void>;
     descartar: () => void;
+    escenario: Escenario;
+    setEscenario: (escenario: Escenario) => void;
+    seleccion: Seleccion | null;
+    setSeleccion: Dispatch<SetStateAction<Seleccion | null>>;
 }
 
 export const PlanesContext = createContext<EstadoPlanes | null>(null);
@@ -47,6 +53,8 @@ export function useEstadoPlanes(): EstadoPlanes {
     const [planes, setPlanes] = useState<Planes>({});
     const [guardados, setGuardados] = useState<Guardados>({});
     const [guardando, setGuardando] = useState(false);
+    const [escenario, setEscenario] = useState<Escenario>('PPTO');
+    const [seleccion, setSeleccion] = useState<Seleccion | null>(null);
     const actuales = useRef({ planes, guardados });
     actuales.current = { planes, guardados };
 
@@ -78,7 +86,10 @@ export function useEstadoPlanes(): EstadoPlanes {
     }, []);
 
     const cambios = useMemo(() => cambiosSinGuardar(planes, guardados), [planes, guardados]);
-    return { planes, setPlanes, guardados, listo: true, cargar, cambios, guardando, guardar, descartar };
+    return {
+        planes, setPlanes, guardados, listo: true, cargar, cambios, guardando, guardar, descartar,
+        escenario, setEscenario, seleccion, setSeleccion,
+    };
 }
 
 export function usePlanes(): EstadoPlanes {

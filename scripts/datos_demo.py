@@ -20,22 +20,28 @@ LINEAS = {
     "Vitaminas": {"Multivitamínicos": ["Marca D", "Marca E"]},
     "Cuidado personal": {"Protección solar": ["Marca F"]},
 }
-COMPETIDORES_POR_MERCADO = 2
+COMPETIDORES_PRINCIPALES = 2
+COMPETIDORES_MENORES = 6
+COMPETIDORES_POR_MERCADO = COMPETIDORES_PRINCIPALES + COMPETIDORES_MENORES
 COLUMNAS = [
     "periodo", "pais", "linea", "mercado", "marca", "es_tq", "tipo_venta",
     "mercado_real", "evacuacion_real", "colocacion_real", "inventario_real",
     "mercado_fcst", "evacuacion_fcst", "colocacion_fcst", "epm_colocacion",
     "mercado_ppto", "mercado_rev1", "mercado_rev2", "mercado_rev3", "mercado_rev4",
+    "evacuacion_ppto", "evacuacion_rev1", "evacuacion_rev2", "evacuacion_rev3", "evacuacion_rev4",
 ]
 
 
 def _marcas_del_mercado(mercados: dict, mercado: str, numero_competidor: int) -> list[tuple[str, bool]]:
-    competidores = [(f"Competidor {numero_competidor + i}", False) for i in range(COMPETIDORES_POR_MERCADO)]
+    competidores = [(f"Competidor {numero_competidor + i}", False) for i in range(COMPETIDORES_PRINCIPALES)]
     return [(m, True) for m in mercados[mercado]] + competidores
 
 
 def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
     azar = np.random.default_rng(semilla)
+    # Generadores aparte: así estas series no cambian las cifras de las demás columnas.
+    azar_evacuacion = np.random.default_rng([semilla, 1])
+    azar_menores = np.random.default_rng([semilla, 2])
     reales = pd.period_range(end=ULTIMO_MES, periods=meses_historia, freq="M")
     futuros = pd.period_range(start=reales[-1] + 1, end=ULTIMO_PLAN, freq="M")
     periodos = reales.append(futuros)
@@ -47,10 +53,11 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
     con_ppto, con_rev = anos >= ano_real, (anos >= ano_real) & (anos <= ano_real + 1)
     filas = []
     numero_competidor = 1
+    numero_menor = 1 + COMPETIDORES_PRINCIPALES * sum(len(mercados) for mercados in LINEAS.values())
     for linea, mercados in LINEAS.items():
         for mercado in mercados:
             marcas = _marcas_del_mercado(mercados, mercado, numero_competidor)
-            numero_competidor += COMPETIDORES_POR_MERCADO
+            numero_competidor += COMPETIDORES_PRINCIPALES
             fase = azar.uniform(0, 12)
             tamano = azar.uniform(20_000, 60_000)
             crecimiento = azar.uniform(0.02, 0.09) / 12
@@ -58,6 +65,9 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
             tendencia = tamano * (1 + crecimiento) ** t * estacional
             cuotas_base = {m: azar.uniform(0.08, 0.22) for m, _ in marcas}
             deriva = {m: azar.uniform(-0.0015, 0.002) for m, _ in marcas}
+            menores = [f"Competidor {numero_menor + i}" for i in range(COMPETIDORES_MENORES)]
+            numero_menor += COMPETIDORES_MENORES
+            pesos_menores = azar_menores.dirichlet(np.full(COMPETIDORES_MENORES, 4.0)) * 0.6
             for pais, factor_pais in PAISES.items():
                 for tipo_venta, factor_tv in TIPOS_VENTA.items():
                     ruido = azar.normal(1, 0.03, n_total)
@@ -65,11 +75,19 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
                     mercado_fcst = np.round(tendencia * factor_pais * factor_tv)
                     ppto = np.where(con_ppto, np.round(mercado_fcst * azar.normal(1.03, 0.03, n_total)), np.nan)
                     revisiones = [np.where(con_rev, np.round(mercado_fcst * azar.normal(1, 0.03, n_total)), np.nan) for _ in range(4)]
+                    escenarios = (ppto, *revisiones)
+                    libre = np.ones(n_total)
+                    libre_reciente = 1.0
+                    libre_escenarios = [m.copy() for m in escenarios]
                     for marca, es_tq in marcas:
                         cuota = np.clip(cuotas_base[marca] + deriva[marca] * t + azar.normal(0, 0.004, n_total), 0.01, 0.4)
                         evac = np.round(mercado_serie * cuota)
                         cuota_reciente = evac[ventana].sum() / mercado_serie[ventana].sum()
                         evac_fcst = np.round(mercado_fcst * cuota_reciente)
+                        evac_escenarios = [np.round(m * cuota_reciente * azar_evacuacion.normal(1, 0.02, n_total)) for m in escenarios]
+                        libre -= evac / mercado_serie
+                        libre_reciente -= cuota_reciente
+                        libre_escenarios = [resto - e for resto, e in zip(libre_escenarios, evac_escenarios)]
                         coloc = inv = coloc_fcst = epm = np.full(n_total, np.nan)
                         if es_tq:
                             cobertura = azar.uniform(0.95, 1.12, n_total)
@@ -91,7 +109,19 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
                                 np.nan if es_real else evac_fcst[i],
                                 np.nan if es_real else coloc_fcst[i],
                                 epm[i],
-                                ppto[i], *(r[i] for r in revisiones),
+                                ppto[i], *(r[i] for r in revisiones), *(e[i] for e in evac_escenarios),
+                            ))
+                    for marca, peso in zip(menores, pesos_menores):
+                        evac = np.floor(mercado_serie * np.clip(libre, 0, 1) * peso * azar_menores.uniform(0.9, 1.1, n_total))
+                        cuota_menor = max(libre_reciente, 0) * peso
+                        es_plan = np.isfinite(ppto)
+                        for i, periodo in enumerate(periodos):
+                            es_real = i < n_real
+                            filas.append((
+                                str(periodo), pais, linea, mercado, marca, False, tipo_venta,
+                                mercado_serie[i] if es_real else np.nan, evac[i] if es_real else np.nan, np.nan, np.nan,
+                                np.nan if es_real else mercado_fcst[i], np.nan if es_real else np.floor(mercado_fcst[i] * cuota_menor),
+                                np.nan, np.nan, ppto[i], *(r[i] for r in revisiones), *(np.floor(max(resto[i], 0) * peso) if es_plan[i] else np.nan for resto in libre_escenarios),
                             ))
     return pd.DataFrame(filas, columns=COLUMNAS)
 

@@ -1,4 +1,4 @@
-# Guardar y deshacer el plan (`/planeacion` y `/so-movil`)
+# Guardar y deshacer el plan (`/planeacion`, `/so-movil` y `/grafica`)
 
 Especificación: RN-92 a RN-95 y RN-101 en `especificaciones/reglas-generales.md`; CA-01-01 a CA-01-03 (PAN-01) y CA-09-11 a CA-09-16
 (PAN-09). Decisión de
@@ -6,12 +6,16 @@ arquitectura: [ADR 0002](../adr/0002-planes-guardados-en-sql-server-desde-mock.m
 
 ## Qué hace hoy
 
+Lo que se dice de SO Móvil aplica igual a la [Gráfica](grafica.md).
+
 - Lo que el Planner digita en una celda mensual de la cuadrícula o de la Nueva Proyección de SO Móvil se recalcula al instante y la celda
   queda en amarillo claro, con «sin guardar» en su título, hasta que se guarda. Los cambios que reparten sobre un periodo (totales,
   marcas foco, propuestas del asistente) cuentan como pendientes pero no se pintan.
 - Solo hay cambios sin guardar en el plan que se ve. Cambiar un filtro de Planeación o de SO Móvil, o ir a otra pantalla por el menú,
   con cambios sin guardar abre el aviso «Si no guarda, lo que hizo en esta pantalla se perderá»: «Continuar sin guardar» descarta lo no
   guardado y sigue; «Seguir editando» deja el filtro y la pantalla como estaban. Lo no guardado no se conserva en ningún otro lado.
+- Entre SO Móvil y la Gráfica se pasa sin aviso: lo no guardado sigue pendiente y se guarda o se deshace desde cualquiera de las dos. Una
+  evacuación digitada en SO Móvil cuenta en «Guardar (N)» de la Gráfica aunque allí no tenga celda.
 - «Guardar (N)» está en la barra de la cuadrícula y arriba del informe de SO Móvil. N son los cambios sin guardar del plan (lo agregado
   más lo guardado que se quitó) y guarda ese plan. Cada mes de una cifra fijada cuenta como un cambio (un reparto de trimestre
   son 3 y el del año, 12); las demás operaciones (participación, marcas foco, eventos) cuentan 1.
@@ -32,7 +36,8 @@ arquitectura: [ADR 0002](../adr/0002-planes-guardados-en-sql-server-desde-mock.m
   vacío y lo registra en la consola. `descartar()` vuelve a poner los planes guardados y quita los que nunca se guardaron.
 - El aviso al cambiar de filtro lo pone `pages/useConfirmarSinGuardar.tsx` en cada pantalla. El de salir de la pantalla,
   `AvisoAlSalir` (`pages/SinGuardar.tsx`), dentro de `PlanesProvider`, con `useBlocker` de React Router: por eso la app usa un router
-  de datos (`createBrowserRouter` en `src/App.tsx`). Solo se bloquea si cambia la ruta, no al volver a la misma.
+  de datos (`createBrowserRouter` en `src/App.tsx`). Solo se bloquea si cambia la ruta, no al volver a la misma
+  ni entre `/so-movil` y `/grafica` (`COMPARTEN_PLAN`).
 - `GET /api/Planeacion/planes` devuelve todos los planes guardados. `PUT /api/Planeacion/planes` recibe hasta 50 planes con la versión
   que el navegador conoce (0 si nunca se guardó), reemplaza sus operaciones y sube la versión, todo en una transacción. Una versión
   distinta de la guardada responde 409; el mismo plan dos veces en una solicitud, 400. Sin base configurada, ambos responden 503.

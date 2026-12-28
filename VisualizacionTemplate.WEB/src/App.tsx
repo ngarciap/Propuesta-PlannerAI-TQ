@@ -13,6 +13,7 @@ import { LoggedOut } from './pages/LoggedOut';
 
 import HealthCheckPage from './modules/healthcheck/pages/HealthCheckPage';
 import HerramientasPage from './modules/herramientas/pages/HerramientasPage';
+import GraficaPage from './modules/planeacion/pages/GraficaPage';
 import { AsistenteProvider } from './modules/planeacion/pages/AsistenteContext';
 import { PanelAsistente } from './modules/planeacion/pages/PanelAsistente';
 import PlaneacionPage from './modules/planeacion/pages/PlaneacionPage';
@@ -44,6 +45,7 @@ const rutas = createRoutesFromElements(
 
       <Route path="planeacion" element={<RequireRol roles={[ROLES.PLANNER]}><ConPlanesCargados><PlaneacionPage /></ConPlanesCargados></RequireRol>} />
       <Route path="so-movil" element={<RequireRol roles={[ROLES.PLANNER]}><ConPlanesCargados><SoMovilPage /></ConPlanesCargados></RequireRol>} />
+      <Route path="grafica" element={<RequireRol roles={[ROLES.PLANNER]}><ConPlanesCargados><GraficaPage /></ConPlanesCargados></RequireRol>} />
       <Route path="herramientas" element={<RequireRol roles={[ROLES.PLANNER]}><HerramientasPage /></RequireRol>} />
       <Route path="healthcheck" element={<RequireRol roles={[ROLES.ADMIN]}><HealthCheckPage /></RequireRol>} />
 

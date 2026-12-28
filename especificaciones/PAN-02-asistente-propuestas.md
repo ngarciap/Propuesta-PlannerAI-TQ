@@ -45,7 +45,7 @@ ado: pendiente
 4. Fija un gráfico en los dashboards de Planeación.
 **Escribe:** las operaciones aprobadas en el plan de la pantalla, como pendientes hasta Guardar (RN-99).
 **Si falla:**
-- No hay un plan abierto → se lee «Abra Planeación o SO Móvil…» y no deja escribir.
+- No hay un plan abierto → se lee «Abra Planeación SOMóvil o Planeación Tabla…» y no deja escribir.
 - El plan cambió desde la simulación → se vuelve a simular y se muestra el motivo; la propuesta sigue pendiente (RN-26).
 - La propuesta es de otro plan que el de la pantalla → se lee que vuelva a ese filtro para aplicarla o revertirla y el plan no cambia (RN-101).
 - El navegador no permite dictar → el micrófono y «Conversar» quedan deshabilitados y explican que use Chrome o Edge.

@@ -17,6 +17,7 @@ export interface Contextos {
     lineas: string[];
     tipos_venta: string[];
     anos: number[];
+    inicial: { pais: string; tipo_venta: string; linea: string; mercado: string; marca: string | null };
 }
 
 export interface FijarCeldas {
@@ -144,7 +145,8 @@ export interface RespuestaAsistente {
     graficos: EspecificacionGrafico[];
 }
 
-export type Escenario = 'PPTO' | '1RA. REV.' | '2DA. REV.' | '3RA. REV.' | '4TA. REV.';
+export const ESCENARIOS = ['PPTO', '1RA. REV.', '2DA. REV.', '3RA. REV.', '4TA. REV.'] as const;
+export type Escenario = (typeof ESCENARIOS)[number];
 
 export interface PlanDeContexto {
     contexto: Contexto;
@@ -155,13 +157,44 @@ export interface PlanGuardado extends PlanDeContexto {
     version: number;
 }
 
-export interface SolicitudSoMovil {
+export interface Filtros {
     escenario: Escenario;
     pais: string;
     tipo_venta: string;
     linea: string | null;
     mercado: string | null;
+    marca: string | null;
+}
+
+export interface SolicitudSoMovil extends Filtros {
     planes: PlanDeContexto[];
+}
+
+export type GrupoGrafica = 'real' | 'ppto' | 'escenario' | 'normalizada' | 'tq' | 'competidor' | 'resto' | 'total_tq'
+    | 'obj_ppto' | 'obj_escenario';
+
+export interface FilaGrafica {
+    grupo: GrupoGrafica;
+    nombre: string;
+    anual: (number | null)[];
+    mensual: (number | null)[];
+    editable: boolean;
+}
+
+export interface Grafica {
+    ano: number;
+    mes_corte: number;
+    escenario: Escenario;
+    linea_del_mercado: string | null;
+    mercados: string[];
+    marcas: string[];
+    anos: number[];
+    periodos: string[];
+    filas: FilaGrafica[];
+    tendencia_corta: (number | null)[];
+    tendencia_larga: (number | null)[];
+    tendencia_anual: (number | null)[];
+    total_ano: number | null;
 }
 
 export interface ColumnaSoMovil {
@@ -171,6 +204,8 @@ export interface ColumnaSoMovil {
     subtitulo: string;
     /** IND-01: 12 meses; vacío en las columnas derivadas. */
     valores: (number | null)[];
+    /** IND-02: si está, la columna es valores ÷ denominador; lo agrega el navegador en la participación. */
+    denominador?: (number | null)[];
     comparar_con: string | null;
     /** IND-14 (cumplimiento) o IND-15 (variación) de base contra referencia; se calcula en el navegador. */
     base: string | null;
@@ -186,6 +221,8 @@ export interface SoMovil {
     revision_visible: number;
     linea_del_mercado: string | null;
     mercados: string[];
+    marcas: string[];
     editable: boolean;
     columnas: ColumnaSoMovil[];
+    evacuacion: ColumnaSoMovil[];
 }
