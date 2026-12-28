@@ -116,6 +116,27 @@ describe('PanelAsistente', () => {
         expect(mensaje).toHaveBeenCalledWith({ pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 }, [], 'fija la participación');
     });
 
+    it('RN-133 el mensaje siguiente lleva el tema abierto; si la respuesta no lo mantiene, el que sigue ya no', async () => {
+        const mensaje = vi.spyOn(planeacionService, 'mensaje')
+            .mockResolvedValueOnce({ texto: '¿Qué variable?', agente: 'copiar_forecast', tema: 'copiar_forecast', propuesta: null, viabilidad: null, graficos: [] })
+            .mockResolvedValue({ ...RESPUESTA, agente: 'copiar_forecast' });
+        await montar();
+        await waitFor(() => expect(screen.getByTestId('asistente-contexto')).toHaveTextContent('2027'));
+
+        await userEvent.type(screen.getByTestId('asistente-entrada'), 'copia el forecast{Enter}');
+        expect(await screen.findByTestId('asistente-mensaje-1-agente')).toHaveTextContent('Copiar forecast');
+        await userEvent.type(screen.getByTestId('asistente-entrada'), 'todas{Enter}');
+        expect(await screen.findByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
+        expect(screen.queryByTestId('propuesta-1-aprobar')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('propuesta-1-impactos')).not.toBeInTheDocument();
+        expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.anything(), RESPUESTA.propuesta!.operaciones);
+        expect(mensaje.mock.lastCall![3]).toMatchObject({ tema: 'copiar_forecast' });
+
+        await userEvent.type(screen.getByTestId('asistente-entrada'), 'gracias{Enter}');
+        await screen.findByTestId('propuesta-2');
+        expect(mensaje.mock.lastCall![3]).toBeUndefined();
+    });
+
     it('CA-02-01 aprobar desde SO Móvil deja la cifra pendiente en amarillo y el informe recalculado', async () => {
         const op = { tipo: 'fijar_celdas' as const, variable: 'mercado' as const, entidad: 'Dolor y fiebre', valores: { 1: 999 } };
         vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({

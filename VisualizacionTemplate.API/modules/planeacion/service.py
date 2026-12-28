@@ -166,6 +166,7 @@ class Base:
     merc_fcst: np.ndarray
     evac: np.ndarray
     evac_fcst: np.ndarray
+    coloc_fcst: np.ndarray
     coloc_real: np.ndarray
     inv_real: np.ndarray
     cob_hist: np.ndarray
@@ -218,6 +219,7 @@ def construir_base(df: pd.DataFrame, contexto: s.Contexto) -> Base:
         idx_mercado=np.array([mercados.index(m) for m in mercado_de]),
         merc=merc, merc_fcst=merc_fcst,
         evac=np.where(cerrado, evac_real, evac_fcst), evac_fcst=evac_fcst,
+        coloc_fcst=_matriz(tq, "marca", "colocacion_fcst", marcas, meses),
         coloc_real=_matriz(tq, "marca", "colocacion_real", marcas, meses),
         inv_real=_matriz(tq, "marca", "inventario_real", marcas, meses),
         cob_hist=_dividir(np.nansum(coloc_v, axis=1), np.nansum(evac_v, axis=1)),

@@ -49,6 +49,12 @@ describe('planeacionService', () => {
         expect(llamada(1).cuerpo).toEqual({ contexto: CONTEXTO, operaciones: [], mensaje: 'pon 5 en marzo', escenario: '2DA. REV.' });
     });
 
+    it('RN-133 envía el tema que sigue abierto', async () => {
+        await planeacionService.mensaje(CONTEXTO, [], 'todas', { mercado: null, escenario: null, tema: 'copiar_forecast' });
+
+        expect(llamada().cuerpo).toEqual({ contexto: CONTEXTO, operaciones: [], mensaje: 'todas', tema: 'copiar_forecast' });
+    });
+
     it('una contradicción del motor llega como error con su mensaje', async () => {
         fetchMock.mockResolvedValue(Response.json({ success: false, data: null, message: 'Las marcas foco superan el total línea.' }, { status: 422 }));
 

@@ -17,11 +17,12 @@ logger = logging.getLogger(__name__)
 
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 MARGEN_AMARILLO = 0.01
+ORDEN = re.compile(r"\b(pon|ponga|poner|ponle|deja|deje|dejar|dejame|fija|fije|fijar|coloca|coloque|colocar|crezca|quede)\b")
 NUMERO = r"(\d[\d.]*(?:,\d+)?)"
 AYUDA = (
     "Puedo ayudarle con: «¿cómo está el mercado y la competencia?», «¿por qué el forecast da eso?», "
     "«fija la participación de Marca A en 18 %», «¿es viable la participación de Marca A?», "
-    "«sugiere la cobertura de Marca B», «marcas foco: Marca A en 60.000, total línea 150.000, el resto por peso histórico» "
+    "«sugiere la cobertura de Marca B», «copia el forecast», «marcas foco: Marca A en 60.000, total línea 150.000, el resto por peso histórico» "
     "y «llenado de piscina de Marca B en marzo por 5.000»."
 )
 
@@ -141,6 +142,7 @@ class Enrutador(Protocol):
 
 class EnrutadorPorReglas:
     REGLAS = (
+        (("copi", "pasa el forecast", "pasar el forecast", "trae el forecast"), "copiar_forecast"),
         (("foco", "reparte"), "marcas_foco"),
         (("llenado", "piscina", "evento"), "eventos"),
         (("viab", "alcanzable"), "viabilidad"),
@@ -157,17 +159,19 @@ class EnrutadorPorReglas:
 def responder(df: pd.DataFrame, solicitud: a.SolicitudMensaje, enrutador: Enrutador = EnrutadorPorReglas(),
               cliente: Anthropic | None = None, modelo: str = "") -> a.RespuestaAsistente:
     base, actual = plan.calcular(df, solicitud.contexto, solicitud.operaciones)
-    texto = _normalizar(solicitud.mensaje)
+    texto = re.sub(r"\bsom\b", "participacion", _normalizar(solicitud.mensaje))
     turno = Turno(df, solicitud.contexto, solicitud.operaciones, base, actual, texto, _marca_mencionada(base, texto),
                   solicitud.mensaje, cliente, modelo, solicitud.mercado, solicitud.escenario, tuple(solicitud.planes))
-    agente = enrutador.elegir(texto)
-    if agente == "ayuda" and cliente:
+    agente = solicitud.tema if solicitud.tema and _solo_variables(texto) else enrutador.elegir(texto)
+    if cliente and (agente == "ayuda" or (agente in ("mercado", "forecast") and ORDEN.search(texto))):
         agente = "cifras"
     if agente not in AGENTES:
         logger.warning("El enrutador eligió un agente inexistente: %s", agente)
         agente = "ayuda"
     respuesta = AGENTES[agente](turno)
-    return respuesta.model_copy(update={"agente": respuesta.agente or agente})
+    agente = respuesta.agente or agente
+    tema = "copiar_forecast" if agente == "copiar_forecast" else solicitud.tema if agente == "ayuda" else None
+    return respuesta.model_copy(update={"agente": agente, "tema": tema})
 
 
 def _marcas_foco(t: Turno) -> a.RespuestaAsistente:
@@ -324,7 +328,67 @@ def _operacion(t: Turno, i: llm.Instruccion) -> tuple[s.FijarCeldas, str] | str:
     return s.FijarCeldas(tipo="fijar_celdas", variable="mercado", entidad=i.mercado, valores=valores), "; ".join(partes)
 
 
+VARIABLES = {"mercado": "mercado", "participacion": "participación", "evacuacion": "evacuación", "cobertura": "cobertura"}
+TODAS = re.compile(r"\btod[ao]s?\b")
+RELLENO = {"y", "el", "la", "las", "los", "de", "del", "a", "para", "solo", "variable", "variables", "copia", "copie", "copiar", "por", "favor",
+           "tambien", "ahora", "igual", "lo", "mismo", "con", "forecast"}
+
+
+def _solo_variables(texto: str) -> bool:
+    palabras = [p for p in re.findall(r"\w+", texto) if p not in RELLENO]
+    return bool(palabras) and all(p in VARIABLES or TODAS.fullmatch(p) for p in palabras)
+
+
+def _copiar_forecast(t: Turno) -> a.RespuestaAsistente:
+    base = t.base
+    if t.mercado_visible and t.mercado_visible not in base.mercados:
+        return a.RespuestaAsistente(texto=f"«{t.mercado_visible}» no es un mercado del plan que se ve.")
+    pedidas = [v for v in VARIABLES if v in t.texto]
+    if not pedidas and TODAS.search(t.texto):
+        pedidas = list(VARIABLES)
+    if not pedidas:
+        return a.RespuestaAsistente(
+            texto="¿Qué variable del forecast copio al plan: mercado, participación (SOM), evacuación, cobertura o todas?")
+    if {"participacion", "evacuacion"} <= set(pedidas):
+        if "mercado" not in pedidas:
+            return a.RespuestaAsistente(texto="La participación y la evacuación no se fijan a la vez: una se calcula de la otra. ¿Cuál copio?")
+        pedidas.remove("participacion")
+
+    mercados = [t.mercado_visible] if t.mercado_visible else base.mercados
+    marcas = [m for m, mercado in zip(base.marcas, base.mercado_de) if mercado in mercados]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        forecast = {
+            "mercado": base.merc_fcst, "evacuacion": base.evac_fcst,
+            "participacion": base.evac_fcst / base.merc_fcst[base.idx_mercado], "cobertura": base.coloc_fcst / base.evac_fcst,
+        }
+    operaciones = []
+    for variable in pedidas:
+        todas, elegidas = (base.mercados, mercados) if variable == "mercado" else (base.marcas, marcas)
+        for entidad in elegidas:
+            fila = forecast[variable][todas.index(entidad)]
+            valores = {int(m) + 1: float(fila[m]) for m in np.flatnonzero(~base.cerrado & np.isfinite(fila))}
+            if valores:
+                operaciones.append(s.FijarCeldas(tipo="fijar_celdas", variable=variable, entidad=entidad, valores=valores))
+    if not operaciones:
+        return a.RespuestaAsistente(texto="El plan que se ve no tiene forecast en meses abiertos para copiar.")
+
+    nombres = ", ".join(VARIABLES[v] for v in pedidas)
+    razon = (f"Fijo {nombres} de los meses abiertos de {t.contexto.ano} con el forecast vigente en {', '.join(mercados)}; "
+             "reemplaza lo digitado en esas celdas.")
+    if "evacuacion" in pedidas:
+        razon += " La participación se calcula de la evacuación y el mercado."
+    propuesta = _proponer(t.df, t.contexto, t.operaciones, f"Copiar el forecast: {nombres}", razon, operaciones)
+    if not propuesta.simulacion.valida:
+        texto = "No se puede copiar el forecast: " + " ".join(propuesta.simulacion.errores)
+    elif not propuesta.simulacion.impactos:
+        texto = f"El plan ya tenía el forecast de {nombres}: las cifras no cambian, solo quedan fijadas hasta «Guardar»."
+    else:
+        texto = f"Forecast de {nombres} en {', '.join(mercados)}, meses abiertos de {t.contexto.ano}. Queda pendiente hasta «Guardar»."
+    return a.RespuestaAsistente(texto=texto, propuesta=propuesta)
+
+
 AGENTES: dict[str, Callable[[Turno], a.RespuestaAsistente]] = {
     "marcas_foco": _marcas_foco, "eventos": _evento, "viabilidad": _viabilidad, "participacion": _participacion,
-    "cobertura": _cobertura, "forecast": _explicar_forecast, "mercado": _mercado, "cifras": _cifras, "ayuda": _ayuda,
+    "cobertura": _cobertura, "forecast": _explicar_forecast, "mercado": _mercado, "cifras": _cifras,
+    "copiar_forecast": _copiar_forecast, "ayuda": _ayuda,
 }

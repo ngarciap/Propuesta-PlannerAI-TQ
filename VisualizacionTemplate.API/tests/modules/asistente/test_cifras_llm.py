@@ -4,7 +4,7 @@ import anthropic
 import httpx
 import pytest
 
-from modules.planeacion.schemas import FijarCeldas
+from modules.planeacion.schemas import Contexto, FijarCeldas
 
 from core.config import Settings
 from modules.asistente import llm
@@ -185,6 +185,32 @@ def test_una_regla_que_coincide_no_llama_al_llm(datos_plan):
     r = responder(datos_plan, "Fija la participación de Marca A en 18 %", cliente)
 
     assert (r.agente, cliente.llamadas) == ("participacion", [])
+
+
+@pytest.mark.parametrize("mensaje", [
+    "deja todos los meses del 2027 para el mercado en 40mil millones", "Pon el mercado en 1.200 en marzo", "Que crezca el mercado 8 % en el año",
+])
+def test_rn_135_una_orden_que_nombra_el_mercado_fija_cifras_y_no_responde_la_consulta(datos_plan, mensaje):
+    r = responder(datos_plan, mensaje, ClienteFalso([llamada(None, {str(m): 40000 for m in range(1, 13)})]), mercado="M1")
+
+    assert r.agente == "cifras"
+    assert r.propuesta.operaciones[0].valores == {m: 40000 for m in range(1, 13)}
+
+
+@pytest.mark.parametrize("mensaje, agente", [("¿Cuánto creció el mercado en 2026?", "mercado"), ("¿Por qué el forecast da 40.000 en marzo?", "forecast")])
+def test_rn_135_una_pregunta_sigue_en_su_agente_sin_llamar_al_llm(datos_plan, mensaje, agente):
+    cliente = ClienteFalso()
+
+    assert (responder(datos_plan, mensaje, cliente).agente, cliente.llamadas) == (agente, [])
+
+
+@pytest.mark.parametrize("pais, unidad", [("Colombia", "millones de pesos"), ("Ecuador", "miles de dólares")])
+def test_rn_135_el_modelo_recibe_la_unidad_de_la_pantalla(pais, unidad):
+    cliente = ClienteFalso()
+
+    llm.interpretar(cliente, "modelo-x", "pon 5 en marzo", Contexto(**{**CTX, "pais": pais}), ["M1"], [3], "M1")
+
+    assert f"unidad de la pantalla, {unidad}:" in cliente.llamadas[0]["system"]
 
 
 def test_sin_llave_no_hay_cliente_y_el_comportamiento_es_el_de_siempre(datos_plan):

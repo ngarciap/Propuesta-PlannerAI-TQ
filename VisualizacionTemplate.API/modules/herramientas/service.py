@@ -19,7 +19,7 @@ _CATALOGO: tuple[tuple[str, str, str, bool], ...] = (
     ("contrastar_plan_vs_supuestos", "Explicabilidad del forecast", "Supuestos que tendrían que cambiar para llegar a la cifra del Planner.", False),
     ("generar_grafico", "Visualización", "Especificación de gráfico a partir del resultado de una consulta o análisis.", False),
     ("componer_dashboard", "Visualización", "Dashboard con varios gráficos y sus conclusiones.", False),
-    ("fijar_celdas", "Propuesta", "Fija valores mensuales de una variable.", True),
+    ("fijar_celdas", "Propuesta", "Fija valores mensuales de una variable, digitados o copiados del forecast.", True),
     ("fijar_restriccion", "Propuesta", "Fija una restricción de año, trimestre o resto de año y la reparte a los meses.", True),
     ("redistribuir_marcas", "Propuesta", "Reparte el residual del total de la línea entre las marcas no foco.", True),
     ("cambiar_modo_calculo", "Propuesta", "Cambia qué variable del modelo se deriva.", True),

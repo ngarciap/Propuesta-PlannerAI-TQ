@@ -135,11 +135,13 @@ export interface Viabilidad {
     ganancia_competidores: number;
 }
 
-export type Agente = 'marcas_foco' | 'eventos' | 'viabilidad' | 'participacion' | 'cobertura' | 'forecast' | 'mercado' | 'cifras' | 'ayuda';
+export type Agente = 'marcas_foco' | 'eventos' | 'viabilidad' | 'participacion' | 'cobertura' | 'forecast' | 'mercado' | 'cifras' | 'copiar_forecast' | 'ayuda';
+export type Tema = 'copiar_forecast';
 
 export interface RespuestaAsistente {
     texto: string;
     agente?: Agente | null;
+    tema?: Tema | null;
     propuesta: Propuesta | null;
     viabilidad: Viabilidad | null;
     graficos: EspecificacionGrafico[];
