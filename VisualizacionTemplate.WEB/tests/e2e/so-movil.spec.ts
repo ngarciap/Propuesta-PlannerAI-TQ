@@ -234,7 +234,7 @@ test.describe('SO Móvil', () => {
 
     test('CA-02-07 el Planner conversa por voz: lo dicho se transcribe en el chat, se aplica y la respuesta se lee', async ({ page }) => {
         await page.addInitScript(() => {
-            const w = window as unknown as Record<string, unknown>;
+            const w = globalThis as unknown as Record<string, unknown>;
             w.__dictado = ['Pon 1.200 en marzo para Antigripales'];
             w.__leido = '';
             w.SpeechRecognition = w.webkitSpeechRecognition = class {
@@ -249,7 +249,7 @@ test.describe('SO Móvil', () => {
                 }
                 stop() { this.onend?.(); }
             };
-            Object.defineProperty(window, 'speechSynthesis', {
+            Object.defineProperty(globalThis, 'speechSynthesis', {
                 value: {
                     speak(f: { text: string; onend: (() => void) | null }) { w.__leido = f.text; setTimeout(() => f.onend?.(), 10); },
                     cancel() {}, getVoices: () => [],
@@ -269,7 +269,7 @@ test.describe('SO Móvil', () => {
         await expect(page.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
         await expect(page.getByTestId('somovil-nueva_1-m3')).toHaveText('1.200');
         await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
-        expect(await page.evaluate(() => (window as unknown as { __leido: string }).__leido)).toContain('Queda pendiente hasta');
+        expect(await page.evaluate(() => (globalThis as unknown as { __leido: string }).__leido)).toContain('Queda pendiente hasta');
         await expect(page.getByTestId('asistente-conversar')).toHaveAttribute('aria-pressed', 'false');
     });
 

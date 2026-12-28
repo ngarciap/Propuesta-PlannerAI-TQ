@@ -260,8 +260,8 @@ describe('PanelAsistente', () => {
                 hablado.length = 0;
                 vi.stubGlobal('speechSynthesis', { speak: (f: { text: string; onend: (() => void) | null }) => hablado.push(f), cancel: vi.fn() });
                 vi.stubGlobal('SpeechSynthesisUtterance', class {
-                    lang = ''; voice = null; onend: (() => void) | null = null; onerror: (() => void) | null = null;
-                    constructor(public text: string) {}
+                    text: string; lang = ''; voice = null; onend: (() => void) | null = null; onerror: (() => void) | null = null;
+                    constructor(text: string) { this.text = text; }
                 });
             });
 
