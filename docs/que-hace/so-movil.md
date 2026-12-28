@@ -43,7 +43,8 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
 - El navegador (`services/soMovil.ts`) arma las filas: sumas, cumplimiento y variación sobre los meses en que la cifra existe, ritmos y
   promedio sin atípicos; decide qué celda tiene contenido (cada revisión desde su trimestre) y la escribe con el formato numérico del
   libro.
-- `pages/TablaSoMovil.tsx` dibuja cada tabla y define sus colores; `pages/SoMovilPage.tsx` lleva los filtros, el plan y la edición.
+- `pages/TablaSoMovil.tsx` dibuja cada tabla y define sus colores; `pages/useInformeEditable.tsx` lleva los
+  filtros, el plan y la edición, compartidos con la [Gráfica](grafica.md); `pages/SoMovilPage.tsx` arma la página.
 - `pages/plantillaSoMovil.ts` guarda el formato del libro extraído celda por celda (clases de Tailwind por celda, anchos, altos, textos
   fijos y celdas combinadas), sin cifras. Si el libro cambia de formato, ese archivo se vuelve a extraer.
 - El API entrega todas las revisiones y `revision_visible`, la que se dibuja en el bloque de revisión del libro.

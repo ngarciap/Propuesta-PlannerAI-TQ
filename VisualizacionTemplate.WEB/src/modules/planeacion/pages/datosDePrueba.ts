@@ -1,4 +1,4 @@
-import type { Bloque, EspecificacionGrafico, Fila, RespuestaAsistente } from '../types/planeacion.types';
+import type { Bloque, EspecificacionGrafico, Fila, FilaGrafica, Grafica, RespuestaAsistente } from '../types/planeacion.types';
 
 const TOTALES = { T1: 300, T2: 300, T3: 300, T4: 300, resto: 1200, ano: 1200 };
 const fila = (clave: string, tipo: Fila['tipo'], entidad: string, variable: Fila['variable'], valor: number): Fila => ({
@@ -31,4 +31,28 @@ export const RESPUESTA: RespuestaAsistente = {
         operaciones: [{ tipo: 'fijar_restriccion', variable: 'participacion', entidad: 'Marca A', periodo: 'ano', valor: 0.15, metodo: 'estacionalidad' }],
         simulacion: { valida: true, errores: [], impactos: [{ entidad: 'Marca A', variable: 'evacuacion', antes: [], despues: [], total_antes: 1200, total_despues: 1800 }] },
     },
+};
+
+const mensual = (valor: number, desde = 0, hasta = 30) => Array.from({ length: 30 }, (_, i) => (i >= desde && i < hasta ? valor : null));
+const filaGrafica = (grupo: FilaGrafica['grupo'], nombre: string, valor: number, desde?: number, hasta?: number): FilaGrafica => ({
+    grupo, nombre, anual: Array(7).fill(valor), mensual: mensual(valor, desde, hasta), editable: false,
+});
+export const GRAFICA_DE_PRUEBA: Grafica = {
+    ano: 2026, mes_corte: 10, escenario: '4TA. REV.', linea_del_mercado: null, mercados: ['Dolor y fiebre', 'Antigripales'], marcas: [],
+    anos: [2021, 2022, 2023, 2024, 2025, 2026, 2027],
+    periodos: Array.from({ length: 30 }, (_, i) => `${2025 + Math.floor((i + 6) / 12)}-${String(((i + 6) % 12) + 1).padStart(2, '0')}`),
+    filas: [
+        filaGrafica('real', 'Mcdo', 45_000, 0, 16),
+        filaGrafica('ppto', 'Mcdo Ppto 2026', 46_000, 6, 18),
+        filaGrafica('escenario', 'Mcdo IV Rev', 47_000, 15),
+        filaGrafica('normalizada', 'Vta Normalizada', 0.08),
+        filaGrafica('tq', 'Marca A', 0.1, 0, 16),
+        filaGrafica('competidor', 'Competidor 1', 0.2, 0, 16),
+        filaGrafica('resto', 'Resto de Competidores', 0.7, 0, 16),
+        filaGrafica('total_tq', 'Total TQ Corp', 0.1, 0, 16),
+        filaGrafica('obj_ppto', 'Marca A (Obj Ppto 2026)', 0.11, 6, 18),
+        filaGrafica('obj_escenario', 'Marca A (Obj IV Rev)', 0.12, 15),
+        filaGrafica('evacuacion', 'Evacuación Marca A (IV Rev)', 5_640, 15),
+    ],
+    tendencia_corta: mensual(48_000, 3), tendencia_larga: mensual(47_500), tendencia_anual: Array(7).fill(44_000), total_ano: 540_000,
 };

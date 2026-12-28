@@ -26,6 +26,7 @@ const montar = (roles: string[], planes: PlanGuardado[] = []) =>
                     <Route path="/" element={<Inicio />} />
                     <Route path="/so-movil" element={<p>so móvil</p>} />
                     <Route path="/planeacion" element={<p>tabla</p>} />
+                    <Route path="/grafica" element={<p>gráfica</p>} />
                 </Routes>
             </MemoryRouter>
             </PlanesContext.Provider>
@@ -33,7 +34,7 @@ const montar = (roles: string[], planes: PlanGuardado[] = []) =>
     );
 
 describe('Inicio', () => {
-    it.each([['inicio-somovil', 'so móvil'], ['inicio-tabla', 'tabla']])('la tarjeta %s lleva al Planner a su pantalla', async (tarjeta, pantalla) => {
+    it.each([['inicio-somovil', 'so móvil'], ['inicio-tabla', 'tabla'], ['inicio-grafica', 'gráfica']])('la tarjeta %s lleva al Planner a su pantalla', async (tarjeta, pantalla) => {
         montar([ROLES.PLANNER]);
 
         await userEvent.click(screen.getByTestId(tarjeta));

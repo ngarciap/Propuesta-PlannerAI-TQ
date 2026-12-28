@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('Gráfica', () => {
+    test('CA-11-05 CA-11-08 el Planner planea sobre la gráfica, guarda y SO Móvil muestra lo mismo', async ({ page }) => {
+        await page.goto('/');
+        await page.getByTestId('layout-sidebar-nav-link-grafica').click();
+        const informe = page.getByTestId('planeacion-grafica-informe');
+        await expect(informe).toHaveAttribute('data-estado', 'listo');
+        await expect(page.getByTestId('grafica-chart')).toHaveAttribute('data-estado', 'listo');
+        await expect(page.getByTestId('grafica-estado-edicion')).toHaveText('Filtre un mercado para planear.');
+
+        await page.getByTestId('grafica-linea').selectOption('Cuidado personal');
+        await page.getByTestId('grafica-mercado').selectOption('Protección solar');
+        await page.getByTestId('grafica-marca').selectOption('Marca F');
+        await expect(page.getByTestId('grafica-estado-edicion')).toContainText('en Marca F');
+
+        const digitar = async (celda: string, texto: string) => {
+            await page.getByTestId(celda).click();
+            await page.getByTestId(`${celda}-input`).fill(texto);
+            await page.getByTestId(`${celda}-input`).press('Enter');
+            await expect(page.getByTestId(celda)).toHaveText(texto);
+            await expect(page.getByTestId(celda)).toHaveClass(/bg-pending-soft/);
+        };
+        await digitar('grafica-escenario-2027-12', '88,0');
+        await digitar('grafica-obj_escenario-2027-12', '25,0');
+        await expect(page.getByTestId('grafica-evacuacion-2027-12')).toHaveText('22,0');
+
+        await page.getByTestId('grafica-guardar').click();
+        await expect(page.getByTestId('grafica-guardar')).toHaveText(/Guardar$/);
+
+        await page.getByTestId('layout-sidebar-nav-link-planeacion-somovil').click();
+        await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('somovil-linea').selectOption('Cuidado personal');
+        await page.getByTestId('somovil-mercado').selectOption('Protección solar');
+        await page.getByTestId('somovil-marca').selectOption('Marca F');
+        await expect(page.getByTestId('somovil-nueva_1-m12')).toHaveText('88.000');
+        await expect(page.getByTestId('somovil-evacuacion-nueva_1-m12')).toHaveText('22.000');
+    });
+
+    test('CA-11-01 cada columna de la tabla queda debajo de su mes en la gráfica', async ({ page }) => {
+        await page.setViewportSize({ width: 1920, height: 1080 });
+        await page.goto('/grafica');
+        await expect(page.getByTestId('grafica-chart')).toHaveAttribute('data-estado', 'listo');
+
+        await page.getByTestId('layout-header-menu-button').click();
+        const chart = page.getByTestId('grafica-chart');
+        const marco = async () => (await chart.boundingBox())!.width - (await chart.locator('svg').boundingBox())!.width;
+        await expect.poll(async () => (await chart.boundingBox())!.width).toBeGreaterThan(1700);
+        await expect.poll(marco).toBeLessThan(1);
+        const caja = (await chart.boundingBox())!;
+        const primera = (await page.getByTestId('grafica-real-2021').boundingBox())!;
+        const ultima = (await page.getByTestId('grafica-real-2027-12').boundingBox())!;
+
+        expect(Math.abs(primera.x - (caja.x + caja.width * 0.095))).toBeLessThan(2);
+        expect(Math.abs(ultima.x + ultima.width - (caja.x + caja.width * (1 - 0.0386)))).toBeLessThan(2);
+    });
+});

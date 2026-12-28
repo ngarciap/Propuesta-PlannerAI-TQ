@@ -1,0 +1,70 @@
+---
+id: PAN-11
+nombre: Gráfica
+tipo: proceso
+ruta: /grafica
+roles: [Planner]
+modelo: MOD-01
+codigo: [VisualizacionTemplate.API/modules/planeacion, VisualizacionTemplate.WEB/src/modules/planeacion]
+estado: mock
+ado: pendiente
+---
+
+# PAN-11 · Gráfica
+
+**Objetivo:** planear el mercado, la participación y la evacuación del año siguiente sobre la gráfica de Mercados TQ, con los reales, el presupuesto, los competidores y las tendencias a la vista.
+**Fuera de alcance:** las tablas de TACC, crecimientos y pendientes de la presentación; arrastrar barras u objetivos con el ratón; editar el año en curso; exportar a PowerPoint; los niveles laboratorio y segmento.
+**Quién lo usa:** el Planner, durante el ciclo de presupuesto y en cada revisión trimestral.
+
+- **RN-114** 🟩 La gráfica edita el mismo plan de PAN-01 y PAN-09, con sus reglas: solo el año siguiente (RN-86), el mercado con un mercado filtrado (RN-80), la participación y la evacuación con una marca (RN-109) y manda la última digitada de las dos (RN-110).
+- **RN-115** 🟩 La gráfica conserva los colores, las series, el orden de las filas y la tabla alineada de la presentación «Gráficas Mercados TQ».
+
+## Filtros
+
+**Qué ve:** Escenario, País, Tipo venta, Línea, Mercado y Marca en una fila.
+**Filtros:**
+- Escenario: selección simple entre PPTO, 1RA. REV., 2DA. REV., 3RA. REV. y 4TA. REV.; predeterminado la revisión que corresponde al corte (RN-89). Afecta las barras y los objetivos azules.
+- País, Tipo venta, Línea, Mercado y Marca: los de PAN-09, con sus predeterminados y dependencias.
+**Captura:** `planeacion-grafica-filtros`
+
+## Gráfica y tabla
+
+**Qué ve:** a la izquierda siete años, un espacio y treinta meses, de julio del año anterior a diciembre del siguiente. En el eje MCDO, barras del mercado: real gris, presupuesto rosado y escenario azul. En el eje SOM, una línea por marca (las de TQ en rojo), la Vta Normalizada verde punteada y los objetivos en rombos, rojo el presupuesto y azul el escenario. Dos tendencias punteadas del mercado: negra de corto plazo y gris de largo plazo. Debajo, la tabla con las mismas series, cada columna bajo su mes, y al final la evacuación del escenario.
+**Qué puede hacer:**
+1. Filtra un mercado y, para la participación o la evacuación, una marca.
+2. Digita la cifra de un mes del año siguiente en la tabla y confirma con Enter; la gráfica se redibuja (RN-92).
+3. Borra una cifra digitada para volver al forecast.
+4. Guarda o deshace como en PAN-09 (RN-93, RN-94, RN-101).
+**Indicadores:** IND-01, IND-02 e IND-03 en barras, líneas y tabla; IND-18 en línea y tabla; IND-19 en líneas.
+**Escribe:** el plan del mes en el motor de PAN-01; al guardar, el plan en la base de datos con quién y cuándo.
+**Si falla:**
+- Cifra negativa o que no es un número → la celda queda en rojo y no se guarda; no deja rastro.
+- El motor rechaza la cifra → se muestra su motivo y el plan queda como estaba; no deja rastro.
+**Captura:** `planeacion-grafica-informe`
+
+- **RN-116** 🟩 Las columnas de año muestran el promedio mensual del mercado y la participación como Σ evacuación ÷ Σ mercado del año. El año en curso suma el real y, en los meses abiertos, el escenario; su barra es azul.
+- **RN-117** 🟩 El mercado y la evacuación se muestran y se digitan en miles de la unidad de la fuente (miles de millones de pesos para Colombia) con un decimal, y la participación en puntos sin el signo %.
+- **RN-118** 🟩 Se ven diez marcas: todas las de TQ y los competidores de mayor participación en los últimos 12 meses, de mayor a menor; las demás van en «Resto de Competidores».
+- **RN-119** 🟩 Cada revisión se ve desde el primer mes de su trimestre; el escenario PPTO, solo en el año siguiente.
+- **RN-120** 🟩 La fila «Mcdo» queda vacía después del cierre — porque la presentación repite ahí la cifra de la revisión.
+
+**Insumo:** datos sintéticos con real hasta octubre de 2026.
+- **CA-11-01** Abre la pantalla → siete años, un espacio y los meses de jul-25 a dic-27, con cada columna de la tabla bajo su barra.
+- **CA-11-02** Doce marcas en el mercado → la tabla lista diez de mayor a menor participación y suma las demás en «Resto de Competidores».
+- **CA-11-03** Sin elegir escenario → muestra «Mcdo IV Rev» desde oct-26, y el real termina en oct-26.
+- **CA-11-04** Mercado «(Todos)» → no se edita y se lee «Filtre un mercado para planear.»; con mercado se edita solo el mercado del año siguiente, y con marca también su participación y evacuación.
+- **CA-11-05** Con una marca, digita mercado 88,0 y participación 25,0 en dic-27 → las celdas quedan en amarillo, la evacuación muestra 22,0 y se mueven la barra y el rombo.
+- **CA-11-06** Compara con la presentación → cada serie usa su mismo color y forma.
+- **CA-11-07** Digita «-5» → la celda queda en rojo y el plan no cambia.
+- **CA-11-08** Guarda mercado 88,0 en dic-27 → SO Móvil muestra 88.000 en diciembre de la Nueva Proyección.
+
+## Lo que no hace
+
+- No muestra cifras por laboratorio: los datos llegan a marca y mercado.
+- No reparte una cifra entre mercados ni marcas.
+
+## Historial
+
+| Versión | Fecha | Cambio | Justificación | PR o ADO | Aprobó |
+|---|---|---|---|---|---|
+| 0.1 | 2026-12-28 | Versión inicial desde la presentación «Gráficas Mercados TQ» | Pedido del Planner | — | Líder del proyecto |

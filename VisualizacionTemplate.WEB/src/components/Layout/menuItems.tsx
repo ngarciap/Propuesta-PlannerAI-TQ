@@ -28,6 +28,12 @@ export const menuItems: SidebarItem[] = [
         roles: [ROLES.PLANNER]
     },
     {
+        title: 'Gráfica',
+        icon: <Icon name="bar_chart" size={20} />,
+        path: '/grafica',
+        roles: [ROLES.PLANNER]
+    },
+    {
         title: 'Herramientas',
         icon: <Icon name="build" size={20} />,
         path: '/herramientas',

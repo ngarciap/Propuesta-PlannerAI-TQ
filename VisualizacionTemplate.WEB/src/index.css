@@ -77,6 +77,30 @@
 
   --color-red: #EF4444;
 
+  --color-grafica-real: #A6A6A6;
+  --color-grafica-ppto: #E6B9B8;
+  --color-grafica-escenario: #8EB4E3;
+  --color-grafica-tq: #FF0000;
+  --color-grafica-obj-escenario: #0A11A6;
+  --color-grafica-normalizada: #4F6228;
+  --color-grafica-tendencia-corta: #000000;
+  --color-grafica-tendencia-larga: #888888;
+  --color-grafica-guia: #E6E6E6;
+  --color-grafica-eje: #808080;
+  --color-grafica-rotulo: #0000FF;
+  --color-grafica-titulo: #03309D;
+  --color-grafica-pie: #003DA1;
+  --color-grafica-serie-1: #666699;
+  --color-grafica-serie-2: #131C8B;
+  --color-grafica-serie-3: #003366;
+  --color-grafica-serie-4: #008000;
+  --color-grafica-serie-5: #333300;
+  --color-grafica-serie-6: #99CC00;
+  --color-grafica-serie-7: #333399;
+  --color-grafica-serie-8: #33CCCC;
+  --color-grafica-serie-9: #660066;
+  --color-grafica-serie-10: #FFCC00;
+
   --color-info-soft: #F4F2FE;
   --color-info-fore: #150362;
 }

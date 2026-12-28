@@ -1,10 +1,12 @@
-# Guardar y deshacer el plan (`/planeacion` y `/so-movil`)
+# Guardar y deshacer el plan (`/planeacion`, `/so-movil` y `/grafica`)
 
 Especificación: RN-92 a RN-95 y RN-101 en `especificaciones/reglas-generales.md`; CA-01-01 a CA-01-03 (PAN-01) y CA-09-11 a CA-09-16
 (PAN-09). Decisión de
 arquitectura: [ADR 0002](../adr/0002-planes-guardados-en-sql-server-desde-mock.md).
 
 ## Qué hace hoy
+
+Lo que se dice de SO Móvil aplica igual a la [Gráfica](grafica.md).
 
 - Lo que el Planner digita en una celda mensual de la cuadrícula o de la Nueva Proyección de SO Móvil se recalcula al instante y la celda
   queda en amarillo claro, con «sin guardar» en su título, hasta que se guarda. Los cambios que reparten sobre un periodo (totales,

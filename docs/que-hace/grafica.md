@@ -1,0 +1,41 @@
+# Gráfica (`/grafica`)
+
+Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especificaciones/`.
+
+## Qué hace hoy
+
+- Pantalla propia en el menú «Gráfica», solo para el rol Planner. Reproduce la gráfica de la presentación «Gráficas Mercados TQ»: mismos
+  colores, series y proporciones, con la tabla alineada debajo. Todo escala con el ancho; por debajo de 1.600 px se desplaza
+  horizontalmente y los nombres de las filas quedan fijos.
+- **Eje de tiempo:** siete años (promedio mensual), un espacio y los meses de julio del año anterior a diciembre del siguiente.
+- **Series:** barras de mercado real, PPTO y escenario; una línea por marca (todas las de TQ, en rojo, y competidores hasta completar
+  diez); Vta Normalizada; rombos de los objetivos de participación; y las tendencias de corto (13 meses) y largo plazo (36 meses). El
+  resto de competidores, el total TQ y la evacuación solo van en la tabla.
+- **Unidades:** mercado y evacuación en miles de la unidad de la fuente con un decimal; participación en puntos, sin %.
+- **Edición:** en la tabla, de enero a diciembre del año siguiente: el mercado con un mercado filtrado, y la participación objetivo o la
+  evacuación con una marca. Es el mismo plan de [SO Móvil](so-movil.md) y [Planeación Tabla](espacio-de-planeacion.md), con el mismo
+  amarillo, «Guardar», «Deshacer» y aviso ([Guardar y deshacer](guardar-planes.md)). En las cifras la coma es decimal; sin coma, el
+  punto también lo es.
+- **Escenario:** abre en la revisión que corresponde al corte. Cada revisión se ve desde su trimestre; PPTO, solo en el año siguiente. En
+  el año siguiente el azul siempre es el plan, sin importar el escenario.
+
+## Cómo funciona
+
+- `POST /api/Planeacion/grafica` recibe los mismos filtros y planes de `/so-movil` (sin escenario usa la revisión vigente) y devuelve los
+  ejes, las filas ya calculadas y las tendencias. El navegador no calcula cifras: solo escala, da formato y dibuja.
+- `services/grafica.ts` arma las opciones de ECharts y el formato; `pages/TablaGrafica.tsx`, la tabla; `pages/GraficaPage.tsx`, la página.
+- `pages/useInformeEditable.tsx` lleva los filtros, la consulta y la edición, y lo comparten SO Móvil y esta pantalla.
+- La alineación depende de que el margen de la gráfica y el ancho de la columna de nombres usen los mismos porcentajes en
+  `grafica.ts` y `TablaGrafica.tsx`; la prueba E2E de CA-11-01 la revisa.
+- Los colores son los tokens `--color-grafica-*` de `src/index.css`.
+- El [asistente](asistente.md) recibe el mercado filtrado y el escenario, como en SO Móvil.
+- El endpoint exige el rol Planner y solo existe con `BE_USE_MOCK=BACK_MOCK`.
+
+## Datos
+
+Usa la base plana de `scripts/datos_demo.py`, con ocho competidores por mercado. Una base con menos competidores se ve con menos líneas.
+
+## Dudas
+
+- En los meses abiertos del año en curso la Vta Normalizada usa el forecast de colocación, porque las revisiones no traen colocación.
+- La tendencia gris del bloque de años es la recta de los promedios anuales; la presentación usa otra que no se pudo deducir.

@@ -144,7 +144,8 @@ export interface RespuestaAsistente {
     graficos: EspecificacionGrafico[];
 }
 
-export type Escenario = 'PPTO' | '1RA. REV.' | '2DA. REV.' | '3RA. REV.' | '4TA. REV.';
+export const ESCENARIOS = ['PPTO', '1RA. REV.', '2DA. REV.', '3RA. REV.', '4TA. REV.'] as const;
+export type Escenario = (typeof ESCENARIOS)[number];
 
 export interface PlanDeContexto {
     contexto: Contexto;
@@ -163,6 +164,35 @@ export interface SolicitudSoMovil {
     mercado: string | null;
     marca: string | null;
     planes: PlanDeContexto[];
+}
+
+export type SolicitudGrafica = Omit<SolicitudSoMovil, 'escenario'> & { escenario: Escenario | null };
+
+export type GrupoGrafica = 'real' | 'ppto' | 'escenario' | 'normalizada' | 'tq' | 'competidor' | 'resto' | 'total_tq'
+    | 'obj_ppto' | 'obj_escenario' | 'evacuacion';
+
+export interface FilaGrafica {
+    grupo: GrupoGrafica;
+    nombre: string;
+    anual: (number | null)[];
+    mensual: (number | null)[];
+    editable: boolean;
+}
+
+export interface Grafica {
+    ano: number;
+    mes_corte: number;
+    escenario: Escenario;
+    linea_del_mercado: string | null;
+    mercados: string[];
+    marcas: string[];
+    anos: number[];
+    periodos: string[];
+    filas: FilaGrafica[];
+    tendencia_corta: (number | null)[];
+    tendencia_larga: (number | null)[];
+    tendencia_anual: (number | null)[];
+    total_ano: number | null;
 }
 
 export interface ColumnaSoMovil {

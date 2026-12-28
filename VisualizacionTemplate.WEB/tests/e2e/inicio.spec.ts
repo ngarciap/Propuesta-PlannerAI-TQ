@@ -11,6 +11,16 @@ test.describe('Inicio', () => {
         await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
     });
 
+    test('el Planner entra a la Gráfica desde su tarjeta', async ({ page }) => {
+        await page.goto('/');
+
+        await page.getByTestId('inicio-grafica').click();
+
+        await expect(page).toHaveURL(/\/grafica$/);
+        await expect(page.getByTestId('layout-header-title')).toHaveText('Gráfica');
+        await expect(page.getByTestId('planeacion-grafica-informe')).toHaveAttribute('data-estado', 'listo');
+    });
+
     test('el Planner entra a la Tabla desde su tarjeta', async ({ page }) => {
         await page.goto('/');
 

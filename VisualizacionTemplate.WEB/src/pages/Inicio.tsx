@@ -22,6 +22,20 @@ function IlustracionSoMovil() {
     );
 }
 
+function IlustracionGrafica() {
+    return (
+        <svg viewBox="0 0 600 168" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className="h-full w-full">
+            {ALTURAS.map((alto, i) => (
+                <rect key={i} x={40 + i * 30} y={150 - alto} width="10" height={alto} className="fill-white" opacity={i < MESES_REALES ? 0.2 : 0.45} />
+            ))}
+            <line x1="45" y1="104" x2="555" y2="52" strokeWidth="2.5" strokeDasharray="8 4" className="stroke-white" />
+            {ALTURAS.slice(MESES_REALES).map((alto, i) => (
+                <rect key={i} x={401 + i * 30} y={104 - alto / 4} width="8" height="8" className="origin-center rotate-45 fill-accent-soft [transform-box:fill-box]" />
+            ))}
+        </svg>
+    );
+}
+
 const CELDAS_RESALTADAS = ['1-5', '1-6', '1-7', '1-8', '3-6'];
 const opacidadDeCelda = (fila: number, columna: number) => {
     if (CELDAS_RESALTADAS.includes(`${fila}-${columna}`)) return 0.62;
@@ -83,6 +97,21 @@ const TARJETAS: TarjetaProps[] = [
         fondo: 'from-accent-fore via-accent-deep to-accent',
         ilustracion: <IlustracionTabla />,
     },
+    {
+        id: 'grafica',
+        ruta: '/grafica',
+        titulo: 'Gráfica',
+        icono: 'bar_chart',
+        descripcion: 'Planee sobre la gráfica de Mercados TQ y vea moverse las barras y los objetivos.',
+        datos: [
+            ['Se planea', 'Mercado, participación y evacuación'],
+            ['Nivel', 'Mercado y marca, por mes'],
+            ['Compara con', 'Real, PPTO, competidores y tendencias'],
+        ],
+        accion: 'Abrir Gráfica',
+        fondo: 'from-primary-fore via-primary-deep to-primary',
+        ilustracion: <IlustracionGrafica />,
+    },
 ];
 
 function Tarjeta({ id, ruta, titulo, icono, descripcion, datos, accion, fondo, ilustracion }: TarjetaProps) {
@@ -125,7 +154,7 @@ export function Inicio() {
                     <div className="flex flex-wrap items-end justify-between gap-3">
                         <div>
                             <h2 className="text-primary-fore">¿Qué va a planear hoy?</h2>
-                            <p className="text-gray">Elija el espacio de trabajo. Los dos comparten el mismo plan.</p>
+                            <p className="text-gray">Elija el espacio de trabajo. Los tres comparten el mismo plan.</p>
                         </div>
                         {conPlan > 0 && (
                             <span data-testid="inicio-planes-guardados" className="flex items-center gap-2 rounded-lg border border-secondary-soft bg-secondary-pale px-3.5 py-2 text-sm text-secondary">
@@ -134,7 +163,7 @@ export function Inicio() {
                             </span>
                         )}
                     </div>
-                    <div className="grid gap-5 @3xl:grid-cols-2">
+                    <div className="grid gap-5 @3xl:grid-cols-2 @5xl:grid-cols-3">
                         {TARJETAS.map((t) => <Tarjeta key={t.id} {...t} />)}
                     </div>
                 </>

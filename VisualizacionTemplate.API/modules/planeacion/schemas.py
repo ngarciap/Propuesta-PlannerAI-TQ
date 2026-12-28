@@ -183,6 +183,10 @@ class SolicitudSoMovil(BaseModel):
     planes: Annotated[list[PlanDeContexto], Field(max_length=50)] = Field(default_factory=list)
 
 
+class SolicitudGrafica(SolicitudSoMovil):
+    escenario: Optional[Escenario] = Field(None, description="null = la revisión vigente según el corte")
+
+
 class ColumnaSoMovil(BaseModel):
     clave: str
     tipo: Literal["cifra", "cumplimiento", "variacion"]
@@ -207,3 +211,28 @@ class SoMovil(BaseModel):
     editable: bool
     columnas: list[ColumnaSoMovil]
     evacuacion: list[ColumnaSoMovil] = Field(description="las mismas columnas con la evacuación TQ")
+
+
+class FilaGrafica(BaseModel):
+    grupo: Literal["real", "ppto", "escenario", "normalizada", "tq", "competidor", "resto", "total_tq",
+                   "obj_ppto", "obj_escenario", "evacuacion"]
+    nombre: str
+    anual: list[Optional[float]] = Field(description="un valor por año de `anos`: promedio mensual o participación del año")
+    mensual: list[Optional[float]] = Field(description="un valor por mes de `periodos`")
+    editable: bool
+
+
+class Grafica(BaseModel):
+    ano: int
+    mes_corte: int
+    escenario: Escenario
+    linea_del_mercado: Optional[str]
+    mercados: list[str]
+    marcas: list[str]
+    anos: list[int]
+    periodos: list[str]
+    filas: list[FilaGrafica]
+    tendencia_corta: list[Optional[float]]
+    tendencia_larga: list[Optional[float]]
+    tendencia_anual: list[Optional[float]]
+    total_ano: Optional[float] = Field(description="mercado estimado del año en curso: real más el escenario en los meses abiertos")

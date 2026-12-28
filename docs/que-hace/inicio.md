@@ -2,10 +2,11 @@
 
 ## Qué hace hoy
 
-- Al rol Planner le muestra dos tarjetas, cada una con una ilustración decorativa (no son cifras), qué se planea, a qué nivel y qué
+- Al rol Planner le muestra tres tarjetas, cada una con una ilustración decorativa (no son cifras), qué se planea, a qué nivel y qué
   compara o incluye. Toda la tarjeta es un enlace:
   - **Planeación SOMóvil** lleva a [SO Móvil](so-movil.md) (`/so-movil`).
   - **Planeación Tabla** lleva al [espacio de planeación](espacio-de-planeacion.md) (`/planeacion`).
+  - **Gráfica** lleva a la [Gráfica](grafica.md) (`/grafica`).
 - Arriba de las tarjetas, el Planner ve cuántos planes guardados tienen cifras. Si no hay ninguno o no se pudieron cargar, no se muestra.
 - **Informes** es una franja que aparece para todos los roles y todavía no lleva a ninguna parte («Próximamente»). Es lo único que ve
   quien no es Planner.
