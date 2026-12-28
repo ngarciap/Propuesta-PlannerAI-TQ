@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { puedeVer, ROLES } from '../auth/roles';
 import { useAuth } from '../auth/useAuth';
 import { Icon } from '../components/Common/Icon';
+import { menuItems } from '../components/Layout/menuItems';
 import { usePlanes } from '../modules/planeacion/pages/usePlanes';
 
 const ALTURAS = [38, 60, 63, 48, 32, 35, 57, 79, 82, 66, 51, 54, 77, 99, 101, 85, 70, 74];
@@ -114,6 +115,75 @@ const TARJETAS: TarjetaProps[] = [
     },
 ];
 
+function Lienzo({ fondo, children }: { fondo: string; children: ReactNode }) {
+    return (
+        <svg viewBox="0 0 240 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className={`aspect-5/2 w-full ${fondo}`}>
+            {children}
+        </svg>
+    );
+}
+
+function CuatroGraficos({ barra, linea }: { barra: string; linea: string }) {
+    return [[52, 10], [124, 10], [52, 51], [124, 51]].map(([x, y], i) => (
+        <g key={i} transform={`translate(${x} ${y})`}>
+            <rect width="64" height="35" rx="4" className="fill-white" />
+            {[10, 16, 13, 22, 19].map((alto, j) => (
+                <rect key={j} x={8 + j * 10} y={30 - alto} width="6" height={alto} rx="1" className={barra} opacity={(i + j) % 2 ? 0.75 : 0.4} />
+            ))}
+            <polyline points={i % 2 ? '8,10 22,14 36,8 56,5' : '8,16 22,10 36,12 56,5'} fill="none" strokeWidth="2" className={linea} />
+        </g>
+    ));
+}
+
+const ILUSTRACIONES: Record<string, ReactNode> = {
+    '/informes/analisis-corto-plazo': (
+        <Lienzo fondo="bg-primary-soft">
+            {[24, 34, 29, 44, 52, 62].map((alto, i) => (
+                <rect key={i} x={45 + i * 26} y={86 - alto} width="16" height={alto} rx="3" className="fill-primary" opacity={0.25 + i * 0.1} />
+            ))}
+            <polyline points="53,52 79,42 105,46 131,31 157,23 183,13" fill="none" strokeWidth="2.5" className="stroke-primary-deep" />
+            <circle cx="183" cy="13" r="4" className="fill-primary-deep" />
+        </Lienzo>
+    ),
+    '/informes/analisis-largo-plazo': (
+        <Lienzo fondo="bg-accent-soft">
+            <path d="M0 74 L40 64 L80 68 L120 48 L160 40 V96 H0 Z" className="fill-accent" opacity="0.35" />
+            <path d="M160 40 L200 28 L240 14 V96 H160 Z" className="fill-accent" opacity="0.15" />
+            <polyline points="0,74 40,64 80,68 120,48 160,40" fill="none" strokeWidth="2.5" className="stroke-accent-deep" />
+            <polyline points="160,40 200,28 240,14" fill="none" strokeWidth="2.5" strokeDasharray="6 5" className="stroke-accent-deep" />
+            <circle cx="160" cy="40" r="4" className="fill-accent-deep" />
+        </Lienzo>
+    ),
+    '/informes/graficas-4-en-1': (
+        <Lienzo fondo="bg-secondary-soft">
+            <CuatroGraficos barra="fill-primary" linea="stroke-secondary" />
+        </Lienzo>
+    ),
+    '/informes/graficas-4-en-1-rx': (
+        <Lienzo fondo="bg-teal/20">
+            <CuatroGraficos barra="fill-teal" linea="stroke-accent-deep" />
+            <g transform="rotate(-35 120 48)" strokeWidth="3" className="stroke-white">
+                <rect x="96" y="37" width="48" height="22" rx="11" className="fill-white" />
+                <path d="M120 37 H107 A11 11 0 0 0 107 59 H120 Z" className="fill-accent-deep" />
+                <path d="M120 37 H133 A11 11 0 0 1 133 59 H120 Z" className="fill-teal" />
+            </g>
+        </Lienzo>
+    ),
+    '/informes/visuales-presidencia': (
+        <Lienzo fondo="bg-primary-soft">
+            <rect x="50" y="10" width="140" height="76" rx="6" className="fill-white" />
+            <rect x="62" y="19" width="56" height="5" rx="2.5" className="fill-secondary" />
+            <circle cx="87" cy="54" r="17" fill="none" strokeWidth="9" className="stroke-primary-soft" />
+            <circle cx="87" cy="54" r="17" fill="none" strokeWidth="9" pathLength="100" strokeDasharray="68 32" transform="rotate(-90 87 54)" className="stroke-primary" />
+            {[18, 28, 23, 38].map((alto, i) => (
+                <rect key={i} x={124 + i * 14} y={75 - alto} width="9" height={alto} rx="2" className="fill-secondary" opacity={0.4 + i * 0.2} />
+            ))}
+        </Lienzo>
+    ),
+};
+
+const INFORMES = menuItems.find((grupo) => grupo.title === 'Informes')?.children ?? [];
+
 function Tarjeta({ id, ruta, titulo, icono, descripcion, datos, accion, fondo, ilustracion }: TarjetaProps) {
     return (
         <article className="relative flex flex-col overflow-hidden rounded-2xl border border-secondary-soft bg-white shadow-sm transition duration-200 hover:border-primary hover:shadow-xl has-focus-visible:border-primary has-focus-visible:shadow-xl has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
@@ -166,14 +236,35 @@ export function Inicio() {
                     <div className="grid gap-5 @3xl:grid-cols-2 @5xl:grid-cols-3">
                         {TARJETAS.map((t) => <Tarjeta key={t.id} {...t} />)}
                     </div>
+                    <hr className="mt-5 border-lite" />
                 </>
             )}
-            <div data-testid="inicio-informes" aria-disabled="true" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-dashed border-lite px-6 py-4 text-gray">
-                <Icon name="monitoring" aria-hidden="true" />
-                <h3 className="text-base text-gray-fore">Informes</h3>
-                <span>Consulta de resultados del plan</span>
-                <span className="ml-auto rounded-md bg-gray-soft px-2.5 py-1 text-sm">Próximamente</span>
-            </div>
+            <section data-testid="inicio-informes" aria-labelledby="inicio-informes-titulo" className="mt-2 flex flex-col gap-4 rounded-2xl border border-secondary-soft bg-secondary-pale px-6 py-5">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <Icon name="monitoring" aria-hidden="true" className="text-secondary" />
+                    <h2 id="inicio-informes-titulo" className="text-primary-fore">Informes</h2>
+                    <span className="text-gray">Consulta de resultados del plan</span>
+                    <span className="ml-auto rounded-md bg-white px-2.5 py-1 text-sm text-gray">Próximamente</span>
+                </div>
+                <ul className="grid gap-3 @md:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-5">
+                    {INFORMES.map(({ title, icon, path = '' }) => (
+                        <li key={path} className="flex">
+                            <Link
+                                to={path}
+                                data-testid={`inicio-informe-${path.split('/').pop()}`}
+                                className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-secondary-soft bg-white text-sm font-semibold text-primary-fore transition duration-200 hover:border-primary hover:shadow-md focus-visible:border-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            >
+                                {ILUSTRACIONES[path]}
+                                <span className="flex flex-1 items-center gap-2.5 px-4 py-3.5">
+                                    <span aria-hidden="true" className="flex text-primary">{icon}</span>
+                                    {title}
+                                    <Icon name="arrow_forward" size={18} aria-hidden="true" className="ml-auto text-primary" />
+                                </span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            </section>
         </div>
     );
 }

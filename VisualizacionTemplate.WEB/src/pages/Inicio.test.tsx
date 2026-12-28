@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { ROLES } from '../auth/roles';
 import { AuthContext, SIN_SESION } from '../auth/useAuth';
@@ -18,6 +18,8 @@ const estadoCon = (planes: PlanGuardado[]): EstadoPlanes => ({
     escenario: 'PPTO', setEscenario: () => { }, seleccion: null, setSeleccion: () => { },
 });
 
+const RutaActual = () => <p>{useLocation().pathname}</p>;
+
 const montar = (roles: string[], planes: PlanGuardado[] = []) =>
     render(
         <AuthContext.Provider value={{ user: null, loading: false, signin: async () => { }, signout: async () => { }, authData: { ...SIN_SESION, roles } }}>
@@ -28,6 +30,7 @@ const montar = (roles: string[], planes: PlanGuardado[] = []) =>
                     <Route path="/so-movil" element={<p>so móvil</p>} />
                     <Route path="/planeacion" element={<p>tabla</p>} />
                     <Route path="/grafica" element={<p>gráfica</p>} />
+                    <Route path="/informes/*" element={<RutaActual />} />
                 </Routes>
             </MemoryRouter>
             </PlanesContext.Provider>
@@ -43,13 +46,23 @@ describe('Inicio', () => {
         expect(screen.getByText(pantalla)).toBeInTheDocument();
     });
 
-    it('Informes aún no navega', async () => {
+    it.each([
+        'analisis-corto-plazo', 'analisis-largo-plazo', 'graficas-4-en-1', 'graficas-4-en-1-rx', 'visuales-presidencia',
+    ])('la tarjeta del informe %s lleva a su ruta a quien no es Planner', async (informe) => {
+        montar([ROLES.ADMIN]);
+
+        await userEvent.click(screen.getByTestId(`inicio-informe-${informe}`));
+
+        expect(screen.getByText(`/informes/${informe}`)).toBeInTheDocument();
+    });
+
+    it('cada informe del menú tiene su ilustración', () => {
         montar([ROLES.PLANNER]);
 
-        await userEvent.click(screen.getByTestId('inicio-informes'));
+        const informes = within(screen.getByTestId('inicio-informes')).getAllByRole('link');
 
-        expect(screen.getByTestId('inicio-informes')).toHaveAttribute('aria-disabled', 'true');
-        expect(screen.queryByText('so móvil')).not.toBeInTheDocument();
+        expect(informes).toHaveLength(5);
+        informes.forEach((informe) => expect(informe.querySelector('svg')).toBeInTheDocument());
     });
 
     it('sin el rol Planner solo muestra Informes', () => {

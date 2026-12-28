@@ -31,6 +31,16 @@ test.describe('Inicio', () => {
         await expect(page.getByTestId('planeacion-contexto')).toHaveAttribute('data-estado', 'listo');
     });
 
+    test('se entra a un informe desde su tarjeta', async ({ page }) => {
+        await page.goto('/');
+
+        await page.getByTestId('inicio-informe-graficas-4-en-1').click();
+
+        await expect(page).toHaveURL(/\/informes\/graficas-4-en-1$/);
+        await expect(page.getByTestId('layout-header-title')).toHaveText('Informes > Gráficas 4 en 1');
+        await expect(page.getByTestId('proximamente-pagina')).toContainText('Próximamente');
+    });
+
     test('cada informe y el patrón de diapositivas abren «Próximamente» desde el menú', async ({ page }) => {
         await page.goto('/');
 
