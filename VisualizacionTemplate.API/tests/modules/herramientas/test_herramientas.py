@@ -7,7 +7,15 @@ def test_el_catalogo_trae_las_24_herramientas_del_prd_con_nombres_unicos():
     nombres = [h.nombre for h in catalogo.herramientas]
     assert catalogo.total == 24 == len(set(nombres))
     assert catalogo.disponibles + catalogo.planeadas == catalogo.total
-    assert catalogo.disponibles == 5
+
+
+def test_rn_108_disponible_es_la_que_un_agente_puede_usar():
+    disponibles = {h.nombre for h in obtener_catalogo().herramientas if h.estado == "disponible"}
+
+    assert disponibles == {
+        "consultar_mercado", "analizar_competidores", "calcular_cobertura_historica", "evaluar_viabilidad", "explicar_forecast",
+        "fijar_celdas", "fijar_restriccion", "redistribuir_marcas", "cambiar_modo_calculo", "registrar_evento",
+    }
 
 
 def test_el_planner_lee_el_catalogo(cliente):
