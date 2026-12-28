@@ -12,12 +12,13 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
   diez); Vta Normalizada; rombos de los objetivos de participación; y las tendencias de corto (13 meses) y largo plazo (36 meses). El
   resto de competidores, el total TQ y la evacuación solo van en la tabla.
 - **Unidades:** mercado y evacuación en miles de la unidad de la fuente con un decimal; participación en puntos, sin %.
-- **Edición:** en la tabla, de enero a diciembre del año siguiente: el mercado con un mercado filtrado, y la participación objetivo o la
-  evacuación con una marca. Es el mismo plan de [SO Móvil](so-movil.md) y [Planeación Tabla](espacio-de-planeacion.md), con el mismo
+- **Edición:** en la tabla, de enero a diciembre del año siguiente: el mercado con un mercado filtrado, y la participación
+  objetivo con una marca. La evacuación no se digita aquí: su fila es el resultado del plan. Si la evacuación de un mes se digitó en SO
+  Móvil, cambiar el mercado de ese mes la mantiene y mueve la participación; digitar la participación la reemplaza. Es el mismo plan de [SO Móvil](so-movil.md) y [Planeación Tabla](espacio-de-planeacion.md), con el mismo
   amarillo, «Guardar», «Deshacer» y aviso ([Guardar y deshacer](guardar-planes.md)). En las cifras la coma es decimal; sin coma, el
   punto también lo es.
 - **Al abrir** quedan elegidos los mismos filtros que en [SO Móvil](so-movil.md): primer país, línea, mercado y marca.
-- **Filas que se planean:** llevan completas el tono claro de su variable en SO Móvil (tokens `--color-somovil-*-mes`), para ubicarlas de
+- **Filas que se planean** (mercado y objetivo de participación del escenario): llevan completas el tono claro de su variable en SO Móvil (tokens `--color-somovil-*-mes`), para ubicarlas de
   un vistazo; lo digitado sin guardar se ve en amarillo.
 - **Escenario:** es el mismo que esté elegido en SO Móvil, y cambiarlo aquí lo cambia allá. Al abrir o recargar la aplicación es PPTO. Cada revisión se ve desde su trimestre; PPTO, solo en el año siguiente. En
   el año siguiente el azul siempre es el plan, sin importar el escenario.

@@ -13,7 +13,7 @@ export default function GraficaPage() {
     const {
         listas, filtros, informe: grafica, cargando, error, setError, estadoEdicion, editar, fijadosDe, pendientesDe,
         cambios, guardando, guardar, descartar, aviso,
-    } = useInformeEditable(pedirGrafica, 'grafica');
+    } = useInformeEditable(pedirGrafica, 'grafica', 'su participación');
     const opcion = useMemo(() => grafica && opcionGrafica(grafica), [grafica]);
 
     return (

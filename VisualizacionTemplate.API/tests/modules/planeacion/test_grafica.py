@@ -154,7 +154,7 @@ def test_ca_11_04_solo_se_edita_el_mercado_y_la_marca_filtrados(datos):
 
     assert editables() == []
     assert editables(mercado="M1") == ["escenario"]
-    assert editables(mercado="M1", marca="Marca A") == ["escenario", "obj_escenario", "evacuacion"]
+    assert editables(mercado="M1", marca="Marca A") == ["escenario", "obj_escenario"]
 
 
 def test_coincide_con_so_movil_en_el_plan(datos):

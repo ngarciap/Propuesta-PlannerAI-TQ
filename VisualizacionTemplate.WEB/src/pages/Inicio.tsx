@@ -104,7 +104,7 @@ const TARJETAS: TarjetaProps[] = [
         icono: 'bar_chart',
         descripcion: 'Planee sobre la gráfica de Mercados TQ y vea moverse las barras y los objetivos.',
         datos: [
-            ['Se planea', 'Mercado, participación y evacuación'],
+            ['Se planea', 'Mercado y participación'],
             ['Nivel', 'Mercado y marca, por mes'],
             ['Compara con', 'Real, PPTO, competidores y tendencias'],
         ],

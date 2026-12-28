@@ -40,7 +40,7 @@ function mesesDe(operaciones: Operacion[], variable: VariableSoMovil, entidad: s
 }
 
 export function useInformeEditable<T extends Informe>(
-    pedir: (solicitud: Filtros & { planes: PlanDeContexto[] }) => Promise<T>, prefijo: string,
+    pedir: (solicitud: Filtros & { planes: PlanDeContexto[] }) => Promise<T>, prefijo: string, variablesDeMarca: string,
 ) {
     const { planes, setPlanes, guardados, cambios, guardando, guardar, descartar, escenario, setEscenario } = usePlanes();
     const { confirmar, aviso } = useConfirmarSinGuardar(cambios, descartar);
@@ -129,7 +129,7 @@ export function useInformeEditable<T extends Informe>(
         const enMercado = `${fijadosDe('mercado').size} mes(es) fijado(s) en ${filtros.mercado}`;
         return filtros.marca
             ? `${enMercado} y ${fijadosDe('evacuacion').size + fijadosDe('participacion').size} en ${filtros.marca}; borre una cifra para volver al forecast.`
-            : `${enMercado}; borre una cifra para volver al forecast. Elija una marca para planear su evacuación o su participación.`;
+            : `${enMercado}; borre una cifra para volver al forecast. Elija una marca para planear ${variablesDeMarca}.`;
     };
 
     const lista = (campo: string, etiqueta: string, valor: string | null, opciones: readonly string[], onCambiar: (v: string) => void, todos?: string) => (

@@ -60,7 +60,7 @@ test.describe('Gráfica', () => {
         await expect(page.getByTestId('planeacion-grafica-informe')).toHaveAttribute('data-estado', 'listo');
 
         for (const [fila, fondo] of [
-            ['escenario', 'rgb(218, 238, 243)'], ['obj_escenario', 'rgb(242, 220, 219)'], ['evacuacion', 'rgb(249, 223, 235)'], ['real', 'rgb(255, 255, 255)'],
+            ['escenario', 'rgb(218, 238, 243)'], ['obj_escenario', 'rgb(242, 220, 219)'], ['evacuacion', 'rgb(255, 255, 255)'], ['real', 'rgb(255, 255, 255)'],
         ]) {
             await expect(page.getByTestId(`grafica-fila-${fila}`)).toHaveCSS('background-color', fondo);
             await expect(page.getByTestId(`grafica-fila-${fila}`).getByRole('rowheader')).toHaveCSS('background-color', fondo);

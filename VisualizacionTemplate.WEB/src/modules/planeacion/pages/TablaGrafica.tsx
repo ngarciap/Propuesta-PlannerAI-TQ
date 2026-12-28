@@ -4,10 +4,10 @@ import { Celda, PENDIENTE } from './Cuadricula';
 import type { VariableSoMovil } from './TablaSoMovil';
 
 const VARIABLE: Partial<Record<GrupoGrafica, VariableSoMovil>> = {
-    escenario: 'mercado', obj_escenario: 'participacion', evacuacion: 'evacuacion',
+    escenario: 'mercado', obj_escenario: 'participacion',
 };
 const FONDO_PLANEADO: Partial<Record<GrupoGrafica, string>> = {
-    escenario: 'bg-somovil-mercado-mes', obj_escenario: 'bg-somovil-participacion-mes', evacuacion: 'bg-somovil-evacuacion-mes',
+    escenario: 'bg-somovil-mercado-mes', obj_escenario: 'bg-somovil-participacion-mes',
 };
 const BARRA = 'h-[0.42cqw] w-[0.42cqw]';
 const LINEA = 'h-[2px] w-[0.42cqw]';

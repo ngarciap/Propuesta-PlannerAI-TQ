@@ -8,7 +8,7 @@ import GraficaPage from './GraficaPage';
 
 vi.mock('../../../components/Common/Chart', () => ({ Chart: () => <div data-testid="grafica-chart" /> }));
 
-const EDITABLE_CON: Partial<Record<string, 'mercado' | 'marca'>> = { escenario: 'mercado', obj_escenario: 'marca', evacuacion: 'marca' };
+const EDITABLE_CON: Partial<Record<string, 'mercado' | 'marca'>> = { escenario: 'mercado', obj_escenario: 'marca' };
 
 function responder(s: SolicitudSoMovil): Grafica {
     return {
@@ -73,7 +73,6 @@ describe('GraficaPage', () => {
     it.each([
         ['grafica-escenario-2027-12', '60,5', 'mercado', 'Dolor y fiebre', 12, 60_500],
         ['grafica-obj_escenario-2027-01', '25,5', 'participacion', 'Marca A', 1, 0.255],
-        ['grafica-evacuacion-2027-02', '7,2', 'evacuacion', 'Marca A', 2, 7_200],
     ] as const)('CA-11-05 digitar en %s fija la cifra en el plan del año siguiente', async (celda, texto, variable, entidad, mes, valor) => {
         await filtrar();
 
@@ -87,6 +86,16 @@ describe('GraficaPage', () => {
         expect(op.tipo === 'fijar_celdas' && op.valores[mes]).toBeCloseTo(valor);
         await waitFor(() => expect(screen.getByTestId(celda)).toHaveClass('bg-pending-soft'));
         expect(screen.getByTestId('grafica-guardar')).toHaveTextContent('Guardar (1)');
+    });
+
+    it('CA-11-12 la evacuación se ve como resultado y no se digita, ni con una marca elegida', async () => {
+        await filtrar();
+
+        await userEvent.click(screen.getByTestId('grafica-evacuacion-2027-02'));
+
+        expect(screen.getByTestId('grafica-evacuacion-2027-02')).not.toBeEmptyDOMElement();
+        expect(screen.queryByTestId('grafica-evacuacion-2027-02-input')).not.toBeInTheDocument();
+        expect(screen.getByTestId('grafica-obj_escenario-2027-02')).toHaveAttribute('tabindex', '0');
     });
 
     it('CA-11-07 una cifra negativa queda en rojo y no cambia el plan', async () => {
