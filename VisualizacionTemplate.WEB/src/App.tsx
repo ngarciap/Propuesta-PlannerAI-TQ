@@ -21,7 +21,18 @@ import { PanelAsistente } from './modules/planeacion/pages/PanelAsistente';
 import PlaneacionPage from './modules/planeacion/pages/PlaneacionPage';
 import { ConPlanesCargados, PlanesProvider } from './modules/planeacion/pages/PlanesContext';
 import { AvisoAlSalir } from './modules/planeacion/pages/SinGuardar';
+import { useConversacion } from './modules/planeacion/pages/useConversacion';
 import SoMovilPage from './modules/planeacion/pages/SoMovilPage';
+
+function LayoutDelPlanner() {
+  const { aviso, ...voz } = useConversacion();
+  return (
+    <>
+      <MainLayout voz={voz} asistente={(cerrar) => <PanelAsistente onCerrar={cerrar} conversando={voz.conversando} />} />
+      {aviso}
+    </>
+  );
+}
 
 function Layout() {
   const { authData } = useAuth();
@@ -30,7 +41,7 @@ function Layout() {
     <PlanesProvider>
       <AvisoAlSalir />
       <AsistenteProvider>
-        <MainLayout asistente={planner ? (cerrar) => <PanelAsistente onCerrar={cerrar} /> : undefined} />
+        {planner ? <LayoutDelPlanner /> : <MainLayout />}
       </AsistenteProvider>
     </PlanesProvider>
   );

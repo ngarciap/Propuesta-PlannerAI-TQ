@@ -175,19 +175,19 @@ def _validar_filtros(t: Turno, pedido: Parametros) -> None:
                         "Cambie el filtro y repita la instrucción.")
 
 
-def _palabras(texto: str) -> list[str]:
+def palabras(texto: str) -> list[str]:
     sin_tildes = "".join(c for c in unicodedata.normalize("NFKD", texto.casefold()) if not unicodedata.combining(c))
     return re.findall(r"\w+", sin_tildes)
 
 
 def _si_la_nombro(t: Turno, pedida: str | None, permitidas: list[str]) -> str | None:
     """El modelo tiende a completar la entidad con una de la pantalla: solo vale si el Planner la escribió."""
-    propia = next((p for p in permitidas if _palabras(p) == _palabras(pedida or "")), None)
+    propia = next((p for p in permitidas if palabras(p) == palabras(pedida or "")), None)
     if propia is None:
         return pedida
-    dicho = _palabras(t.dicho)
-    distintivas = [p for p in _palabras(propia) if len(p) > 3 and all(p not in _palabras(o) for o in permitidas if o != propia)]
-    completa = f" {' '.join(_palabras(propia))} " in f" {' '.join(dicho)} "
+    dicho = palabras(t.dicho)
+    distintivas = [p for p in palabras(propia) if len(p) > 3 and all(p not in palabras(o) for o in permitidas if o != propia)]
+    completa = f" {' '.join(palabras(propia))} " in f" {' '.join(dicho)} "
     return propia if completa or any(p in dicho for p in distintivas) else None
 
 
@@ -309,7 +309,7 @@ def fijar_celdas(t: Turno, p: PedidoFijarCeldas) -> Resultado:
 
 def copiar_forecast(t: Turno, p: PedidoCopiarForecast) -> Resultado:
     base = t.base
-    todo = p.todas and not DICE_TODO.isdisjoint(_palabras(t.mensaje))
+    todo = p.todas and not DICE_TODO.isdisjoint(palabras(t.mensaje))
     pedidas = list(VARIABLES) if todo else [v for v in VARIABLES if v in p.variables]
     if not pedidas or (p.todas and not todo):
         raise Aviso(FALTA_VARIABLE)

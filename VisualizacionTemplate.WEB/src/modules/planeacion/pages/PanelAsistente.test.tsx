@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { planeacionService } from '../services/PlaneacionService';
 import { AsistenteProvider } from './AsistenteContext';
-import { BLOQUE, GRAFICO, RESPUESTA } from './datosDePrueba';
+import { BLOQUE, CONTEXTOS, GRAFICO, RESPUESTA } from './datosDePrueba';
 import { PanelAsistente } from './PanelAsistente';
 import PlaneacionPage from './PlaneacionPage';
 import { PlanesProvider } from './PlanesContext';
@@ -21,7 +21,7 @@ describe('PanelAsistente', () => {
     beforeEach(() => {
         vi.restoreAllMocks();
         vi.spyOn(planeacionService, 'planes').mockResolvedValue([]);
-        vi.spyOn(planeacionService, 'contextos').mockResolvedValue({ paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027], inicial: { pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: 'Dolor y fiebre', marca: 'Marca A' } });
+        vi.spyOn(planeacionService, 'contextos').mockResolvedValue(CONTEXTOS);
         vi.spyOn(planeacionService, 'calcular').mockResolvedValue(BLOQUE);
         vi.spyOn(planeacionService, 'tablero').mockResolvedValue(GRAFICO);
     });
@@ -120,7 +120,7 @@ describe('PanelAsistente', () => {
         await userEvent.type(screen.getByTestId('asistente-entrada'), 'fija la participación{Enter}');
 
         expect(await screen.findByTestId('asistente-mensaje-1-agente')).toHaveTextContent('Planificador → Fijar celdas');
-        expect(mensaje).toHaveBeenCalledWith({ pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 }, [], 'fija la participación');
+        expect(mensaje).toHaveBeenCalledWith({ pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 }, [], 'fija la participación', { mercado: 'M1', escenario: null });
     });
 
     it('RN-137 cada mensaje lleva los seis anteriores con lo que hizo el asistente, sin sus respuestas', async () => {
@@ -135,7 +135,7 @@ describe('PanelAsistente', () => {
             await screen.findByTestId(`asistente-mensaje-${2 * i + 1}`);
         }
 
-        expect(mensaje.mock.calls[0][3]).toBeUndefined();
+        expect(mensaje.mock.calls[0][3]).toEqual({ mercado: 'M1', escenario: null });
         expect(mensaje.mock.lastCall![3]?.historial).toEqual([1, 2, 3, 4, 5, 6].map((i) => ({ mensaje: `mensaje ${i}`, acciones: [accion] })));
     });
 
@@ -200,7 +200,7 @@ describe('PanelAsistente', () => {
         await userEvent.type(screen.getByTestId('asistente-entrada'), 'crezca el año 8 %{Enter}');
 
         await waitFor(() => expect(mensaje).toHaveBeenCalled());
-        expect(mensaje.mock.lastCall![0].ano).toBe(2027);
+        expect(mensaje.mock.lastCall![0]?.ano).toBe(2027);
         expect(mensaje.mock.lastCall![3]?.planes).toMatchObject([{ contexto: { ano: 2026 }, operaciones: [{ valores: { 11: 555 } }] }]);
     });
 
@@ -274,7 +274,7 @@ describe('PanelAsistente', () => {
             expect(screen.getByTestId('asistente-entrada')).toHaveValue('cómo está el mercado');
             expect(mensaje).not.toHaveBeenCalled();
             await userEvent.click(screen.getByTestId('asistente-enviar'));
-            expect(mensaje).toHaveBeenCalledWith(expect.anything(), [], 'cómo está el mercado');
+            expect(mensaje).toHaveBeenCalledWith(expect.anything(), [], 'cómo está el mercado', { mercado: 'M1', escenario: null });
         });
 
         it('rn_100 con la lectura activa lee la respuesta en voz alta', async () => {
@@ -290,99 +290,6 @@ describe('PanelAsistente', () => {
 
             await waitFor(() => expect(speak).toHaveBeenCalledWith(expect.objectContaining({ text: RESPUESTA.texto, lang: 'es-CO' })));
             vi.unstubAllGlobals();
-        });
-
-        describe('conversación', () => {
-            const hablado: { text: string; onend: (() => void) | null }[] = [];
-            const dice = (transcript: string) => act(() => {
-                ultimo().onresult!({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript } }] });
-                ultimo().onend!();
-            });
-
-            beforeEach(() => {
-                hablado.length = 0;
-                vi.stubGlobal('speechSynthesis', { speak: (f: { text: string; onend: (() => void) | null }) => hablado.push(f), cancel: vi.fn() });
-                vi.stubGlobal('SpeechSynthesisUtterance', class {
-                    text: string; lang = ''; voice = null; onend: (() => void) | null = null; onerror: (() => void) | null = null;
-                    constructor(text: string) { this.text = text; }
-                });
-            });
-
-            it('rn_105 al callar envía lo dicho, lee la respuesta y vuelve a escuchar', async () => {
-                const mensaje = vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({ ...RESPUESTA, propuesta: null });
-                await montar();
-                await waitFor(() => expect(screen.getByTestId('asistente-conversar')).toBeEnabled());
-
-                await userEvent.click(screen.getByTestId('asistente-conversar'));
-                await dice('cómo está el mercado');
-
-                await waitFor(() => expect(mensaje).toHaveBeenCalledWith(expect.anything(), [], 'cómo está el mercado'));
-                expect(await screen.findByTestId('asistente-mensaje-0')).toHaveTextContent('cómo está el mercado');
-                await waitFor(() => expect(hablado[0]?.text).toBe(RESPUESTA.texto));
-                expect(creados).toHaveLength(1);
-                expect(screen.getByTestId('asistente-interrumpir')).toBeInTheDocument();
-                act(() => hablado[0].onend!());
-                expect(creados).toHaveLength(2);
-                expect(ultimo().start).toHaveBeenCalled();
-            });
-
-            it('rn_105 interrumpir corta la lectura y vuelve a escuchar', async () => {
-                vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({ ...RESPUESTA, propuesta: null });
-                await montar();
-                await waitFor(() => expect(screen.getByTestId('asistente-conversar')).toBeEnabled());
-                await userEvent.click(screen.getByTestId('asistente-conversar'));
-                await dice('hola');
-                await userEvent.click(await screen.findByTestId('asistente-interrumpir'));
-
-                expect(creados).toHaveLength(2);
-                expect(screen.queryByTestId('asistente-interrumpir')).not.toBeInTheDocument();
-                act(() => hablado[0].onend!());
-                expect(creados).toHaveLength(2);
-            });
-
-            it('rn_105 el botón termina la conversación y no vuelve a escuchar', async () => {
-                await montar();
-                await waitFor(() => expect(screen.getByTestId('asistente-conversar')).toBeEnabled());
-                await userEvent.click(screen.getByTestId('asistente-conversar'));
-                await userEvent.click(screen.getByTestId('asistente-conversar'));
-
-                expect(ultimo().stop).toHaveBeenCalled();
-                expect(screen.getByTestId('asistente-conversar')).toHaveAttribute('aria-pressed', 'false');
-                expect(creados).toHaveLength(1);
-            });
-
-            it('rn_105 tras dos escuchas seguidas sin voz termina sola', async () => {
-                const mensaje = vi.spyOn(planeacionService, 'mensaje');
-                await montar();
-                await waitFor(() => expect(screen.getByTestId('asistente-conversar')).toBeEnabled());
-                await userEvent.click(screen.getByTestId('asistente-conversar'));
-                act(() => ultimo().onend!());
-                expect(creados).toHaveLength(2);
-                act(() => ultimo().onend!());
-
-                expect(screen.getByTestId('asistente-conversar')).toHaveAttribute('aria-pressed', 'false');
-                expect(creados).toHaveLength(2);
-                expect(mensaje).not.toHaveBeenCalled();
-            });
-
-            it('rn_105 sin permiso de micrófono termina y lo explica', async () => {
-                await montar();
-                await waitFor(() => expect(screen.getByTestId('asistente-conversar')).toBeEnabled());
-                await userEvent.click(screen.getByTestId('asistente-conversar'));
-                act(() => {
-                    ultimo().onerror!({ error: 'not-allowed' });
-                    ultimo().onend!();
-                });
-
-                expect(screen.getByTestId('asistente-voz-estado')).toHaveTextContent('permiso para usar el micrófono');
-                expect(screen.getByTestId('asistente-conversar')).toHaveAttribute('aria-pressed', 'false');
-            });
-
-            it('rn_105 sin un plan abierto no se puede conversar', async () => {
-                await montar(<p>inicio</p>);
-
-                expect(screen.getByTestId('asistente-conversar')).toBeDisabled();
-            });
         });
 
         it('rn_100 sin soporte del navegador el micrófono queda deshabilitado y explica por qué', async () => {

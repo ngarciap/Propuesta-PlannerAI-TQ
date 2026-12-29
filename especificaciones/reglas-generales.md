@@ -16,7 +16,7 @@
 - **RN-93** 🟩 «Guardar» guarda en la base de datos el plan que se ve, con quién y cuándo; al abrir la aplicación se carga lo guardado, y cerrar la pestaña con cambios pendientes pide confirmación.
 - **RN-94** 🟩 «Deshacer» descarta de una vez todo lo digitado sin guardar del plan que se ve y lo deja como está guardado en la base, con los mismos filtros. No hay historial de ediciones: lo guardado se cambia editándolo de nuevo y guardando.
 - **RN-95** 🟩 [técnica] Si otro Planner guardó el mismo plan después de que este lo abrió, el guardado se rechaza con el motivo, no se guarda ningún plan de esa vez y lo digitado sigue pendiente — porque guardar encima borraría en silencio el trabajo del otro.
-- **RN-101** 🟩 Solo se edita el plan que se ve. Cambiar un filtro o ir a otra pantalla con cambios sin guardar avisa «Si no guarda, lo que hizo en esta pantalla se perderá»: con «Continuar sin guardar» lo no guardado se descarta; con «Seguir editando» todo queda como estaba. Lo no guardado no se conserva en ningún otro lado. Excepción: entre SO Móvil y la Gráfica se pasa sin aviso y lo no guardado sigue pendiente — porque son dos vistas del mismo plan con los mismos filtros (RN-121).
+- **RN-101** 🟩 Solo se edita el plan que se ve. Cambiar un filtro o ir a otra pantalla con cambios sin guardar avisa «Si no guarda, lo que hizo en esta pantalla se perderá»: con «Continuar sin guardar» lo no guardado se descarta; con «Seguir editando» todo queda como estaba. Lo no guardado no se conserva en ningún otro lado. Excepción: entre SO Móvil, la Gráfica y la Tabla se pasa sin aviso y lo no guardado sigue pendiente — porque son tres vistas del mismo plan con los mismos filtros (RN-121).
 
 ## Historial
 
@@ -32,3 +32,4 @@
 | 0.8 | 2026-12-28 | RN-101: entre SO Móvil y la Gráfica se pasa sin aviso y sin perder lo no guardado | Pedido del Planner | — | Líder del proyecto |
 | 0.9 | 2026-12-28 | RN-32: la copia del forecast (RN-133) también entra al plan al instante | Pedido del Planner | — | Líder del proyecto |
 | 0.10 | 2026-12-28 | RN-32: todo lo que pide el Planner al asistente entra al plan al instante; RN-41: los agentes de IA reemplazan el enrutador por reglas | Pedido del Planner | — | Líder del proyecto |
+| 0.11 | 2026-12-28 | RN-101: la Tabla también se abre sin aviso desde la Gráfica y SO Móvil | Pedido del Planner | — | Líder del proyecto |

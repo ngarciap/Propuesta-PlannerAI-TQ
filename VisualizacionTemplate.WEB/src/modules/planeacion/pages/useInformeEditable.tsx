@@ -5,7 +5,7 @@ import { Lista } from './Lista';
 import type { VariableSoMovil } from './TablaSoMovil';
 import { usePublicarContexto } from './useAsistente';
 import { useConfirmarSinGuardar } from './useConfirmarSinGuardar';
-import { claveDePlan, errorPorMesCerrado, sinGuardar, usePlanes, type Planes, type Seleccion } from './usePlanes';
+import { alElegir, claveDePlan, errorPorMesCerrado, sinGuardar, usePlanes, type Planes, type Seleccion } from './usePlanes';
 
 interface Informe {
     ano: number;
@@ -146,7 +146,7 @@ export function useInformeEditable<T extends Informe>(
         }
     };
 
-    const cambiar = (cambios: Partial<Seleccion>) => confirmar(() => setSeleccion((f) => f && { ...f, ...cambios }));
+    const cambiar = (campo: keyof Seleccion, valor: string) => confirmar(() => setSeleccion((f) => f && { ...f, ...alElegir(campo, valor) }));
 
     const estadoEdicion = () => {
         if (!filtros?.mercado || !contextoPlan) return 'Filtre un mercado para planear.';
@@ -163,11 +163,11 @@ export function useInformeEditable<T extends Informe>(
     );
     const listas = contextos && filtros && informe ? {
         escenario: lista('escenario', 'Escenario', filtros.escenario, ESCENARIOS, (v) => confirmar(() => setEscenario(v as Escenario))),
-        pais: lista('pais', 'País', filtros.pais, contextos.paises, (v) => cambiar({ pais: v, mercado: null, marca: null })),
-        linea: lista('linea', 'Línea', filtros.linea, contextos.lineas, (v) => cambiar({ linea: v || null, mercado: null, marca: null }), '(Todas)'),
-        mercado: lista('mercado', 'Mercado', filtros.mercado, informe.mercados, (v) => cambiar({ mercado: v || null, marca: null }), '(Todos)'),
-        marca: lista('marca', 'Marca', filtros.marca, informe.marcas, (v) => cambiar({ marca: v || null }), '(Todas)'),
-        tipoVenta: lista('tipo-venta', 'Tipo venta', filtros.tipo_venta, contextos.tipos_venta, (v) => cambiar({ tipo_venta: v })),
+        pais: lista('pais', 'País', filtros.pais, contextos.paises, (v) => cambiar('pais', v)),
+        linea: lista('linea', 'Línea', filtros.linea, contextos.lineas, (v) => cambiar('linea', v), '(Todas)'),
+        mercado: lista('mercado', 'Mercado', filtros.mercado, informe.mercados, (v) => cambiar('mercado', v), '(Todos)'),
+        marca: lista('marca', 'Marca', filtros.marca, informe.marcas, (v) => cambiar('marca', v), '(Todas)'),
+        tipoVenta: lista('tipo-venta', 'Tipo venta', filtros.tipo_venta, contextos.tipos_venta, (v) => cambiar('tipo_venta', v)),
     } : null;
 
     return {

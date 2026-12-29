@@ -17,6 +17,10 @@ def test_contextos_lista_paises_lineas_tipos_venta_y_anos(cliente, parquet_plan)
 
     assert datos == {
         "paises": ["Colombia"], "lineas": ["Analgésicos"], "tipos_venta": ["Comercial"], "anos": [2026, 2027],
+        "mercados": [
+            {"pais": "Colombia", "linea": "Analgésicos", "nombre": "M1", "marcas": ["Marca A", "Marca B"]},
+            {"pais": "Colombia", "linea": "Analgésicos", "nombre": "M2", "marcas": ["Marca C"]},
+        ],
         "inicial": {"pais": "Colombia", "tipo_venta": "Comercial", "linea": "Analgésicos", "mercado": "M1", "marca": "Marca A"},
     }
 

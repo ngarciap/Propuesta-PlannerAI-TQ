@@ -2,31 +2,34 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
 import type { Bloque, Contexto, Contextos, Operacion } from '../types/planeacion.types';
 import { usePublicarContexto } from './useAsistente';
-import { claveDePlan as clave, errorPorMesCerrado, sinGuardar, usePlanes } from './usePlanes';
+import { alElegir, claveDePlan as clave, errorPorMesCerrado, sinGuardar, usePlanes, type Seleccion } from './usePlanes';
 
 const SIN_OPERACIONES: Operacion[] = [];
 
 export function usePlaneacion() {
     const [contextos, setContextos] = useState<Contextos | null>(null);
-    const [contexto, setContexto] = useState<Contexto | null>(null);
-    const { planes, setPlanes, guardados, cambios, guardando, guardar, descartar } = usePlanes();
+    const { planes, setPlanes, guardados, cambios, guardando, guardar, descartar, seleccion, setSeleccion, ano, setAno } = usePlanes();
+    const contexto = useMemo<Contexto | null>(() => {
+        if (!contextos || !seleccion || ano === null) return null;
+        const { pais, tipo_venta, mercado } = seleccion;
+        const linea = seleccion.linea ?? contextos.mercados.find((m) => m.pais === pais && m.nombre === mercado)?.linea;
+        return linea ? { pais, linea, tipo_venta, ano } : null;
+    }, [contextos, seleccion, ano]);
     const [bloque, setBloque] = useState<Bloque | null>(null);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const ultimaSolicitud = useRef(0);
-    const calculadas = useRef<Operacion[] | null>(null);
-    const planesActuales = useRef(planes);
-    planesActuales.current = planes;
+    const calculado = useRef<{ contexto: Contexto; operaciones: Operacion[] } | null>(null);
 
     const operaciones = useMemo(() => (contexto && planes[clave(contexto)]?.operaciones) || SIN_OPERACIONES, [contexto, planes]);
     const guardado = contexto ? guardados[clave(contexto)] : undefined;
     const pendientes = useMemo(() => sinGuardar(operaciones, guardado), [operaciones, guardado]);
 
-    usePublicarContexto(contexto);
+    usePublicarContexto(contexto, seleccion?.mercado ?? null);
 
     const recalcular = useCallback(async (ctx: Contexto, ops: Operacion[], nuevas = SIN_OPERACIONES) => {
         const id = ++ultimaSolicitud.current;
-        calculadas.current = ops;
+        calculado.current = { contexto: ctx, operaciones: ops };
         setCargando(true);
         try {
             const nuevo = await planeacionService.calcular(ctx, ops);
@@ -48,21 +51,17 @@ export function usePlaneacion() {
         }
     }, [setPlanes]);
 
-    const cambiarContexto = useCallback((ctx: Contexto) => {
-        setContexto(ctx);
-        void recalcular(ctx, planes[clave(ctx)]?.operaciones ?? []);
-    }, [planes, recalcular]);
+    const cambiarFiltro = (campo: keyof Seleccion, valor: string) => setSeleccion((f) => f && { ...f, ...alElegir(campo, valor) });
 
     useEffect(() => {
         planeacionService.contextos()
             .then((c) => {
                 setContextos(c);
-                const inicial = { pais: c.paises[0], linea: c.lineas[0], tipo_venta: c.tipos_venta[0], ano: c.anos[c.anos.length - 1] };
-                setContexto(inicial);
-                void recalcular(inicial, planesActuales.current[clave(inicial)]?.operaciones ?? []);
+                setSeleccion((previa) => previa ?? c.inicial);
+                setAno((previo) => previo ?? c.anos[c.anos.length - 1]);
             })
             .catch((e: Error) => { setError(e.message); setCargando(false); });
-    }, [recalcular]);
+    }, [setSeleccion, setAno]);
 
     const aplicar = useCallback((nuevas: Operacion[]) => {
         if (!contexto) return Promise.resolve(false);
@@ -78,11 +77,13 @@ export function usePlaneacion() {
     }, [guardar]);
 
     useEffect(() => {
-        if (contexto && calculadas.current !== null && operaciones !== calculadas.current) void recalcular(contexto, operaciones);
+        if (!contexto) return;
+        const previo = calculado.current;
+        if (previo?.operaciones !== operaciones || clave(previo.contexto) !== clave(contexto)) void recalcular(contexto, operaciones);
     }, [contexto, operaciones, recalcular]);
 
     return {
-        contextos, contexto, cambiarContexto, bloque, operaciones, cargando, error, setError,
+        contextos, contexto, seleccion, cambiarFiltro, ano, cambiarAno: setAno, bloque, operaciones, cargando, error, setError,
         aplicar, deshacer: descartar, pendientes, cambios, guardando, guardar: guardarPlanes,
     };
 }

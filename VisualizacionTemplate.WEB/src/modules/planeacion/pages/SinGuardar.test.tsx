@@ -27,8 +27,8 @@ function Cambios() {
 async function montar() {
     const router = createMemoryRouter([{
         path: '/',
-        element: <PlanesProvider><AvisoAlSalir /><Cambios /><Link to="/planeacion">Planeación</Link><Link to="/grafica">Gráfica</Link><Outlet /></PlanesProvider>,
-        children: [{ path: 'so-movil', element: <PantallaConCambios /> }, { path: 'planeacion', element: <p>planeacion</p> }, { path: 'grafica', element: <p>grafica</p> }],
+        element: <PlanesProvider><AvisoAlSalir /><Cambios /><Link to="/planeacion">Planeación</Link><Link to="/grafica">Gráfica</Link><Link to="/informes">Informes</Link><Outlet /></PlanesProvider>,
+        children: [{ path: 'so-movil', element: <PantallaConCambios /> }, { path: 'planeacion', element: <p>planeacion</p> }, { path: 'grafica', element: <p>grafica</p> }, { path: 'informes', element: <p>informes</p> }],
     }], { initialEntries: ['/so-movil'] });
     await act(async () => { render(<RouterProvider router={router} />); });
     await waitFor(() => expect(screen.getByTestId('cambios')).toHaveTextContent('1'));
@@ -43,20 +43,20 @@ describe('AvisoAlSalir', () => {
     it('CA-09-16 ir a otra pantalla con cambios sin guardar avisa y, si el Planner sigue, los descarta', async () => {
         await montar();
 
-        await userEvent.click(screen.getByText('Planeación'));
+        await userEvent.click(screen.getByText('Informes'));
         expect(screen.getByTestId('sin-guardar')).toHaveTextContent('Si no guarda, lo que hizo en esta pantalla se perderá.');
         await userEvent.click(screen.getByTestId('sin-guardar-cancel-button'));
         expect(screen.getByText('so-movil')).toBeInTheDocument();
         expect(screen.getByTestId('cambios')).toHaveTextContent('1');
 
-        await userEvent.click(screen.getByText('Planeación'));
+        await userEvent.click(screen.getByText('Informes'));
         await userEvent.click(screen.getByTestId('sin-guardar-confirm-button'));
 
-        expect(await screen.findByText('planeacion')).toBeInTheDocument();
+        expect(await screen.findByText('informes')).toBeInTheDocument();
         expect(screen.getByTestId('cambios')).toHaveTextContent('0');
     });
 
-    it('CA-11-14 ir de SO Móvil a la Gráfica no avisa y conserva lo digitado; salir de ella a otra pantalla sí avisa', async () => {
+    it('CA-11-14 ir de SO Móvil a la Gráfica o a la Tabla no avisa y conserva lo digitado; salir de ella a otra pantalla sí avisa', async () => {
         await montar();
 
         await userEvent.click(screen.getByText('Gráfica'));
@@ -65,7 +65,12 @@ describe('AvisoAlSalir', () => {
         expect(screen.getByTestId('cambios')).toHaveTextContent('1');
 
         await userEvent.click(screen.getByText('Planeación'));
+        expect(await screen.findByText('planeacion')).toBeInTheDocument();
+        expect(screen.queryByTestId('sin-guardar')).not.toBeInTheDocument();
+        expect(screen.getByTestId('cambios')).toHaveTextContent('1');
+
+        await userEvent.click(screen.getByText('Informes'));
         expect(screen.getByTestId('sin-guardar')).toBeInTheDocument();
-        expect(screen.getByText('grafica')).toBeInTheDocument();
+        expect(screen.getByText('planeacion')).toBeInTheDocument();
     });
 });

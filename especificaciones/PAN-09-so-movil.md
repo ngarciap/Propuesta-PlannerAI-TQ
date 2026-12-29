@@ -30,7 +30,7 @@ ado: pendiente
 ## Filtros
 
 **Qué ve:** el encabezado del libro: el título «MERCADO POSICIÓN UN (MILLONES DE PESOS) - <escenario>» y los recuadros PAÍS, MERCADO, MARCA y TIPO VENTA, con cada lista desplegable en el lugar del valor; MERCADO lleva la línea y el mercado.
-**Filtros:** todos compartidos con la Gráfica (RN-121).
+**Filtros:** todos compartidos con la Gráfica y, menos el escenario, con la Tabla (RN-121).
 - Escenario: selección simple entre PPTO, 1RA. REV., 2DA. REV., 3RA. REV. y 4TA. REV.; predeterminado PPTO. Afecta la Nueva Proyección del año en curso (RN-84).
 - País: selección simple; predeterminado el primero de la lista.
 - Tipo venta: selección simple; predeterminado Comercial.
@@ -82,7 +82,7 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 3. Borra una cifra digitada para volver a la inicial (el escenario en el año en curso, el forecast en el siguiente); borrar una que no se digitó no cambia nada.
 4. Presiona «Deshacer» para descartar todas las cifras sin guardar y volver a lo guardado, con los mismos filtros (RN-94).
 5. Presiona «Guardar» para guardar los cambios pendientes del plan (RN-93).
-6. Cambia de filtro o de pantalla con cambios sin guardar: confirma si los descarta; a la Gráfica pasa sin aviso y sin perderlos (RN-101).
+6. Cambia de filtro o de pantalla con cambios sin guardar: confirma si los descarta; a la Gráfica y a la Tabla pasa sin aviso y sin perderlos (RN-101).
 **Escribe:** el plan de mercado del mes en el motor de PAN-01 (RN-79); al guardar, el plan en la base de datos con quién y cuándo (RN-93).
 **Si falla:**
 - Cifra negativa o que no es un número → la celda queda en rojo y no se guarda; no deja rastro.
@@ -116,7 +116,8 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 - **CA-09-13** Guarda enero, digita febrero y marzo y presiona «Deshacer» una vez → febrero y marzo vuelven al forecast, enero queda y «Deshacer» se deshabilita.
 - **CA-09-14** Otro Planner guardó el mismo plan antes → «Guardar» muestra que el plan cambió y que debe recargar, y enero sigue en amarillo.
 - **CA-09-15** Digita enero y cambia el mercado → se lee «Si no guarda, lo que hizo en esta pantalla se perderá»; con «Seguir editando» el mercado no cambia y enero sigue en amarillo, y con «Continuar sin guardar» cambia el mercado sin cambios pendientes.
-- **CA-09-16** Digita enero y va a Planeación desde el menú → se lee el mismo aviso; con «Continuar sin guardar» abre Planeación sin la cifra de enero.
+- **CA-09-16** Digita enero y va a Inicio desde el menú → se lee el mismo aviso; con «Continuar sin guardar» abre Inicio y la cifra de enero se pierde.
+- **CA-09-34** Digita enero y va a la Tabla desde el menú → no hay aviso, tiene los mismos filtros y se lee «Guardar (1)».
 
 ## Ritmos históricos
 
@@ -151,3 +152,4 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.15 | 2026-12-28 | Los meses estimados del año en curso se digitan: RN-84 y RN-86 ajustados; RN-130, RN-131 y CA-09-24 a CA-09-28 | Pedido del Planner | — | Líder del proyecto |
 | 0.16 | 2026-12-28 | Digitar con el teclado como en Excel: RN-132 y CA-09-29 a CA-09-33 | Pedido del Planner | — | Líder del proyecto |
 | 0.17 | 2026-12-28 | «Planeación Tabla» pasa a llamarse «Planeación Tabular» | Pedido del Planner | — | Líder del proyecto |
+| 0.18 | 2026-12-28 | Filtros compartidos también con la Tabla (RN-121) y paso a ella sin guardar (RN-101); CA-09-16 ajustado y CA-09-34 | Pedido del Planner | — | Líder del proyecto |

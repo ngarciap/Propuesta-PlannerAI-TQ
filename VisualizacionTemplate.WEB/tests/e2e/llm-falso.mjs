@@ -4,7 +4,18 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 const puerto = Number(process.argv[2] ?? 8099);
 const numero = (texto) => Number((texto ?? '').replaceAll('.', ''));
 
-function orquestar(mensaje, continua) {
+const PANTALLAS = { inicio: '/', gráfica: '/grafica', móvil: '/so-movil', tabla: '/planeacion', configuración: '/configuracion' };
+
+function navegar(mensaje) {
+  const pantalla = Object.entries(PANTALLAS).find(([nombre]) => mensaje.includes(nombre))?.[1];
+  const [pais, mercado, marca] = [/ecuador|colombia/, /protección solar|antigripales/, /marca \w/].map((r) => r.exec(mensaje)?.[0]);
+  const forecast = mensaje.includes('forecast') ? !/^(quita|oculta)/.test(mensaje) : undefined;
+  const dashboard = mensaje.includes('inventario') ? 'inventario' : undefined;
+  return { name: 'navegar', input: { pantalla, pais, mercado, marca, forecast, dashboard } };
+}
+
+function orquestar(mensaje, continua, porVoz) {
+  if (/^(abre|ve a|filtra|muestra|quita|oculta)/.test(mensaje)) return porVoz ? navegar(mensaje) : { name: 'conversar', input: { motivo: 'navegacion' } };
   return /^(hola|gracias)/.test(mensaje)
     ? { name: 'conversar', input: { motivo: 'gracias' } }
     : { name: mensaje.startsWith('¿') ? 'delegar_analista' : 'delegar_planificador', input: { continua } };
@@ -44,7 +55,7 @@ createServer((req, res) => {
   req.on('end', () => {
     const pedido = JSON.parse(cuerpo);
     const [mensaje, anterior = ''] = pedido.messages.at(-1).content.toLowerCase().split('mensaje actual: ').reverse();
-    const llamada = pedido.system.startsWith('Eres el Orquestador') ? orquestar(mensaje, pedido.messages.length > 1)
+    const llamada = pedido.system.startsWith('Eres el Orquestador') ? orquestar(mensaje, pedido.messages.length > 1, pedido.tools.some((t) => t.name === 'navegar'))
       : pedido.system.startsWith('Eres el Analista') ? { name: 'consultar_mercado', input: {} } : planificar(mensaje, anterior);
     res.setHeader('content-type', 'application/json');
     res.end(JSON.stringify({ id: 'msg_e2e', type: 'message', role: 'assistant', model: pedido.model,

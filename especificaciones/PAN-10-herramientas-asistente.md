@@ -16,7 +16,7 @@ ado: pendiente
 **Fuera de alcance:** ejecutar o probar una herramienta desde la pantalla; editar el catálogo; construir las herramientas planeadas.
 **Quién lo usa:** el Planner, cuando quiere saber qué puede pedirle al asistente.
 
-- **RN-107** 🟩 El catálogo es el del PRD §10: 24 herramientas en cinco familias (Consulta, Análisis, Explicabilidad del forecast, Visualización y Propuesta) — porque el PRD es la fuente de lo que el asistente debe poder hacer.
+- **RN-107** 🟩 El catálogo es el del PRD §10: 25 herramientas en seis familias (Navegación, Consulta, Análisis, Explicabilidad del forecast, Visualización y Propuesta) — porque el PRD es la fuente de lo que el asistente debe poder hacer.
 - **RN-108** 🟩 Cada herramienta se marca «Disponible» si un agente del asistente la puede usar hoy y «Planeada» si solo está definida en el PRD — para no hacer creer que el asistente hace lo que aún no hace.
 
 ## Catálogo
@@ -25,7 +25,7 @@ ado: pendiente
 **Captura:** `herramientas-catalogo`
 
 **Insumo:** el catálogo fijo del servicio, sin datos de la base.
-- **CA-10-01** Entra a la pantalla → se lee «24 herramientas: 10 disponibles y 14 planeadas» y `fijar_celdas` aparece como disponible con su descripción.
+- **CA-10-01** Entra a la pantalla → se lee «25 herramientas: 11 disponibles y 14 planeadas» y `fijar_celdas` aparece como disponible con su descripción.
 
 ## Lo que no hace
 
@@ -38,3 +38,4 @@ ado: pendiente
 |---|---|---|---|---|---|
 | 0.1 | 2026-12-21 | Versión inicial desde el PRD §10 | Pedido del usuario | — | Líder del proyecto |
 | 0.2 | 2026-12-28 | RN-108: «Disponible» es la que un agente puede usar; CA-10-01 pasa a 10 disponibles | Pedido del Planner | — | Líder del proyecto |
+| 0.3 | 2026-12-28 | Entra `navegar`: RN-107 pasa a 25 herramientas y seis familias; CA-10-01 a 11 disponibles | Pedido del Planner | — | Líder del proyecto |

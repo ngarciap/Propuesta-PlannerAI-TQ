@@ -1,13 +1,14 @@
 import { Icon } from '../Common/Icon';
-import { IconoAsistente } from '../Common/IconoAsistente';
 import { useAuth } from '../../auth/useAuth';
 import { urlCentroAyuda } from '../../shared/utils/centroAyuda';
+import type { ControlVoz } from './BarraVoz';
+import { BotonAsistente } from './BotonAsistente';
 
 interface HeaderProps {
     toggleSidebar: () => void;
     toggleNotifications: () => void;
     title: string;
-    asistente?: { abierto: boolean; alternar: () => void };
+    asistente?: { abierto: boolean; alternar: () => void; voz?: ControlVoz };
 }
 
 export const Header = ({ toggleSidebar, toggleNotifications, title, asistente }: HeaderProps) => {
@@ -47,18 +48,7 @@ export const Header = ({ toggleSidebar, toggleNotifications, title, asistente }:
                     >
                         <Icon name="help" size={24} />
                     </a>
-                    {asistente && (
-                        <button
-                            onClick={asistente.alternar}
-                            aria-label={asistente.abierto ? 'Cerrar el asistente' : 'Abrir el asistente'}
-                            aria-pressed={asistente.abierto}
-                            title="Asistente de planeación"
-                            data-testid="layout-header-asistente-button"
-                            className={`w-10 h-10 flex-shrink-0 flex items-center justify-center rounded-full transition-colors ${asistente.abierto ? 'bg-primary-pale text-primary' : 'text-gray hover:bg-accent-soft hover:text-accent-fore'}`}
-                        >
-                            <IconoAsistente size={22} />
-                        </button>
-                    )}
+                    {asistente && <BotonAsistente {...asistente} />}
                     <div className="md:mr-2">
                         <button
                             onClick={toggleNotifications}

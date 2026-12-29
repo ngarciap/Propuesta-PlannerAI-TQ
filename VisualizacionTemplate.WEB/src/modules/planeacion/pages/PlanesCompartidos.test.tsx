@@ -25,7 +25,7 @@ function PlanDeSoMovil() {
 describe('plan compartido entre SO Móvil y la cuadrícula', () => {
     beforeEach(() => {
         vi.restoreAllMocks();
-        vi.spyOn(planeacionService, 'contextos').mockResolvedValue({ paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027], inicial: { pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: 'Dolor y fiebre', marca: 'Marca A' } });
+        vi.spyOn(planeacionService, 'contextos').mockResolvedValue({ paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027], mercados: [{ pais: 'Colombia', linea: 'Analgésicos', nombre: 'Dolor y fiebre', marcas: ['Marca A'] }], inicial: { pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: 'Dolor y fiebre', marca: 'Marca A' } });
         vi.spyOn(planeacionService, 'calcular').mockResolvedValue(BLOQUE);
         vi.spyOn(planeacionService, 'planes').mockResolvedValue([]);
         vi.spyOn(planeacionService, 'tablero').mockRejectedValue(new Error('sin tablero'));
@@ -47,6 +47,17 @@ describe('plan compartido entre SO Móvil y la cuadrícula', () => {
 
         await waitFor(() => expect(planeacionService.planes).toHaveBeenCalledTimes(2));
         expect(screen.getByTestId('cambios').textContent).toBe('0');
+    });
+
+    it('CA-11-15 la Tabla abre con los filtros elegidos en la Gráfica', async () => {
+        vi.spyOn(planeacionService, 'grafica').mockResolvedValue(GRAFICA_DE_PRUEBA);
+        const { rerender } = render(<PlanesProvider><GraficaPage /></PlanesProvider>);
+        await userEvent.selectOptions(await screen.findByTestId('grafica-mercado'), '');
+
+        rerender(<PlanesProvider><PlaneacionPage /></PlanesProvider>);
+
+        expect(await screen.findByTestId('contexto-mercado')).toHaveValue('');
+        expect(screen.getByTestId('contexto-linea')).toHaveValue('Analgésicos');
     });
 
     it('CA-11-15 al volver a abrir una pantalla con filtros se conserva la selección, sin volver a los predeterminados', async () => {

@@ -1,11 +1,30 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
-import type { Contexto, Escenario, Filtros, Operacion, PlanDeContexto, PlanGuardado } from '../types/planeacion.types';
+import type { EstadoForecast } from '../services/grafica';
+import type { Contexto, Escenario, Filtros, Operacion, PlanDeContexto, PlanGuardado, Vista } from '../types/planeacion.types';
 
 export type Planes = Record<string, PlanDeContexto>;
 export type Guardados = Record<string, PlanGuardado>;
 
 export type Seleccion = Omit<Filtros, 'escenario'>;
+
+const COMPARTEN_PLAN = ['/so-movil', '/grafica', '/planeacion'];
+
+export const pierdeCambios = (actual: string, destino: string) =>
+    actual !== destino && ![actual, destino].every((ruta) => COMPARTEN_PLAN.includes(ruta));
+
+const LIBERA: Partial<Record<keyof Seleccion, Partial<Seleccion>>> = {
+    pais: { mercado: null, marca: null }, linea: { mercado: null, marca: null }, mercado: { marca: null },
+};
+
+export const alElegir = (campo: keyof Seleccion, valor: string): Partial<Seleccion> => ({ ...LIBERA[campo], [campo]: valor || null });
+
+export interface Dashboard {
+    vista: Vista;
+    entidad: string;
+}
+
+export type Seccion = 'planeacion-dashboards' | 'planeacion-cuadricula';
 
 export interface EstadoPlanes {
     planes: Planes;
@@ -22,6 +41,14 @@ export interface EstadoPlanes {
     setEscenario: (escenario: Escenario) => void;
     seleccion: Seleccion | null;
     setSeleccion: Dispatch<SetStateAction<Seleccion | null>>;
+    ano: number | null;
+    setAno: Dispatch<SetStateAction<number | null>>;
+    forecast: EstadoForecast;
+    setForecast: Dispatch<SetStateAction<EstadoForecast>>;
+    dashboard: Dashboard;
+    setDashboard: Dispatch<SetStateAction<Dashboard>>;
+    enfocar: (seccion: Seccion) => void;
+    tomarEnfoque: () => Seccion | null;
 }
 
 export const PlanesContext = createContext<EstadoPlanes | null>(null);
@@ -63,6 +90,16 @@ export function useEstadoPlanes(): EstadoPlanes {
     const [guardando, setGuardando] = useState(false);
     const [escenario, setEscenario] = useState<Escenario>('PPTO');
     const [seleccion, setSeleccion] = useState<Seleccion | null>(null);
+    const [ano, setAno] = useState<number | null>(null);
+    const [forecast, setForecast] = useState<EstadoForecast>('oculto');
+    const [dashboard, setDashboard] = useState<Dashboard>({ vista: 'plan_vs_forecast', entidad: '' });
+    const enfoque = useRef<Seccion | null>(null);
+    const enfocar = useCallback((seccion: Seccion) => { enfoque.current = seccion; }, []);
+    const tomarEnfoque = useCallback(() => {
+        const seccion = enfoque.current;
+        enfoque.current = null;
+        return seccion;
+    }, []);
     const actuales = useRef({ planes, guardados });
     actuales.current = { planes, guardados };
 
@@ -100,7 +137,7 @@ export function useEstadoPlanes(): EstadoPlanes {
     const cambios = useMemo(() => cambiosSinGuardar(planes, guardados), [planes, guardados]);
     return {
         planes, setPlanes, guardados, listo: true, cargar, cambios, guardando, guardar, descartar, descartes,
-        escenario, setEscenario, seleccion, setSeleccion,
+        escenario, setEscenario, seleccion, setSeleccion, ano, setAno, forecast, setForecast, dashboard, setDashboard, enfocar, tomarEnfoque,
     };
 }
 

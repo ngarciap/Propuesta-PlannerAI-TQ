@@ -277,14 +277,17 @@ describe('MainLayout con asistente', () => {
         vi.spyOn(userManager, 'getUser').mockResolvedValue(LUIS);
     });
 
-    it('rn_98 el botón abre y cierra el panel lateral y la aplicación lo recuerda', async () => {
+    it('rn_98 «Escribir» abre y cierra el panel lateral y la aplicación lo recuerda', async () => {
         const { unmount } = montarConAsistente();
         const boton = await screen.findByTestId('layout-header-asistente-button');
         expect(screen.queryByTestId('layout-asistente')).not.toBeInTheDocument();
 
-        await userEvent.click(boton);
+        expect(screen.getByTestId('layout-header-asistente-opciones')).toHaveAttribute('inert');
+        await userEvent.hover(boton);
+        expect(screen.getByTestId('layout-header-asistente-opciones')).not.toHaveAttribute('inert');
+        await userEvent.click(screen.getByTestId('layout-header-asistente-escribir'));
         expect(screen.getByTestId('layout-asistente')).toBeInTheDocument();
-        expect(boton).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByTestId('layout-header-asistente-escribir')).toHaveAttribute('aria-pressed', 'true');
 
         unmount();
         montarConAsistente();

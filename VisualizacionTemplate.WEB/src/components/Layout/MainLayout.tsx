@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { nombreApp } from '../../core/env';
 import { Icon } from '../Common/Icon';
+import { BarraVoz, type ControlVoz } from './BarraVoz';
 import { Header } from './Header';
 import { tituloDeRuta } from './menuItems';
 import { Sidebar } from './Sidebar';
@@ -12,9 +13,10 @@ const ASISTENTE_ABIERTO = 'asistente-abierto';
 
 interface MainLayoutProps {
     asistente?: (cerrar: () => void) => ReactNode;
+    voz?: ControlVoz;
 }
 
-export const MainLayout = ({ asistente }: MainLayoutProps) => {
+export const MainLayout = ({ asistente, voz }: MainLayoutProps) => {
     const [isMobile, setIsMobile] = useState(esMovil);
     const [asistenteAbierto, setAsistenteAbierto] = useState(() => localStorage.getItem(ASISTENTE_ABIERTO) === 'true');
     const [sidebarCollapsed, setSidebarCollapsed] = useState(esMovil);
@@ -61,7 +63,7 @@ export const MainLayout = ({ asistente }: MainLayoutProps) => {
                     toggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
                     toggleNotifications={() => setNotificationOpen(!isNotificationOpen)}
                     title={titulo ?? nombreApp}
-                    asistente={asistente && { abierto: asistenteAbierto, alternar: () => setAsistenteAbierto((a) => !a) }}
+                    asistente={asistente && { abierto: asistenteAbierto, alternar: () => setAsistenteAbierto((a) => !a), voz }}
                 />
                 <main className="flex-1 p-2 md:p-4 scroll-smooth">
                     <div className="w-full md:w-[99%] mx-auto h-full">
@@ -117,6 +119,7 @@ export const MainLayout = ({ asistente }: MainLayoutProps) => {
                     {asistente(() => setAsistenteAbierto(false))}
                 </aside>
             )}
+            {voz && <BarraVoz voz={voz} panelAbierto={asistenteAbierto} onVerChat={() => setAsistenteAbierto(true)} />}
         </div>
     );
 };

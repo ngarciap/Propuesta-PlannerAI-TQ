@@ -25,6 +25,20 @@ ado: pendiente
 - **RN-48** 🟩 Las tareas frecuentes (fijar una cifra, ver plan vs. forecast) se hacen en uno o dos pasos.
 - **RN-49** 🟩 En la fase MOCK la cuadrícula se construye con el componente `Table` de la plantilla con edición de celdas; una librería de cuadrícula solo entra con aprobación de TI si la medición no alcanza RN-36.
 
+## Filtros
+
+**Qué ve:** País, Línea, Mercado, Marca, Tipo venta y Año en una fila.
+**Filtros:**
+- País, Línea, Mercado, Marca y Tipo venta: los de PAN-09, con sus predeterminados y dependencias, y compartidos con ella y con la Gráfica (RN-121).
+- Año: selección simple; predeterminado el último disponible. Solo existe aquí: las otras dos pantallas muestran los dos años.
+- Mercado y Marca filtran las filas de la cuadrícula y las listas de los dashboards; «Total línea» y «Marcas foco» siguen siendo de toda la línea.
+**Si falla:**
+- Línea en «(Todas)» → se usa la línea del mercado elegido; sin mercado se lee «Elija una línea o un mercado para ver su plan».
+**Captura:** `planeacion-contexto`
+
+- **CA-01-04** Elige filtros en SO Móvil y abre la Tabla → tiene los mismos y solo muestra las filas de ese mercado y esa marca; «Total línea» sigue siendo el de toda la línea.
+- **CA-01-05** Elige «(Todas)» en Línea → se lee que elija una línea o un mercado; al elegir un mercado aparece el plan de su línea.
+
 ## Guardar y deshacer
 
 **Qué ve:** en la barra de la cuadrícula, «Guardar (N)» con los cambios pendientes del plan y «Deshacer»; las celdas mensuales digitadas y sin guardar, en amarillo claro (RN-92).
@@ -32,7 +46,7 @@ ado: pendiente
 1. Digita una celda mensual: se recalcula y queda en amarillo.
 2. Presiona «Deshacer» para descartar todo lo digitado sin guardar y volver a lo guardado, con los mismos filtros (RN-94).
 3. Presiona «Guardar» para guardar los cambios pendientes del plan (RN-93).
-4. Cambia de filtro o de pantalla con cambios sin guardar: confirma si los descarta (RN-101).
+4. Cambia de filtro o de pantalla con cambios sin guardar: confirma si los descarta; a la Gráfica y a SO Móvil pasa sin aviso y sin perderlos (RN-101).
 **Escribe:** el plan en la base de datos con quién y cuándo (RN-93).
 **Si falla:**
 - Otro Planner guardó el mismo plan antes → se lee que el plan cambió y que debe recargar; no se guarda nada (RN-95).
@@ -54,3 +68,4 @@ ado: pendiente
 | 0.1 | 2026-12-04 | Versión inicial desde el PRD v0.1 | Inventario aprobado | — | Líder del proyecto |
 | 0.2 | 2026-12-05 | Sección Guardar y deshacer (RN-92 a RN-95) y CA-01-01 | Pedido del Planner | — | Líder del proyecto |
 | 0.3 | 2026-12-05 | «Deshacer» vuelve a lo guardado de una vez (RN-94); aviso al cambiar de filtro o pantalla (RN-101); CA-01-02 y CA-01-03 | Pedido del Planner | — | Líder del proyecto |
+| 0.4 | 2026-12-28 | Sección Filtros: los mismos de la Gráfica y SO Móvil (RN-121), con mercado y marca nuevos; CA-01-04 y CA-01-05 | Pedido del Planner | — | Líder del proyecto |

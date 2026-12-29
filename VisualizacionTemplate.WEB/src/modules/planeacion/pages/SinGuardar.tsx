@@ -1,8 +1,6 @@
 import { useBlocker } from 'react-router-dom';
 import { Modal } from '../../../components/Common/Modal';
-import { usePlanes } from './usePlanes';
-
-const COMPARTEN_PLAN = ['/so-movil', '/grafica'];
+import { pierdeCambios, usePlanes } from './usePlanes';
 
 interface AvisoProps {
     abierto: boolean;
@@ -22,8 +20,7 @@ export function AvisoSinGuardar({ abierto, onSeguir, onDescartar }: AvisoProps) 
 export function AvisoAlSalir() {
     const { cambios, descartar } = usePlanes();
     const bloqueo = useBlocker(({ currentLocation, nextLocation }) => cambios > 0
-        && currentLocation.pathname !== nextLocation.pathname
-        && ![currentLocation, nextLocation].every(({ pathname }) => COMPARTEN_PLAN.includes(pathname)));
+        && pierdeCambios(currentLocation.pathname, nextLocation.pathname));
     const salir = () => {
         descartar();
         bloqueo.proceed?.();

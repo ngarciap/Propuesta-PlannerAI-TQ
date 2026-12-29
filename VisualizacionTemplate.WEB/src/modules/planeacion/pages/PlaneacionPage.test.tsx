@@ -2,13 +2,13 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { planeacionService } from '../services/PlaneacionService';
-import { BLOQUE, GRAFICO } from './datosDePrueba';
+import { BLOQUE, CONTEXTOS, GRAFICO } from './datosDePrueba';
 import PlaneacionPage from './PlaneacionPage';
 
 describe('PlaneacionPage', () => {
     beforeEach(() => {
         vi.restoreAllMocks();
-        vi.spyOn(planeacionService, 'contextos').mockResolvedValue({ paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027], inicial: { pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: 'Dolor y fiebre', marca: 'Marca A' } });
+        vi.spyOn(planeacionService, 'contextos').mockResolvedValue(CONTEXTOS);
         vi.spyOn(planeacionService, 'calcular').mockResolvedValue(BLOQUE);
         vi.spyOn(planeacionService, 'tablero').mockResolvedValue(GRAFICO);
     });
@@ -137,5 +137,35 @@ describe('PlaneacionPage', () => {
         await waitFor(() => expect(planeacionService.calcular).toHaveBeenLastCalledWith(
             { pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2026 }, []));
         expect(screen.getByTestId('planeacion-guardar')).toBeDisabled();
+    });
+
+    it('CA-01-04 mercado y marca filtran las filas y el total sigue siendo el de toda la línea', async () => {
+        vi.mocked(planeacionService.calcular).mockResolvedValue({
+            ...BLOQUE, marcas: { 'Marca A': 'M1', 'Marca B': 'M3' }, modos: { ...BLOQUE.modos, 'Marca B': BLOQUE.modos['Marca A'] },
+            filas: [...BLOQUE.filas, { ...BLOQUE.filas[0], clave: 'mercado|M3', entidad: 'M3' }, { ...BLOQUE.filas[1], clave: 'marca|Marca B|participacion', entidad: 'Marca B' }],
+        });
+        render(<PlaneacionPage />);
+        const total = () => screen.getByTestId('planeacion-cuadricula').textContent?.includes('Total línea');
+
+        expect(await screen.findByTestId('celda-mercado-m1-1')).toBeInTheDocument();
+        expect(screen.queryByTestId('celda-mercado-m3-1')).not.toBeInTheDocument();
+        expect(total()).toBe(true);
+
+        await userEvent.selectOptions(screen.getByTestId('contexto-mercado'), '');
+        expect(screen.getByTestId('contexto-marca')).toHaveValue('');
+        expect(await screen.findByTestId('celda-mercado-m3-1')).toBeInTheDocument();
+        expect(screen.getByTestId('celda-marca-marca-b-participacion-1')).toBeInTheDocument();
+        expect(total()).toBe(true);
+    });
+
+    it('CA-01-05 con todas las líneas usa la del mercado y sin mercado pide elegir', async () => {
+        render(<PlaneacionPage />);
+        await userEvent.selectOptions(await screen.findByTestId('contexto-linea'), '');
+        expect(screen.getByTestId('planeacion-sin-linea')).toBeInTheDocument();
+        expect(screen.queryByTestId('planeacion-cuadricula')).not.toBeInTheDocument();
+
+        await userEvent.selectOptions(screen.getByTestId('contexto-mercado'), 'M2');
+        await waitFor(() => expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.objectContaining({ linea: 'Vitaminas' }), []));
+        expect(screen.queryByTestId('planeacion-sin-linea')).not.toBeInTheDocument();
     });
 });

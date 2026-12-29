@@ -1,7 +1,9 @@
 from modules.asistente.herramientas import DISPONIBLES
+from modules.asistente.navegacion import HERRAMIENTA as NAVEGAR
 from modules.herramientas.schemas import Catalogo, Herramienta
 
 _CATALOGO: tuple[tuple[str, str, str], ...] = (
+    (NAVEGAR, "Navegación", "Abre una pantalla y aplica sus filtros; solo por voz, con «Hablar»."),
     ("consultar_mercado", "Consulta", "Serie de mercado real y planeado por nivel de agregación."),
     ("consultar_competencia", "Consulta", "Participación y crecimiento de cada competidor."),
     ("consultar_variable", "Consulta", "Serie real, plan y forecast de participación, evacuación, colocación o cobertura."),
@@ -31,7 +33,7 @@ _CATALOGO: tuple[tuple[str, str, str], ...] = (
 
 def obtener_catalogo() -> Catalogo:
     herramientas = [
-        Herramienta(nombre=n, familia=f, descripcion=d, estado="disponible" if n in DISPONIBLES else "planeada")
+        Herramienta(nombre=n, familia=f, descripcion=d, estado="disponible" if n in DISPONIBLES | {NAVEGAR} else "planeada")
         for n, f, d in _CATALOGO
     ]
     disponibles = sum(h.estado == "disponible" for h in herramientas)

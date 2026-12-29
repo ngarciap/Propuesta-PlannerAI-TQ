@@ -50,7 +50,7 @@ describe('SoMovilPage', () => {
     beforeEach(() => {
         vi.restoreAllMocks();
         vi.spyOn(planeacionService, 'contextos').mockResolvedValue({
-            paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial', 'Institucional'], anos: [2026, 2027],
+            paises: ['Colombia'], lineas: ['Analgésicos'], tipos_venta: ['Comercial', 'Institucional'], anos: [2026, 2027], mercados: [{ pais: 'Colombia', linea: 'Analgésicos', nombre: 'Dolor y fiebre', marcas: ['Marca A'] }],
             inicial: { pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: 'Dolor y fiebre', marca: 'Marca A' },
         });
         vi.spyOn(planeacionService, 'soMovil').mockImplementation((s) => Promise.resolve(informe(s)));

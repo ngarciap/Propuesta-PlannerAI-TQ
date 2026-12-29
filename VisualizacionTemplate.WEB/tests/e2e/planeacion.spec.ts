@@ -7,6 +7,7 @@ test.describe('Espacio de planeación', () => {
 
         const cuadricula = page.getByTestId('planeacion-cuadricula');
         await expect(cuadricula).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('contexto-mercado').selectOption('Dolor y fiebre');
         const evacuacionMarzo = page.getByTestId('celda-marca-marca-a-evacuacion-3');
         const antes = await evacuacionMarzo.textContent();
 
@@ -18,7 +19,8 @@ test.describe('Espacio de planeación', () => {
         await expect(page.getByTestId('celda-marca-marca-a-participacion-3')).toHaveText('25,0 %');
         await expect(evacuacionMarzo).not.toHaveText(antes ?? '');
 
-        await page.getByTestId('layout-header-asistente-button').click();
+        await page.getByTestId('layout-header-asistente-button').hover();
+        await page.getByTestId('layout-header-asistente-escribir').click();
         await page.getByTestId('asistente-entrada').fill('Fija la participación de Marca A en 15 %');
         await page.getByTestId('asistente-enviar').click();
         const propuesta = page.getByTestId('propuesta-1');

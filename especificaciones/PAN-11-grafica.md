@@ -27,10 +27,10 @@ ado: pendiente
 - País, Tipo venta, Línea, Mercado y Marca: los de PAN-09, con sus predeterminados y dependencias, y compartidos con ella (RN-121).
 **Captura:** `planeacion-grafica-filtros`
 
-- **RN-121** 🟩 Los filtros son una sola selección para la Gráfica y SO Móvil: elegir escenario, país, tipo venta, línea, mercado o marca en una lo cambia en la otra. Al abrir o recargar la aplicación vuelven los predeterminados.
+- **RN-121** 🟩 Los filtros son una sola selección para la Gráfica, SO Móvil y la Tabla: elegir país, tipo venta, línea, mercado o marca en una lo cambia en las otras. El escenario se comparte entre la Gráfica y SO Móvil: la Tabla no lo tiene, porque su cálculo parte del forecast; el año solo se elige en la Tabla. Al abrir o recargar la aplicación vuelven los predeterminados.
 - **CA-11-10** Abre la Gráfica → quedan elegidos el primer país, la primera línea, su primer mercado y la primera marca TQ de ese mercado.
 - **CA-11-09** Elige «2DA. REV.» en SO Móvil y abre la Gráfica → la Gráfica muestra «2DA. REV.»; al recargar, ambas abren en PPTO.
-- **CA-11-15** Elige línea, mercado y marca en SO Móvil y abre la Gráfica → la Gráfica muestra los mismos, y al revés.
+- **CA-11-15** Elige línea, mercado y marca en SO Móvil y abre la Gráfica o la Tabla → muestran los mismos, y al revés.
 
 ## Gráfica y tabla
 
@@ -55,7 +55,7 @@ ado: pendiente
 - **RN-122** 🟩 Las dos filas que se planean llevan de fondo el tono claro de su variable en SO Móvil: mercado azul y participación rosado. Lo que está sin guardar se ve en amarillo.
 - **RN-123** 🟩 La gráfica aprovecha el alto libre de la pantalla: crece con ella y la tabla queda debajo; en pantallas bajas conserva un alto mínimo y la página se desplaza.
 - **RN-120** 🟩 La fila «Mcdo» queda vacía después del cierre — porque la presentación repite ahí la cifra de la revisión.
-- **RN-138** 🟩 «Visualizar forecast», apagado al abrir, agrega el forecast del mercado (barras naranjas) y de la participación de la marca elegida o del total TQ (rombos naranja oscuro), en los meses sin real y en el año siguiente. Es el forecast original: no cambia con lo digitado. Mientras se ve, la tabla lo muestra en dos filas al final, que no se digitan.
+- **RN-138** 🟩 «Visualizar forecast», apagado al abrir la aplicación y conservado al cambiar de pantalla, agrega el forecast del mercado (barras naranjas) y de la participación de la marca elegida o del total TQ (rombos naranja oscuro), en los meses sin real y en el año siguiente. Es el forecast original: no cambia con lo digitado. Mientras se ve, la tabla lo muestra en dos filas al final, que no se digitan.
 
 **Insumo:** datos sintéticos con real hasta octubre de 2026.
 - **CA-11-01** Abre la pantalla → siete años, un espacio y los meses de jul-25 a dic-27, con cada columna de la tabla bajo su barra.
@@ -98,3 +98,5 @@ ado: pendiente
 | 0.10 | 2026-12-28 | «Visualizar forecast» en la gráfica: RN-138, CA-11-19 y CA-11-20 | Pedido del Planner | — | Líder del proyecto |
 | 0.11 | 2026-12-28 | RN-138, CA-11-19 y CA-11-20: filas del forecast en la tabla, rombos naranja oscuro y transición también al apagarlo | Pedido del Planner | — | Líder del proyecto |
 | 0.12 | 2026-12-28 | CA-11-21: el recuadro del cursor se ve completo. CA-11-20: las filas del forecast se desvanecen | Pedido del Planner | — | Líder del proyecto |
+| 0.13 | 2026-12-28 | RN-121 y CA-11-15: la Tabla comparte los filtros | Pedido del Planner | — | Líder del proyecto |
+| 0.14 | 2026-12-29 | RN-138: «Visualizar forecast» se conserva al cambiar de pantalla y se maneja por voz (RN-144) | Pedido del Planner | — | Líder del proyecto |

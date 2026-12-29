@@ -1,9 +1,17 @@
-import type { Bloque, EspecificacionGrafico, Fila, FilaGrafica, Grafica, RespuestaAsistente } from '../types/planeacion.types';
+import type { Bloque, Contextos, EspecificacionGrafico, Fila, FilaGrafica, Grafica, RespuestaAsistente } from '../types/planeacion.types';
 
 const TOTALES = { T1: 300, T2: 300, T3: 300, T4: 300, resto: 1200, ano: 1200 };
 const fila = (clave: string, tipo: Fila['tipo'], entidad: string, variable: Fila['variable'], valor: number): Fila => ({
     clave, tipo, entidad, variable, valores: Array(12).fill(valor), estados: Array(12).fill('calculado'), totales: TOTALES,
 });
+export const CONTEXTOS: Contextos = {
+    paises: ['Colombia'], lineas: ['Analgésicos', 'Vitaminas'], tipos_venta: ['Comercial'], anos: [2026, 2027],
+    mercados: [
+        { pais: 'Colombia', linea: 'Analgésicos', nombre: 'M1', marcas: ['Marca A'] },
+        { pais: 'Colombia', linea: 'Vitaminas', nombre: 'M2', marcas: ['Marca D'] },
+    ],
+    inicial: { pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: 'M1', marca: 'Marca A' },
+};
 export const BLOQUE: Bloque = {
     meses: Array.from({ length: 12 }, (_, i) => `2027-${String(i + 1).padStart(2, '0')}`),
     cerrados: Array(12).fill(false),

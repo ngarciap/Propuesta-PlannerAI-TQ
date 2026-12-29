@@ -40,7 +40,7 @@ describe('GraficaPage', () => {
     beforeEach(() => {
         vi.restoreAllMocks();
         vi.spyOn(planeacionService, 'contextos').mockResolvedValue({
-            paises: ['Colombia', 'Ecuador'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027],
+            paises: ['Colombia', 'Ecuador'], lineas: ['Analgésicos'], tipos_venta: ['Comercial'], anos: [2026, 2027], mercados: [{ pais: 'Colombia', linea: 'Analgésicos', nombre: 'Dolor y fiebre', marcas: ['Marca A'] }],
             inicial: { pais: 'Colombia', tipo_venta: 'Comercial', linea: 'Analgésicos', mercado: 'Dolor y fiebre', marca: 'Marca A' },
         });
         vi.spyOn(planeacionService, 'grafica').mockImplementation(async (s) => responder(s));

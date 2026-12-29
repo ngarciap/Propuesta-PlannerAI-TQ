@@ -119,12 +119,20 @@ class SeleccionInicial(BaseModel):
     marca: Optional[str]
 
 
+class MercadoDeLinea(BaseModel):
+    pais: str
+    linea: str
+    nombre: str
+    marcas: list[str] = Field(description="solo las de TQ")
+
+
 class Contextos(BaseModel):
     paises: list[str]
     lineas: list[str]
     tipos_venta: list[str]
     anos: list[int]
-    inicial: SeleccionInicial = Field(description="filtros con que abren SO Móvil y la Gráfica")
+    mercados: list[MercadoDeLinea]
+    inicial: SeleccionInicial = Field(description="filtros con que abren SO Móvil, la Gráfica y la Tabla")
 
 
 class Impacto(BaseModel):

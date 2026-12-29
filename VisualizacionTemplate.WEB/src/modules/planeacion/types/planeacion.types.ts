@@ -12,11 +12,19 @@ export interface Contexto {
     ano: number;
 }
 
+export interface MercadoDeLinea {
+    pais: string;
+    linea: string;
+    nombre: string;
+    marcas: string[];
+}
+
 export interface Contextos {
     paises: string[];
     lineas: string[];
     tipos_venta: string[];
     anos: number[];
+    mercados: MercadoDeLinea[];
     inicial: { pais: string; tipo_venta: string; linea: string; mercado: string; marca: string | null };
 }
 
@@ -146,12 +154,27 @@ export interface TurnoAnterior {
     acciones: AccionAsistente[];
 }
 
+export interface Navegacion {
+    /** Ruta a abrir; null = se queda en la que está. */
+    pantalla: string | null;
+    filtros: Partial<Filtros & { ano: number }>;
+    forecast?: boolean | null;
+    dashboard?: Vista | 'cuadricula' | null;
+    entidad?: string | null;
+}
+
+export interface OrigenVoz {
+    pantalla: string;
+    seleccion: Omit<Filtros, 'escenario'> | null;
+}
+
 export interface RespuestaAsistente {
     texto: string;
     acciones: AccionAsistente[];
     propuesta: Propuesta | null;
     viabilidad: Viabilidad | null;
     graficos: EspecificacionGrafico[];
+    navegacion?: Navegacion | null;
 }
 
 export const ESCENARIOS = ['PPTO', '1RA. REV.', '2DA. REV.', '3RA. REV.', '4TA. REV.'] as const;

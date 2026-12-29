@@ -1,9 +1,9 @@
 import json
 from typing import Annotated, Any, Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from modules.planeacion.schemas import Escenario, EspecificacionGrafico, Nombre, Operacion, PlanDeContexto, SolicitudCalculo, Simulacion
+from modules.planeacion.schemas import Contexto, Escenario, EspecificacionGrafico, Nombre, Operacion, PlanDeContexto, SolicitudCalculo, Simulacion
 
 Agente = Literal["orquestador", "analista", "planificador"]
 MAX_PARAMETROS = 10_000
@@ -31,12 +31,33 @@ class TurnoAnterior(BaseModel):
     acciones: Annotated[list[Accion], Field(max_length=MAX_ACCIONES)] = Field(default_factory=list)
 
 
+class SeleccionVisible(BaseModel):
+    pais: Nombre
+    tipo_venta: Nombre
+    linea: Optional[Nombre] = None
+    mercado: Optional[Nombre] = None
+    marca: Optional[Nombre] = None
+
+
+class OrigenVoz(BaseModel):
+    pantalla: Annotated[str, Field(max_length=200, description="ruta que ve el Planner")]
+    seleccion: Optional[SeleccionVisible] = Field(None, description="filtros vigentes; null = aún no se abre una pantalla con filtros")
+
+
 class SolicitudMensaje(SolicitudCalculo):
+    contexto: Optional[Contexto] = Field(None, description="solo por voz puede faltar: sin un plan abierto se navega, no se planea")
     mensaje: Mensaje
+    voz: Optional[OrigenVoz] = Field(None, description="viene de «Hablar»: es lo único que permite navegar")
     mercado: Optional[Nombre] = None
     escenario: Optional[Escenario] = None
     planes: Annotated[list[PlanDeContexto], Field(max_length=50, description="planes del año en curso que se ven en pantalla")] = Field(default_factory=list)
     historial: Annotated[list[TurnoAnterior], Field(max_length=6, description="últimos mensajes del Planner y qué hizo el asistente, sin resultados")] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def contexto_salvo_por_voz(self):
+        if self.contexto is None and self.voz is None:
+            raise ValueError("Falta el plan sobre el que se trabaja")
+        return self
 
 
 class Propuesta(BaseModel):
@@ -54,9 +75,20 @@ class Viabilidad(BaseModel):
     ganancia_competidores: float
 
 
+class Navegacion(BaseModel):
+    pantalla: Optional[str] = Field(None, description="ruta a abrir; null = se queda en la que está")
+    filtros: dict[Literal["pais", "linea", "mercado", "marca", "tipo_venta", "escenario", "ano"], str | int | None] = Field(
+        default_factory=dict, description="solo los que cambian; null = quitar el filtro")
+    forecast: Optional[bool] = Field(None, description="mostrar u ocultar el forecast en la Gráfica; null = como está")
+    dashboard: Optional[Literal["mercado", "competidores", "plan_vs_forecast", "puente_colocacion", "inventario", "cuadricula"]] = Field(
+        None, description="vista de los dashboards de la Tabla; cuadricula = volver a la cuadrícula")
+    entidad: Optional[str] = Field(None, description="marca o mercado del dashboard, si se ve con los filtros vigentes")
+
+
 class RespuestaAsistente(BaseModel):
     texto: str
     acciones: list[Accion] = Field(default_factory=list)
     propuesta: Optional[Propuesta] = None
     viabilidad: Optional[Viabilidad] = None
     graficos: list[EspecificacionGrafico] = Field(default_factory=list)
+    navegacion: Optional[Navegacion] = None

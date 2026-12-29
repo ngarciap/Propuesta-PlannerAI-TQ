@@ -4,8 +4,11 @@ Especificación: PAN-01, PAN-03 y MOD-01, MOD-02 en `especificaciones/`. Decisi�
 
 ## Qué hace hoy
 
-- Una sola pantalla, «Planeación > Tabla» en el menú, con el contexto (país, línea, tipo venta y año: el año en curso o el siguiente), la cuadrícula y los dashboards. Solo la ve el rol
+- Una sola pantalla, «Planeación > Tabla» en el menú, con los filtros, la cuadrícula y los dashboards. Solo la ve el rol
   Planner (`ERPTQ.Propuesta-PlannerAI-TQ.Planner`).
+- **Filtros.** País, línea, mercado, marca y tipo venta son los mismos de la [Gráfica](grafica.md) y [SO Móvil](so-movil.md); el año (en curso o
+  siguiente) solo se elige aquí. Mercado y marca filtran las filas y las listas de los dashboards, no el total línea ni «Marcas foco». Con
+  «(Todas)» las líneas se usa la del mercado elegido; sin mercado, pide elegir uno de los dos.
 - **Cuadrícula.** Muestra por mes y por total (T1 a T4, resto de año y año) el mercado de cada mercado de la línea; la participación,
   evacuación, cobertura, colocación, inventario y días de inventario de cada marca TQ; y el total línea. El Planner escribe en una
   celda mensual (la fija; vacía la libera) o en un total (crea una restricción que se reparte por estacionalidad histórica, forma del
@@ -15,7 +18,7 @@ Especificación: PAN-01, PAN-03 y MOD-01, MOD-02 en `especificaciones/`. Decisi�
   el resto por peso histórico o forecast. Lo digitado queda en amarillo hasta «Guardar»; «Deshacer» vuelve a lo guardado de una vez y
   cambiar el contexto con cambios sin guardar pide confirmación ([Guardar y deshacer](guardar-planes.md)). Los días de inventario fuera del rango histórico se resaltan.
 - **Dashboards.** Catálogo de cinco vistas (plan vs. forecast, puente de colocación, evolución del mercado, participación por competidor,
-  inventario y días). Los gráficos que entrega el [asistente](asistente.md) se pueden fijar y quitar. «Ver en la cuadrícula» lleva a la marca.
+  inventario y días). La vista elegida se conserva al cambiar de pantalla y también se elige por voz. Los gráficos que entrega el [asistente](asistente.md) se pueden fijar y quitar. «Ver en la cuadrícula» lleva a la marca.
 
 ## Cómo funciona
 
@@ -32,7 +35,9 @@ Especificación: PAN-01, PAN-03 y MOD-01, MOD-02 en `especificaciones/`. Decisi�
   muestra inventario (RN-77 abierta).
 - `POST /api/Planeacion/simular` calcula el antes y el después de una propuesta sin cambiar nada; `POST /api/Planeacion/tablero` entrega la
   especificación de un gráfico (tipo, categorías, series, formato y fuente) que el frontend convierte en opciones de ECharts.
-- La pantalla publica su contexto al asistente y se recalcula cuando el plan cambia desde el chat.
+- El filtro de mercado y marca se aplica en el navegador sobre el bloque de la línea. `GET /api/Planeacion/contextos` entrega qué mercados tiene
+  cada país y línea, y qué marcas TQ cada mercado.
+- La pantalla publica su contexto y el mercado filtrado al asistente y se recalcula cuando el plan cambia desde el chat.
 - Todos los endpoints exigen el rol Planner y solo existen con `BE_USE_MOCK=BACK_MOCK`.
 
 ## Datos

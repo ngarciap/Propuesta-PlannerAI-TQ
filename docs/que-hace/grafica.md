@@ -12,7 +12,7 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
 - **Series:** barras de mercado real, PPTO y escenario; una línea por marca (todas las de TQ, en rojo, y competidores hasta completar
   diez); Vta Normalizada; rombos de los objetivos de participación; y las tendencias de corto (13 meses) y largo plazo (36 meses). El
   resto de competidores y el total TQ solo van en la tabla.
-- **Forecast:** el botón «Visualizar forecast», apagado al abrir, agrega barras naranjas de mercado y rombos naranja oscuro de participación (marca elegida o total TQ)
+- **Forecast:** el botón «Visualizar forecast», apagado al abrir la aplicación, conservado al cambiar de pantalla y también manejable por voz, agrega barras naranjas de mercado y rombos naranja oscuro de participación (marca elegida o total TQ)
   en los meses sin real y en el año siguiente. En un segundo las barras suben y los rombos aparecen de izquierda a derecha, y al apagarlo ocurre lo
   contrario, salvo que el sistema pida reducir el movimiento. No cambia con lo digitado. Mientras se ve, la tabla muestra sus dos filas al final, que aparecen y se van
   desvaneciéndose en el mismo segundo; al
@@ -28,7 +28,7 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
 - **Teclado:** como en [SO Móvil](so-movil.md), pero Enter avanza hacia la derecha, y arriba y abajo pasan entre el mercado y la participación. El mercado
   se copia en miles: pegarlo en SO Móvil, que va en unidades, no lo convierte.
 - **Al abrir** quedan elegidos los mismos filtros que en [SO Móvil](so-movil.md): primer país, línea, mercado y marca. Desde ahí los
-  filtros son una sola selección para las dos pantallas: cambiarlos en una los cambia en la otra, y duran hasta recargar la aplicación.
+  filtros son una sola selección para las dos pantallas y la [Tabla](espacio-de-planeacion.md), que no usa el escenario: cambiarlos en una los cambia en las otras, y duran hasta recargar la aplicación.
   Se pasa de una a otra sin guardar y sin perder lo digitado.
 - **Filas que se planean** (mercado y objetivo de participación del escenario): llevan completas el tono claro de su variable en SO Móvil (tokens `--color-somovil-*-mes`), para ubicarlas de
   un vistazo; lo digitado sin guardar se ve en amarillo.

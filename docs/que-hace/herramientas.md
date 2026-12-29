@@ -10,7 +10,7 @@
 
 ## Cómo funciona
 
-- Backend: `GET /api/Herramientas/catalogo` en `modules/herramientas/`; el catálogo es una lista fija en `service.py`, sin base de datos. El estado sale de las herramientas que tienen los agentes (`modules/asistente/herramientas.py`).
+- Backend: `GET /api/Herramientas/catalogo` en `modules/herramientas/`; el catálogo es una lista fija en `service.py`, sin base de datos. El estado sale de las herramientas que tienen los agentes (`modules/asistente/herramientas.py`) y de `navegar`, la del Orquestador.
 - Frontend: `src/modules/herramientas/pages/HerramientasPage.tsx`, ruta `herramientas` en `App.tsx` y entrada en `menuItems.tsx`.
 - Pruebas: `tests/modules/herramientas/`, `HerramientasPage.test.tsx` y `tests/e2e/herramientas.spec.ts`.
 

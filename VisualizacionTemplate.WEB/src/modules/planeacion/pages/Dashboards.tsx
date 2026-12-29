@@ -4,6 +4,7 @@ import { Icon } from '../../../components/Common/Icon';
 import { opcionDesdeEspecificacion } from '../services/chartOptions';
 import { planeacionService } from '../services/PlaneacionService';
 import type { Bloque, Contexto, EspecificacionGrafico, Operacion, Vista } from '../types/planeacion.types';
+import { usePlanes } from './usePlanes';
 
 const CATALOGO: { id: Vista; nombre: string }[] = [
     { id: 'plan_vs_forecast', nombre: 'Plan vs. forecast' },
@@ -23,8 +24,7 @@ interface DashboardsProps {
 }
 
 export function Dashboards({ contexto, operaciones, bloque, fijados, onQuitar, onVerEnCuadricula }: DashboardsProps) {
-    const [vista, setVista] = useState<Vista>('plan_vs_forecast');
-    const [entidad, setEntidad] = useState('');
+    const { dashboard: { vista, entidad }, setDashboard } = usePlanes();
     const [grafico, setGrafico] = useState<EspecificacionGrafico | null>(null);
     const [error, setError] = useState<string | null>(null);
     const marcas = Object.keys(bloque.marcas);
@@ -44,12 +44,12 @@ export function Dashboards({ contexto, operaciones, bloque, fijados, onQuitar, o
         <section data-testid="planeacion-dashboards" className="rounded-xl border border-gray-soft bg-white shadow-sm">
             <div className="flex flex-wrap items-center gap-2 border-b border-gray-soft px-4 py-2">
                 <h2 className="text-base font-bold text-primary-fore">Dashboards</h2>
-                <select data-testid="dashboards-vista" value={vista} onChange={(e) => setVista(e.target.value as Vista)}
+                <select data-testid="dashboards-vista" value={vista} onChange={(e) => setDashboard({ vista: e.target.value as Vista, entidad })}
                     aria-label="Vista" className="rounded-md border border-gray-soft px-2 py-1 text-sm">
                     {CATALOGO.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                 </select>
                 {opciones.length > 0 && (
-                    <select data-testid="dashboards-entidad" value={elegida} onChange={(e) => setEntidad(e.target.value)}
+                    <select data-testid="dashboards-entidad" value={elegida} onChange={(e) => setDashboard({ vista, entidad: e.target.value })}
                         aria-label="Marca o mercado" className="rounded-md border border-gray-soft px-2 py-1 text-sm">
                         {opciones.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
@@ -60,7 +60,7 @@ export function Dashboards({ contexto, operaciones, bloque, fijados, onQuitar, o
                     <Icon name="table_chart" size={16} /> Ver en la cuadrícula
                 </button>
             </div>
-            <div className="space-y-3 p-3">
+            <div className="min-h-85 space-y-3 p-3">
                 {error && <p data-testid="dashboards-error" className="text-sm text-error-fore">{error}</p>}
                 {grafico && (
                     <>

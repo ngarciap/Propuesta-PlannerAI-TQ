@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Chart } from '../../../components/Common/Chart';
-import { etiquetaMes, mostrarCifra, opcionGrafica, TRANSICION, unidad, type EstadoForecast } from '../services/grafica';
+import { etiquetaMes, mostrarCifra, opcionGrafica, TRANSICION, unidad } from '../services/grafica';
 import { planeacionService } from '../services/PlaneacionService';
 import type { SolicitudSoMovil } from '../types/planeacion.types';
 import { BotonesGuardado } from './BotonesGuardado';
 import { TablaGrafica } from './TablaGrafica';
 import { useInformeEditable } from './useInformeEditable';
+import { usePlanes } from './usePlanes';
 
 const pedirGrafica = (solicitud: SolicitudSoMovil) => planeacionService.grafica(solicitud);
 
@@ -14,14 +15,14 @@ export default function GraficaPage() {
         listas, filtros, informe: grafica, cargando, error, setError, estadoEdicion, editar, fijadosDe, pendientesDe,
         cambios, guardando, guardar, descartar, aviso,
     } = useInformeEditable(pedirGrafica, 'grafica', 'su participación');
-    const [forecast, setForecast] = useState<EstadoForecast>('oculto');
+    const { forecast, setForecast } = usePlanes();
     const conForecast = forecast === 'visible';
     const opcion = useMemo(() => grafica && opcionGrafica(grafica, forecast), [grafica, forecast]);
     useEffect(() => {
         if (forecast !== 'saliendo') return;
         const fin = setTimeout(() => setForecast('oculto'), TRANSICION);
         return () => clearTimeout(fin);
-    }, [forecast]);
+    }, [forecast, setForecast]);
 
     return (
         <div className="flex min-h-[calc(100dvh-130px)] flex-col space-y-3 p-4">

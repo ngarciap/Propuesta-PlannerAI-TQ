@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from auth.roles import PLANNER
 from modules.asistente import schemas as a
 from modules.asistente import service
 
@@ -38,12 +39,12 @@ def cliente_falso():
 def conversar(datos_plan):
     """Un turno completo: sin guion del orquestador, delega en los agentes que traen llamadas."""
 
-    def _conversar(mensaje, planificador=None, analista=None, orquestador=None, continua=False, datos=None, cliente=None, **solicitud):
+    def _conversar(mensaje, planificador=None, analista=None, orquestador=None, continua=False, datos=None, cliente=None, roles=None, **solicitud):
         delegadas = [(f"delegar_{n}", {"continua": continua}) for n, g in (("analista", analista), ("planificador", planificador)) if g]
         falso = cliente or ClienteFalso(orquestador=[orquestador or delegadas], analista=[analista], planificador=[planificador])
         contexto = {**CTX, **solicitud.pop("contexto", {})}
         respuesta = service.responder(datos_plan if datos is None else datos, a.SolicitudMensaje(contexto=contexto, mensaje=mensaje, **solicitud),
-                                      cliente=falso, modelo="modelo-x")
+                                      cliente=falso, modelo="modelo-x", roles=roles or [PLANNER])
         return respuesta, falso
 
     return _conversar

@@ -75,7 +75,7 @@ def test_rn_136_si_el_proveedor_falla_lo_dice_y_lo_registra(conversar, cliente_f
 def test_rn_136_sin_llave_el_asistente_no_esta_disponible(datos_plan):
     assert llm.crear_cliente(Settings(BE_LLM_API_KEY="", _env_file=None)) is None
     solicitud = service.a.SolicitudMensaje(contexto={"pais": "Colombia", "linea": "Analgésicos", "tipo_venta": "Comercial", "ano": 2027}, mensaje="hola")
-    assert service.responder(datos_plan, solicitud, None, "modelo-x").texto == service.SIN_PROVEEDOR
+    assert service.responder(datos_plan, solicitud, None, "modelo-x", []).texto == service.SIN_PROVEEDOR
 
 
 def test_la_url_del_proveedor_exige_https_salvo_en_local():

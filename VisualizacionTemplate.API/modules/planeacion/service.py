@@ -142,13 +142,21 @@ def _seleccion_inicial(df: pd.DataFrame) -> s.SeleccionInicial:
     )
 
 
+def _mercados_por_linea(df: pd.DataFrame) -> list[s.MercadoDeLinea]:
+    unicas = df[["pais", "linea", "mercado", "marca", "es_tq"]].drop_duplicates()
+    return [
+        s.MercadoDeLinea(pais=pais, linea=linea, nombre=mercado, marcas=sorted(d.loc[d["es_tq"], "marca"]))
+        for (pais, linea, mercado), d in unicas.groupby(["pais", "linea", "mercado"])
+    ]
+
+
 def contextos(df: pd.DataFrame) -> s.Contextos:
     ultimo_real = ultimo_periodo_real(df)
     meses_por_ano = df.groupby(df["periodo"].str[:4].astype(int))["periodo"].nunique()
     anos = sorted(int(a) for a, n in meses_por_ano.items() if n == N_MESES and int(ultimo_real[:4]) <= a <= int(ultimo_real[:4]) + 1)
     return s.Contextos(
         paises=sorted(df["pais"].unique()), lineas=sorted(df["linea"].unique()),
-        tipos_venta=sorted(df["tipo_venta"].unique()), anos=anos, inicial=_seleccion_inicial(df),
+        tipos_venta=sorted(df["tipo_venta"].unique()), anos=anos, mercados=_mercados_por_linea(df), inicial=_seleccion_inicial(df),
     )
 
 

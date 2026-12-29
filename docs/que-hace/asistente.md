@@ -1,12 +1,15 @@
 # Asistente (panel lateral, en todas las pantallas)
 
 Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR 0007](../adr/0007-agentes-de-ia-en-capas.md) (agentes),
-[ADR 0003](../adr/0003-orquestador-y-voz-del-asistente.md) (voz) y [ADR 0005](../adr/0005-llm-para-cifras-del-asistente.md) (proveedor).
+[ADR 0003](../adr/0003-orquestador-y-voz-del-asistente.md) (voz), [ADR 0008](../adr/0008-navegacion-por-voz-desde-el-orquestador.md) (navegación) y [ADR 0005](../adr/0005-llm-para-cifras-del-asistente.md) (proveedor).
 
 ## Qué hace hoy
 
-- El botón del asistente (un recuadro con «AI» y un destello, `components/Common/IconoAsistente.tsx`), junto a la campana, abre y cierra un panel a la derecha que empuja el contenido (en móvil ocupa la pantalla).
-  Solo lo tiene el rol Planner. La aplicación recuerda en el navegador si quedó abierto (`localStorage`, clave `asistente-abierto`).
+- El botón del asistente (un recuadro con «AI» y un destello), junto a la campana, solo lo tiene el rol Planner. Al pasar el cursor, enfocarlo
+  con el teclado o tocarlo ofrece dos opciones (RN-143):
+  - **Hablar:** empieza una conversación por voz sin abrir el panel. Es la única forma de moverse por la aplicación con el asistente.
+  - **Escribir:** abre y cierra el panel a la derecha, que empuja el contenido (en móvil ocupa la pantalla). La aplicación recuerda en el
+    navegador si quedó abierto (`localStorage`, clave `asistente-abierto`).
 - Arriba del chat se lee el plan sobre el que trabaja: el contexto de Planeación, el del mercado filtrado en SO Móvil (año siguiente) o,
   en otras pantallas, el último usado. Sin ninguno, explica que abra Planeación desde SOMóvil o Planeación Tabular y no deja escribir.
 - Un Orquestador de IA entiende cada mensaje y lo delega (RN-97). Cada respuesta dice qué agente actuó y con qué herramienta, por ejemplo
@@ -35,6 +38,7 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
 - **Fijar una participación** muestra además su viabilidad, que alerta pero no impide aplicarla (RN-57).
 - Trabaja solo sobre lo que se ve. Si el mensaje nombra otro país, línea, tipo de venta o año, lo dice y no cambia nada. Si falta el mercado
   o la marca y hay varios, los pregunta con sus opciones, aunque el modelo haya supuesto uno.
+- «Forecast», «pronóstico» y «sugerido de TI» son lo mismo al mostrarlo, quitarlo, copiarlo o explicarlo (RN-145).
 - Entiende mensajes que continúan la conversación («también el SOM», «y en abril 600», «aplícala») (RN-137).
 - Un saludo, un «gracias» o algo ajeno a la planeación reciben una frase fija (RN-106). El modelo nunca escribe texto para el Planner.
 - Sin llave o con el proveedor caído, dice que no está disponible y no cambia nada (RN-136).
@@ -42,30 +46,43 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
 - Voz: el micrófono dicta en español (es-CO) en la caja de texto y el Planner revisa y envía; con «leer en voz alta» activo, las
   respuestas se leen. Usa la Web Speech API del navegador: solo Chrome y Edge, y el audio lo procesa el proveedor del navegador. En otros
   navegadores el micrófono queda deshabilitado.
-- Conversación por voz (RN-105): el botón «Conversar» escucha, muestra lo dicho en la caja de texto y, al callar, lo envía solo por el mismo
-  camino del chat escrito. Lee la respuesta en voz alta (voz es-CO
-  o la primera en español del equipo) y vuelve a escuchar; mientras lee aparece «Interrumpir». Termina con el mismo botón, al cerrar el
-  panel, tras dos escuchas seguidas sin voz, sin permiso de micrófono o si el mensaje falla. No pide revisar antes de enviar. Con la
-  conversación activa el micrófono de dictado queda deshabilitado.
+- **Conversación por voz (RN-105):** con «Hablar» escucha y, al callar, envía lo dicho por el mismo camino del chat escrito. Lee la
+  respuesta en voz alta (voz es-CO o la primera en español del equipo) y vuelve a escuchar. Una barra pequeña muestra el estado, lo que oyó y
+  la respuesta, con «Interrumpir», «Terminar» y «Ver en el chat»; con el panel abierto solo muestra el estado y los botones. Sigue al cambiar de pantalla y queda en el chat. Termina con «Terminar»,
+  tras dos escuchas seguidas sin voz, sin permiso de micrófono o si el mensaje falla. No pide revisar antes de enviar. Mientras tanto, el
+  micrófono de dictado queda deshabilitado.
+- **Navegar por voz (RN-139 a RN-142):** «llévame a la gráfica de Ecuador», «filtra la marca F», «quita el mercado», «abre la tabla de 2026».
+  - Abre cualquier pantalla del menú que el rol pueda ver, también desde Inicio y sin un plan abierto.
+  - Solo cambia los filtros que se nombran; una marca trae su mercado y su línea. Si algo no existe o no quedó claro, pregunta y no se mueve.
+  - También cambia lo que se ve (RN-144): «muestra el forecast» y «quita el forecast» en la Gráfica, «muestra el inventario de Marca B» en los
+    dashboards de la Tabla y «vuelve a la cuadrícula». Si el control es de otra pantalla, la abre. Una marca o un mercado que ya se ve se elige
+    en la lista del dashboard; si no se ve, cambia los filtros.
+  - Con cambios sin guardar que se perderían, aparece el aviso de siempre y el Planner decide en la pantalla.
+  - Si la orden también pide una cifra o un análisis, solo navega y pide repetirlo.
+  - Por escrito no navega: responde que se hace con «Hablar».
 
 ## Cómo funciona
 
-- `POST /api/Asistente/mensaje` recibe el contexto, las operaciones del plan, el mensaje, el historial y, desde SO Móvil, el mercado
-  filtrado, el escenario y los planes del año en curso. Devuelve el texto, las acciones (agente, herramienta y parámetros), la propuesta
+- `POST /api/Asistente/mensaje` recibe el contexto (por voz puede faltar), las operaciones del plan, el mensaje, el historial, el mercado
+  filtrado y, desde SO Móvil y la Gráfica, el escenario y los planes del año en curso. Devuelve el texto, las acciones (agente, herramienta y parámetros), la propuesta
   simulada, la viabilidad y los gráficos. No guarda nada: el historial lo lleva el navegador.
 - `modules/asistente/service.py` llama al Orquestador, luego a los agentes delegados, y arma la respuesta. El agente recibe el mensaje
   literal, o la parte que le toca si el mensaje es mixto. Si el mensaje continúa la conversación, recibe además el último turno con acciones.
 - `modules/asistente/herramientas.py` tiene las herramientas de cada agente con su contrato. Valida filtros, mercado y marca, y calcula con el
   motor de `modules/planeacion`. Agregar una herramienta es agregarla ahí a su agente.
+- `modules/asistente/navegacion.py` tiene la lista de pantallas con sus roles y valida los filtros contra los datos. El Orquestador recibe
+  `navegar` solo si la solicitud trae `voz` (pantalla y filtros que se ven); la respuesta trae `navegacion` y el navegador la aplica.
 - `modules/asistente/llm.py` llama al proveedor y obliga al modelo a responder con una herramienta. Una llamada que no cumple el contrato se
   devuelve al agente con su error, una sola vez.
-- Al proveedor salen el mensaje, los filtros, los mercados y marcas TQ que se ven, los meses abiertos y los últimos seis mensajes con la
+- Al proveedor salen el mensaje, por voz el nombre de la pantalla, los filtros, los mercados y marcas TQ que se ven, los meses abiertos y los últimos seis mensajes con la
   herramienta y los parámetros usados. Se configura con `BE_LLM_API_KEY`, `BE_LLM_MODELO`, `BE_LLM_BASE_URL` (https salvo en la máquina
   local) y `BE_LLM_TIMEOUT` (`.env.example`). Hoy usa una cuenta propia, solo con datos sintéticos.
 - En el navegador, `AsistenteProvider` (dentro de `PlanesProvider`) guarda el contexto activo, los mensajes, las propuestas y los gráficos
   fijados. Las pantallas publican su contexto con `usePublicarContexto`; Planeación y SO Móvil se recalculan cuando cambia el plan.
 - El endpoint exige el rol Planner y solo existe con `BE_USE_MOCK=BACK_MOCK`.
-- Pruebas: `tests/modules/asistente/` con un proveedor falso por agente, `PanelAsistente.test.tsx` y `tests/e2e/so-movil.spec.ts` con
+- `pages/useConversacion.tsx`, montado en `App.tsx` por encima de las pantallas, lleva la conversación por voz y aplica la navegación;
+  `components/Layout/BotonAsistente.tsx` y `BarraVoz.tsx` son el botón y la barra.
+- Pruebas: `tests/modules/asistente/` con un proveedor falso por agente, `PanelAsistente.test.tsx`, `useConversacion.test.tsx`, `tests/e2e/so-movil.spec.ts` y `navegacion-voz.spec.ts` con
   `tests/e2e/llm-falso.mjs`.
 
 ## Dudas

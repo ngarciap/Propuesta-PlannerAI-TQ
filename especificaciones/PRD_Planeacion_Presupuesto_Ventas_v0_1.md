@@ -1,8 +1,9 @@
-# PRD — Aplicación de Planeación de Presupuesto de Ventas (Planner) v0.1
+# PRD — Aplicación de Planeación de Presupuesto de Ventas (Planner) v0.2
 
 - **Empresa:** Tecnoquímicas (TQ Grupo)
 - **Autor:** Nico
-- **Estado:** Borrador v0.1 — documento de trabajo, fuente única de verdad
+- **Estado:** Borrador v0.2 — documento de trabajo, fuente única de verdad
+- **Cambio de la v0.2 (2026-12-28):** el Orquestador permite moverse por la aplicación y aplicar filtros por voz (RF-45, §10.1, §10.8 y §12.1)
 - **Stack de referencia:** Plantilla de Visualización TQ (v1.1.0) — React 19 + TypeScript + ECharts (frontend), Python con FastAPI (backend), SQL Server en Azure, Azure App Service Linux, DWH corporativo como hub de datos
 
 ---
@@ -159,6 +160,7 @@ Cada variable puede tener su propia curva mensual.
 | RF-29 | Los agentes sugieren cifras (participación, cobertura, método de distribución) con su razonamiento y los datos que lo soportan. |
 | RF-30 | El Planner puede dar instrucciones de modelo por voz (ej. "fija estas 3 marcas y reparte el resto por peso histórico") y el agente las traduce a operaciones del motor. |
 | RF-31 | Evaluación de viabilidad: el agente contrasta la participación propuesta con la dinámica de competidores y la historia, y emite una alerta si la meta luce poco alcanzable. |
+| RF-45 | El Orquestador permite moverse por la aplicación por voz: abre las pantallas que el rol del Planner puede ver, aplica sus filtros y cambia lo que se ve, como el forecast de la Gráfica o el dashboard de la Tabla (ej. "llévame a la gráfica de Ecuador", "muestra el forecast"), sin abrir el panel del asistente. Solo por voz, sin guardar ni descartar cambios. |
 
 ### M6 — Dashboards e informes dinámicos
 
@@ -315,7 +317,7 @@ Los agentes se organizan en una jerarquía alineada con la estructura de la empr
 
 | Agente | Rol | Familias de herramientas | Puede escribir |
 | --- | --- | --- | --- |
-| Orquestador | Único interlocutor del Planner por voz y chat; interpreta la intención, delega y consolida la respuesta | Ninguna directa; invoca a Analista y Planificador | No |
+| Orquestador | Único interlocutor del Planner por voz y chat; interpreta la intención, delega y consolida la respuesta | Navegación (solo por voz); invoca a Analista y Planificador | No |
 | Analista | Responde preguntas sobre variables, competencia, forecast e inventario; genera dashboards y conclusiones | Consulta, Análisis, Visualización | No |
 | Planificador | Traduce instrucciones y sugerencias en operaciones del motor; arma propuestas | Propuesta, Consulta (solo lectura) | Solo propuestas |
 
@@ -426,6 +428,14 @@ stateDiagram-v2
 
 **Registro de auditoría por propuesta:** id, agente y herramienta de origen, instrucción del Planner (texto o transcripción), operaciones, datos de soporte con fuente y fecha de corte, resultado de simulación, decisión, usuario que aprobó, valores anteriores y nuevos, y marcas de tiempo de cada transición.
 
+### 10.8 Familia Navegación (Orquestador)
+
+| Herramienta | Entrada adicional | Devuelve |
+| --- | --- | --- |
+| `navegar` | pantalla, filtros y controles de la vista nombrados | Pantalla a abrir, controles y filtros validados contra los datos y el rol, o la pregunta que falta |
+
+Regla: solo se ofrece cuando el mensaje llega por voz. No cambia el plan, no guarda y no descarta: con cambios sin guardar decide el Planner en la pantalla.
+
 ## 11. Modelo de datos
 
 Esquema estrella con dos granos de hechos de plan: el mercado se almacena una sola vez por país × mercado × tipo venta × mes, y las variables de marca por país × marca × tipo venta × mes. Una marca pertenece a un único mercado; un mercado contiene una o varias marcas.
@@ -531,7 +541,7 @@ La experiencia de usuario es el atributo que más debe destacar la aplicación: 
 ### 12.1 Principios
 
 1. **Velocidad percibida inmediata:** toda acción responde visualmente al instante; los recálculos largos muestran progreso y nunca bloquean la pantalla.
-2. **Encontrar sin buscar:** búsqueda universal (marca, mercado, país, versión, dashboard) desde cualquier pantalla y por voz; el contexto de planeación siempre visible.
+2. **Encontrar sin buscar:** búsqueda universal (marca, mercado, país, versión, dashboard) desde cualquier pantalla y por voz, que también abre pantallas y aplica filtros (RF-45); el contexto de planeación siempre visible.
 3. **Un solo lugar de trabajo:** cuadrícula, conversación y dashboards conviven en la misma pantalla, sin saltar entre módulos.
 4. **Mínimo de clics:** las tareas frecuentes (fijar una cifra, ver plan vs. forecast, aprobar una propuesta) en uno o dos pasos.
 5. **Lenguaje de negocio:** etiquetas, mensajes y explicaciones en los términos del Planner, sin jerga técnica.

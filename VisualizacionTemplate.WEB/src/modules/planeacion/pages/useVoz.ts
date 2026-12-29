@@ -45,6 +45,7 @@ export function useVoz(onTranscripcion: (texto: string) => void, onConversar?: (
     const reconocimiento = useRef<Reconocimiento | null>(null);
     const activa = useRef(false);
     const turnoDeLectura = useRef(0);
+    const leyendo = useRef(false);
     const silencios = useRef(0);
     const alTranscribir = useRef(onTranscripcion);
     const alConversar = useRef(onConversar);
@@ -59,7 +60,9 @@ export function useVoz(onTranscripcion: (texto: string) => void, onConversar?: (
     const cancelarLectura = useCallback(() => {
         turnoDeLectura.current++;
         setHablando(false);
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        // La lectura es del navegador, no de este hook: cancelarla sin haber leído cortaría la de otro.
+        if (leyendo.current && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        leyendo.current = false;
     }, []);
 
     const terminar = useCallback(() => {
@@ -82,11 +85,13 @@ export function useVoz(onTranscripcion: (texto: string) => void, onConversar?: (
         frase.voice = voces.find((v) => v.lang === IDIOMA) ?? voces.find((v) => v.lang.startsWith('es')) ?? null;
         const fin = () => {
             if (turno !== turnoDeLectura.current) return;
+            leyendo.current = false;
             setHablando(false);
             alTerminar?.();
         };
         frase.onend = fin;
         frase.onerror = fin;
+        leyendo.current = true;
         setHablando(!!alTerminar);
         window.speechSynthesis.speak(frase);
     }, []);
@@ -127,7 +132,10 @@ export function useVoz(onTranscripcion: (texto: string) => void, onConversar?: (
         const responder = async (texto: string) => {
             const respuesta = await alConversar.current?.(texto);
             if (!activa.current) return;
-            if (!respuesta) return terminar();
+            if (!respuesta) {
+                setError('No pude responderle; intente de nuevo.');
+                return terminar();
+            }
             hablar(respuesta, () => turno.current());
         };
         reconocimiento.current = r;
@@ -175,7 +183,9 @@ export function useVoz(onTranscripcion: (texto: string) => void, onConversar?: (
         escucharTurno();
     }, [cancelarLectura, escucharTurno]);
 
+    const cerrarError = useCallback(() => setError(null), []);
+
     useEffect(() => terminar, [terminar]);
 
-    return { soportado, escuchando, conversando, hablando, error, escuchar, detener, hablar, conversar, terminar, interrumpir };
+    return { soportado, escuchando, conversando, hablando, error, escuchar, detener, hablar, conversar, terminar, interrumpir, cerrarError };
 }
