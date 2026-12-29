@@ -47,6 +47,7 @@ ado: pendiente
 - **RN-144** 🟩 Con «Hablar» el Planner también usa los controles que solo cambian lo que se ve: mostrar u ocultar el forecast de la Gráfica, elegir el dashboard de la Tabla con su marca o mercado, y volver a la cuadrícula. Si el control es de otra pantalla, la abre. «Copia el forecast» sigue cambiando el plan (RN-133) y «¿por qué el forecast da eso?», explicándolo (RN-56). El método de reparto, «mantener», «Marcas foco», «Guardar» y «Deshacer» no se manejan así — porque cambian el plan o cómo se digita.
 - **RN-145** 🟩 «Forecast», «pronóstico» y «sugerido de TI» son lo mismo en cualquier instrucción al asistente: mostrarlo, quitarlo, copiarlo o explicarlo — porque así lo llama el Planner.
 - **RN-146** 🟩 Con «Hablar», una misma orden puede navegar y además cambiar el plan o preguntar algo («ve a Ecuador y pon marzo en 500»). El asistente primero navega, espera a que cargue ese plan y ahí hace el resto, con las reglas de siempre (RN-103); da una sola respuesta — porque la cifra debe caer en el plan de llegada. Si el Planner cancela el cambio de filtro (RN-141), si no hay un plan abierto o si no carga en 15 segundos, no hace el resto; en los dos últimos casos lo dice. Si pide primero la cifra y luego cambiar de plan, no hace nada y pide dos órdenes; si no quedó claro qué cifra iba en el plan nuevo, navega y pide repetirla.
+- **RN-147** 🟩 Si un agente pregunta un dato que falta, la respuesta del Planner le vuelve a ese agente, aunque también sea el nombre de un filtro, un gráfico o un análisis: tras «¿Qué variable?», «mercado» copia el forecast de mercado y no abre un dashboard. Si el Planner pide otra cosa, se atiende lo nuevo. Para eso el historial dice qué agente quedó esperando.
 
 ## Panel del asistente
 
@@ -128,3 +129,4 @@ ado: pendiente
 | 0.20 | 2026-12-29 | La voz maneja los controles de la vista: RN-144, CA-02-18 y CA-02-19 | Pedido del Planner | — | Líder del proyecto |
 | 0.21 | 2026-12-29 | RN-145: «pronóstico» y «sugerido de TI» son el forecast | Pedido del Planner | — | Líder del proyecto |
 | 0.22 | 2026-12-29 | Una orden por voz navega y además cambia el plan o pregunta: RN-146, CA-02-20 y CA-02-21; RN-141 ajustada | Pedido del Planner | — | Líder del proyecto |
+| 0.23 | 2026-12-29 | RN-147: la respuesta a una pregunta vuelve al agente que la hizo | Pedido del Planner | — | Líder del proyecto |

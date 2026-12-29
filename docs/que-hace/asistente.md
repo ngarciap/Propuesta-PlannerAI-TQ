@@ -40,6 +40,7 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
   o la marca y hay varios, los pregunta con sus opciones, aunque el modelo haya supuesto uno.
 - «Forecast», «pronóstico» y «sugerido de TI» son lo mismo al mostrarlo, quitarlo, copiarlo o explicarlo (RN-145).
 - Entiende mensajes que continúan la conversación («también el SOM», «y en abril 600», «aplícala») (RN-137).
+- Si un agente pregunta un dato, lo que responda el Planner («mercado», «todas») le vuelve a ese agente; si pide otra cosa, se atiende lo nuevo (RN-147).
 - Un saludo, un «gracias» o algo ajeno a la planeación reciben una frase fija (RN-106). El modelo nunca escribe texto para el Planner.
 - Sin llave o con el proveedor caído, dice que no está disponible y no cambia nada (RN-136).
 - La conversación, las propuestas y los gráficos fijados se conservan al cambiar de pantalla; se pierden al recargar la página.

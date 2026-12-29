@@ -147,6 +147,28 @@ def test_rn_137_si_el_mensaje_se_entiende_solo_el_agente_no_recibe_la_conversaci
     assert cliente.de("planificador")[0]["messages"] == [{"role": "user", "content": "Pon 1.200 en noviembre para M1"}]
 
 
+@pytest.mark.parametrize("llamada, pregunta", [
+    (("copiar_forecast", {}), "planificador"),
+    (("pedir_dato", {"falta": "periodo_o_cifra"}), "planificador"),
+    (("pedir_dato", {"falta": "no_disponible"}), None),
+    (("copiar_forecast", {"variables": ["mercado"], "pais": "Ecuador"}), None),
+    (("copiar_forecast", {"variables": ["mercado"]}), None),
+])
+def test_rn_147_la_respuesta_dice_que_agente_quedo_esperando_un_dato(conversar, llamada, pregunta):
+    assert conversar("copia el forecast", planificador=[llamada])[0].pregunta == pregunta
+
+
+def test_rn_147_el_orquestador_sabe_que_el_ultimo_turno_quedo_en_pregunta(conversar):
+    pregunta = {"mensaje": "copia el forecast", "acciones": [{"agente": "planificador", "herramienta": "copiar_forecast"}], "pregunta": "planificador"}
+
+    def recibido(*historial):
+        _, cliente = conversar("mercado", planificador=COPIAR, continua=True, historial=list(historial))
+        return [m["content"] for m in cliente.de("orquestador")[0]["messages"]]
+
+    assert "delegar_planificador con continua true" in recibido(pregunta)[1]
+    assert not any("espera la respuesta" in m for m in recibido(pregunta, HISTORIAL[1]))
+
+
 def delegar_partes(del_analista, del_planificador):
     return [("delegar_analista", {"continua": False, "parte": del_analista}), ("delegar_planificador", {"continua": False, "parte": del_planificador})]
 

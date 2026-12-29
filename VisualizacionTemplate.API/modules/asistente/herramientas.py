@@ -28,6 +28,10 @@ class Aviso(Exception):
     pass
 
 
+class Pregunta(Aviso):
+    pass
+
+
 @dataclass(frozen=True)
 class Turno:
     df: pd.DataFrame
@@ -196,7 +200,7 @@ def _elegir(t: Turno, pedida: str | None, permitidas: list[str], pregunta: str) 
     if pedida is None:
         if len(permitidas) == 1:
             return permitidas[0]
-        raise Aviso(f"{pregunta} Opciones: {' o '.join(permitidas)}.")
+        raise Pregunta(f"{pregunta} Opciones: {' o '.join(permitidas)}.")
     encontrada = next((p for p in permitidas if p.casefold() == pedida.casefold()), None)
     if encontrada is None:
         raise Aviso(f"Solo puedo trabajar con {' o '.join(permitidas)} en el plan que se ve; para otro, cámbielo en el filtro.")
@@ -241,7 +245,7 @@ FALTA_CIFRA = ("Indíqueme el mes, el trimestre o el año y la cifra, por ejempl
 
 def _periodo(t: Turno, variable: str, entidad: str, p: PeriodoPedido) -> tuple[dict[int, float], str]:
     if (p.alcance == "trimestre") != (p.trimestre is not None) or (p.total is None) == (p.crecimiento_pct is None):
-        raise Aviso(FALTA_CIFRA)
+        raise Pregunta(FALTA_CIFRA)
     clave = "ano" if p.alcance == "ano" else f"T{p.trimestre}"
     en_periodo, nombre = plan.MESES_PERIODO[clave], PERIODOS[clave]
     abiertos = en_periodo & ~t.base.cerrado
@@ -284,7 +288,7 @@ def fijar_celdas(t: Turno, p: PedidoFijarCeldas) -> Resultado:
     pedidos = {**{m: p.cada_mes for m in abiertos}, **p.valores}
     periodos = [x for x in p.periodos if not pedidos or x.total is not None or x.crecimiento_pct is not None]
     if not pedidos and not periodos:
-        raise Aviso(FALTA_CIFRA)
+        raise Pregunta(FALTA_CIFRA)
     entidad = _entidad(t, p)
     valores: dict[int, float] = {m: v / 100 if p.variable == "participacion" else v for m, v in pedidos.items()}
     partes = [_describir(p.variable, valores)] if valores else []
@@ -312,10 +316,10 @@ def copiar_forecast(t: Turno, p: PedidoCopiarForecast) -> Resultado:
     todo = p.todas and not DICE_TODO.isdisjoint(palabras(t.mensaje))
     pedidas = list(VARIABLES) if todo else [v for v in VARIABLES if v in p.variables]
     if not pedidas or (p.todas and not todo):
-        raise Aviso(FALTA_VARIABLE)
+        raise Pregunta(FALTA_VARIABLE)
     if {"participacion", "evacuacion"} <= set(pedidas):
         if "mercado" not in pedidas:
-            raise Aviso("La participación y la evacuación no se fijan a la vez: una se calcula de la otra. ¿Cuál copio?")
+            raise Pregunta("La participación y la evacuación no se fijan a la vez: una se calcula de la otra. ¿Cuál copio?")
         pedidas.remove("participacion")
     mercado = _si_la_nombro(t, p.mercado, t.mercados)
     mercados = [_mercado(t, mercado)] if mercado else t.mercados
@@ -350,7 +354,7 @@ def fijar_restriccion(t: Turno, p: PedidoFijarRestriccion) -> Resultado:
     if p.cobertura_historica and p.variable == "cobertura":
         valor = float(t.base.cob_hist[t.base.marcas.index(entidad)])
     elif p.valor is None:
-        raise Aviso(FALTA_CIFRA)
+        raise Pregunta(FALTA_CIFRA)
     else:
         valor = p.valor / 100 if p.variable == "participacion" else p.valor
     op = s.FijarRestriccion(tipo="fijar_restriccion", variable=p.variable, entidad=entidad, periodo=p.periodo, valor=valor, metodo=p.metodo)
@@ -475,7 +479,7 @@ def calcular_cobertura_historica(t: Turno, p: PedidoMarca) -> Resultado:
 
 
 def pedir_dato(_t: Turno, p: PedidoDato) -> Resultado:
-    raise Aviso({
+    raise (Aviso if p.falta == "no_disponible" else Pregunta)({
         "variable": FALTA_VARIABLE,
         "periodo_o_cifra": FALTA_CIFRA,
         "marcas_foco": ("Necesito las marcas foco con su cifra y el total línea, por ejemplo: "

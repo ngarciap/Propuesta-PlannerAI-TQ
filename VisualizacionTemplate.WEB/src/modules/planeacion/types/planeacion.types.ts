@@ -152,6 +152,7 @@ export interface AccionAsistente {
 export interface TurnoAnterior {
     mensaje: string;
     acciones: AccionAsistente[];
+    pregunta?: AccionAsistente['agente'];
 }
 
 export interface Navegacion {
@@ -180,6 +181,7 @@ export interface RespuestaAsistente {
     propuesta: Propuesta | null;
     viabilidad: Viabilidad | null;
     graficos: EspecificacionGrafico[];
+    pregunta?: AccionAsistente['agente'] | null;
     navegacion?: Navegacion | null;
     pendiente?: Encargo[];
 }

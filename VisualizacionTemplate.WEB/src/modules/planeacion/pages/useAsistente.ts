@@ -52,8 +52,12 @@ export interface EstadoAsistente {
 function historialDe(mensajes: Mensaje[]): TurnoAnterior[] {
     const turnos: TurnoAnterior[] = [];
     for (const m of mensajes) {
+        const turno = turnos.at(-1);
         if (m.autor === 'planner') turnos.push({ mensaje: m.texto, acciones: [] });
-        else turnos.at(-1)?.acciones.push(...(m.respuesta?.acciones ?? []));
+        else if (turno && m.respuesta) {
+            turno.acciones.push(...m.respuesta.acciones);
+            if (m.respuesta.pregunta) turno.pregunta = m.respuesta.pregunta;
+        }
     }
     return turnos.slice(-TURNOS_DE_HISTORIAL);
 }

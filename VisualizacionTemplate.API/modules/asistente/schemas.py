@@ -29,6 +29,7 @@ Mensaje = Annotated[str, Field(min_length=1, max_length=500)]
 class TurnoAnterior(BaseModel):
     mensaje: Mensaje
     acciones: Annotated[list[Accion], Field(max_length=MAX_ACCIONES)] = Field(default_factory=list)
+    pregunta: Optional[Agente] = Field(None, description="agente que quedó esperando un dato del Planner")
 
 
 class SeleccionVisible(BaseModel):
@@ -105,5 +106,6 @@ class RespuestaAsistente(BaseModel):
     propuesta: Optional[Propuesta] = None
     viabilidad: Optional[Viabilidad] = None
     graficos: list[EspecificacionGrafico] = Field(default_factory=list)
+    pregunta: Optional[Agente] = Field(None, description="agente que preguntó un dato que falta; vuelve en el historial")
     navegacion: Optional[Navegacion] = None
     pendiente: Encargos = Field(default_factory=list, description="resto de la orden: se envía de nuevo en encargos cuando cargue el plan de la navegación")

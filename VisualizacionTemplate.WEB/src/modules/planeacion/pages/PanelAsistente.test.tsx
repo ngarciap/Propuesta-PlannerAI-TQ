@@ -123,10 +123,10 @@ describe('PanelAsistente', () => {
         expect(mensaje).toHaveBeenCalledWith({ pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 }, [], 'fija la participación', { mercado: 'M1', escenario: null });
     });
 
-    it('RN-137 cada mensaje lleva los seis anteriores con lo que hizo el asistente, sin sus respuestas', async () => {
+    it('RN-137 RN-147 cada mensaje lleva los seis anteriores con lo que hizo el asistente, sin sus respuestas', async () => {
         const accion = { agente: 'planificador' as const, herramienta: 'pedir_dato', parametros: { falta: 'variable' } };
         const mensaje = vi.spyOn(planeacionService, 'mensaje')
-            .mockResolvedValue({ texto: '¿Qué variable?', acciones: [accion], propuesta: null, viabilidad: null, graficos: [] });
+            .mockResolvedValue({ texto: '¿Qué variable?', acciones: [accion], propuesta: null, viabilidad: null, graficos: [], pregunta: 'planificador' });
         await montar();
         await waitFor(() => expect(screen.getByTestId('asistente-contexto')).toHaveTextContent('2027'));
 
@@ -136,7 +136,7 @@ describe('PanelAsistente', () => {
         }
 
         expect(mensaje.mock.calls[0][3]).toEqual({ mercado: 'M1', escenario: null });
-        expect(mensaje.mock.lastCall![3]?.historial).toEqual([1, 2, 3, 4, 5, 6].map((i) => ({ mensaje: `mensaje ${i}`, acciones: [accion] })));
+        expect(mensaje.mock.lastCall![3]?.historial).toEqual([1, 2, 3, 4, 5, 6].map((i) => ({ mensaje: `mensaje ${i}`, acciones: [accion], pregunta: 'planificador' })));
     });
 
     it('CA-02-01 lo pedido desde SO Móvil deja la cifra pendiente en amarillo y el informe recalculado', async () => {
