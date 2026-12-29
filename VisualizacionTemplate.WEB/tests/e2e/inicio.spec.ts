@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { abrirMenu } from './menu';
 
 test.describe('Inicio', () => {
     test('el Planner entra a SOMóvil desde su tarjeta', async ({ page }) => {
@@ -52,6 +53,7 @@ test.describe('Inicio', () => {
             ['Visuales Presidencia', 'visuales-presidencia'],
             ['Patrón de Diapositivas', 'patron-de-diapositivas', 'patron-diapositivas', 'Configuración'],
         ]) {
+            await abrirMenu(page);
             await page.getByTestId(`layout-sidebar-nav-child-${id}`).click();
             await expect(page).toHaveURL(new RegExp(`/${ruta}$`));
             await expect(page.getByTestId('layout-header-title')).toHaveText(`${grupo} > ${titulo}`);

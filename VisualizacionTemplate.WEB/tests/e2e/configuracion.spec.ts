@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { abrirMenu } from './menu';
 
 const BLANCO = 'rgb(255, 255, 255)';
 const COLOR = 'rgb(218, 238, 243)';
 
 async function fijarCorte(page: Page, periodo: string) {
+    await abrirMenu(page);
     await page.getByTestId('layout-sidebar-nav-child-configuracion-meses').click();
     await page.getByTestId('configuracion-corte-periodo').selectOption(periodo);
     await page.getByTestId('configuracion-corte-guardar').click();
@@ -11,12 +13,14 @@ async function fijarCorte(page: Page, periodo: string) {
 }
 
 async function abrirSoMovil(page: Page) {
+    await abrirMenu(page);
     await page.getByTestId('layout-sidebar-nav-child-somovil').click();
     await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
 }
 
 test('CA-07-01 CA-07-02 el Administrador mueve el corte y las pantallas de planeación lo siguen', async ({ page }) => {
     await page.goto('/');
+    await abrirMenu(page);
     await page.getByTestId('layout-sidebar-nav-child-configuracion-meses').click();
     await expect(page.getByTestId('configuracion-corte-real')).toHaveText('enero a octubre de 2026');
     await expect(page.getByTestId('configuracion-corte-estimado')).toHaveText('noviembre a diciembre de 2026');
@@ -36,6 +40,7 @@ test('CA-07-01 CA-07-02 el Administrador mueve el corte y las pantallas de plane
         await expect(page.getByTestId('somovil-real-m9')).toHaveText('0');
         await expect(page.getByTestId('somovil-pron_0-m9')).not.toHaveText('0');
 
+        await abrirMenu(page);
         await page.getByTestId('layout-sidebar-nav-child-grafica').click();
         await expect(page.getByText('Cierre Mercados').locator('..')).toContainText('ago-26');
     } finally {

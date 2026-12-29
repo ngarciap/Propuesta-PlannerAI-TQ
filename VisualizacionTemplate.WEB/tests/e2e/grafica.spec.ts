@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { abrirMenu } from './menu';
 
 test.describe('Gráfica', () => {
     test('CA-11-05 CA-11-08 CA-11-10 el Planner planea sobre la gráfica, guarda y SO Móvil muestra lo mismo', async ({ page }) => {
         await page.goto('/');
+        await abrirMenu(page);
         await page.getByTestId('layout-sidebar-nav-child-grafica').click();
         const informe = page.getByTestId('planeacion-grafica-informe');
         await expect(informe).toHaveAttribute('data-estado', 'listo');
@@ -29,6 +31,7 @@ test.describe('Gráfica', () => {
         await page.getByTestId('grafica-guardar').click();
         await expect(page.getByTestId('grafica-guardar')).toHaveText(/Guardar$/);
 
+        await abrirMenu(page);
         await page.getByTestId('layout-sidebar-nav-child-somovil').click();
         await expect(page.getByTestId('planeacion-somovil-informe')).toHaveAttribute('data-estado', 'listo');
         await page.getByTestId('somovil-linea').selectOption('Cuidado personal');
@@ -43,11 +46,13 @@ test.describe('Gráfica', () => {
         await expect(page.getByTestId('somovil-escenario')).toHaveValue('PPTO');
         await page.getByTestId('somovil-escenario').selectOption('2DA. REV.');
 
+        await abrirMenu(page);
         await page.getByTestId('layout-sidebar-nav-child-grafica').click();
         await expect(page.getByTestId('grafica-escenario')).toHaveValue('2DA. REV.');
         await expect(page.getByTestId('planeacion-grafica-informe')).toContainText('Mcdo II Rev');
         await page.getByTestId('grafica-escenario').selectOption('4TA. REV.');
 
+        await abrirMenu(page);
         await page.getByTestId('layout-sidebar-nav-child-somovil').click();
         await expect(page.getByTestId('somovil-escenario')).toHaveValue('4TA. REV.');
 
@@ -57,6 +62,7 @@ test.describe('Gráfica', () => {
 
     test('CA-11-14 CA-11-15 el Planner pasa entre SO Móvil y la Gráfica con los mismos filtros y sin perder lo digitado', async ({ page }) => {
         const irA = async (enlace: string, informe: string) => {
+            await abrirMenu(page);
             await page.getByTestId(`layout-sidebar-nav-child-${enlace}`).click();
             await expect(page.getByTestId(informe)).toHaveAttribute('data-estado', 'listo');
             await expect(page.getByTestId('sin-guardar')).toBeHidden();
@@ -141,8 +147,10 @@ test.describe('Gráfica', () => {
         await page.goto('/grafica');
         await expect(page.getByTestId('grafica-chart')).toHaveAttribute('data-estado', 'listo');
 
-        await page.getByTestId('layout-header-menu-button').click();
         const chart = page.getByTestId('grafica-chart');
+        await abrirMenu(page);
+        await expect.poll(async () => (await chart.boundingBox())!.width).toBeLessThan(1700);
+        await page.getByTestId('layout-header-menu-button').click();
         const marco = async () => (await chart.boundingBox())!.width - (await chart.locator('svg').boundingBox())!.width;
         await expect.poll(async () => (await chart.boundingBox())!.width).toBeGreaterThan(1700);
         await expect.poll(marco).toBeLessThan(1);

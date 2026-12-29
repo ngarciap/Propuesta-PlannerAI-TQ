@@ -21,15 +21,17 @@ interface MainLayoutProps {
 export const MainLayout = ({ asistente, voz, chats }: MainLayoutProps) => {
     const [isMobile, setIsMobile] = useState(esMovil);
     const [asistenteAbierto, setAsistenteAbierto] = useState(() => localStorage.getItem(ASISTENTE_ABIERTO) === 'true');
-    const [sidebarCollapsed, setSidebarCollapsed] = useState(esMovil);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
     const [isNotificationOpen, setNotificationOpen] = useState(false);
     const titulo = tituloDeRuta(useLocation().pathname);
 
     useEffect(() => {
+        let movil = esMovil();
         const alCambiarTamano = () => {
-            const movil = esMovil();
+            if (esMovil() === movil) return;
+            movil = !movil;
             setIsMobile(movil);
-            setSidebarCollapsed(movil);
+            setSidebarCollapsed(true);
         };
         window.addEventListener('resize', alCambiarTamano);
         return () => window.removeEventListener('resize', alCambiarTamano);

@@ -59,8 +59,39 @@ describe('MainLayout', () => {
         expect(document.title).toBe(nombreApp);
     });
 
+    it('en escritorio el menú empieza colapsado en íconos y sigue como lo dejó el usuario al navegar', async () => {
+        montar('/');
+        const menu = screen.getByTestId('layout-sidebar-container');
+        expect(menu).toHaveClass('w-20');
+
+        await userEvent.click(screen.getByTestId('layout-sidebar-nav-link-inicio'));
+        expect(menu).toHaveClass('w-20');
+
+        await userEvent.click(screen.getByTestId('layout-header-menu-button'));
+        await userEvent.click(await screen.findByTestId('layout-sidebar-nav-child-healthcheck'));
+        expect(menu).toHaveClass('w-72');
+    });
+
+    it('al cambiar el tamaño de la ventana conserva el menú, y lo cierra al pasar entre escritorio y móvil', async () => {
+        montar('/');
+        const menu = screen.getByTestId('layout-sidebar-container');
+        anchoDeVentana(1100);
+        expect(menu).toHaveClass('w-20');
+
+        await userEvent.click(screen.getByTestId('layout-header-menu-button'));
+        anchoDeVentana(1280);
+        expect(menu).toHaveClass('w-72');
+
+        anchoDeVentana(500);
+        expect(menu).toHaveClass('-translate-x-full');
+        await userEvent.click(screen.getByTestId('layout-header-menu-button'));
+        anchoDeVentana(1280);
+        expect(menu).toHaveClass('w-20');
+    });
+
     it('navega desde el menú y colapsa la barra lateral', async () => {
         montar('/');
+        await userEvent.click(screen.getByTestId('layout-header-menu-button'));
 
         await userEvent.click(await screen.findByTestId('layout-sidebar-nav-child-healthcheck'));
         expect(screen.getByText('diagnóstico')).toBeInTheDocument();
@@ -72,6 +103,7 @@ describe('MainLayout', () => {
     it('un clic en la parte blanca del menú lo colapsa o lo abre, pero no al tocar una opción', async () => {
         montar('/');
         const menu = await screen.findByTestId('layout-sidebar-container');
+        await userEvent.click(screen.getByTestId('layout-header-menu-button'));
 
         await userEvent.click(await screen.findByTestId('layout-sidebar-nav-child-healthcheck'));
         expect(menu).toHaveClass('w-72');
@@ -139,9 +171,10 @@ describe('MainLayout', () => {
         expect(textos('child')).toEqual(hijos);
     });
 
-    it('los grupos empiezan abiertos y se pliegan y despliegan', async () => {
+    it('al abrir el menú los grupos están desplegados, y se pliegan y despliegan', async () => {
         montar('/');
         const grupo = await screen.findByTestId('layout-sidebar-nav-group-configuracion');
+        await userEvent.click(screen.getByTestId('layout-header-menu-button'));
         const opciones = screen.getByTestId('layout-sidebar-nav-child-healthcheck').closest('.overflow-hidden');
         expect(grupo).toHaveAttribute('aria-expanded', 'true');
         expect(opciones).not.toHaveAttribute('inert');
@@ -157,6 +190,7 @@ describe('MainLayout', () => {
     it('con el menú colapsado, un clic en un grupo plegado abre el menú y lo despliega', async () => {
         montar('/');
         const grupo = await screen.findByTestId('layout-sidebar-nav-group-configuracion');
+        await userEvent.click(screen.getByTestId('layout-header-menu-button'));
         await userEvent.click(grupo);
         await userEvent.click(screen.getByTestId('layout-header-menu-button'));
         expect(screen.getByTestId('layout-sidebar-container')).toHaveClass('w-20');

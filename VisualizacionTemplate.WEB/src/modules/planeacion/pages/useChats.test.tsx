@@ -145,6 +145,7 @@ describe('chats', () => {
     it('RN-150 renombra y elimina con confirmación, sin colapsar el menú', async () => {
         vi.mocked(planeacionService.chats).mockResolvedValue([guardado(1), guardado(2)]);
         await montar();
+        await userEvent.click(screen.getByTestId('layout-header-menu-button'));
         await userEvent.click(await screen.findByTestId('chats-opciones-1'));
         await userEvent.click(screen.getByTestId('chats-renombrar-1'));
         await userEvent.clear(screen.getByTestId('chats-dialogo-nombre'));

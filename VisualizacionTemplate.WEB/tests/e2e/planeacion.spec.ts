@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { abrirMenu } from './menu';
 
 test.describe('Espacio de planeación', () => {
     test('el Planner fija una cifra, le pide otra al asistente y la revierte', async ({ page }) => {
         await page.goto('/');
+        await abrirMenu(page);
         await page.getByTestId('layout-sidebar-nav-child-tabla').click();
 
         const cuadricula = page.getByTestId('planeacion-cuadricula');

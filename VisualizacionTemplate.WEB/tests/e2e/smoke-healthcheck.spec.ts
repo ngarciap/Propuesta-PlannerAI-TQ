@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { abrirMenu } from './menu';
 
 test.describe('HealthCheck', { tag: '@smoke' }, () => {
     test('llega al diagnóstico desde el menú', async ({ page }) => {
         await page.goto('/');
 
+        await abrirMenu(page);
         await page.getByTestId('layout-sidebar-nav-child-healthcheck').click();
 
         await expect(page).toHaveURL(/\/healthcheck$/);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { abrirMenu } from './menu';
 
 const guardado = (page: Page) => page.waitForResponse((r) => r.url().includes('/Asistente/conversaciones/') && r.request().method() === 'PUT'
     && r.request().postDataJSON().mensajes.at(-1).autor === 'asistente' && r.ok());
@@ -24,6 +25,7 @@ test('CA-02-22 CA-02-23 CA-02-24 seis chats dejan cinco, se reabren al recargar 
     await page.reload();
     await expect(titulos).toHaveText(cinco);
     await expect(page.getByTestId('asistente-mensaje-0')).toContainText('¿Cómo está el mercado? 6');
+    await abrirMenu(page);
     await page.getByTestId('chats-abrir-4').click();
     await expect(page.getByTestId('asistente-mensaje-0')).toContainText('¿Cómo está el mercado? 2');
     await expect(page.getByTestId('asistente-mensaje-1-agente')).toHaveText('Analista → Consultar mercado');

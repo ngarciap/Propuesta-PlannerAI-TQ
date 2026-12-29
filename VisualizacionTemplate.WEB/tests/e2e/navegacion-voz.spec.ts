@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { abrirMenu } from './menu';
 import { dictar } from './voz-falsa';
 
 const boton = (page: Page) => page.getByTestId('layout-header-asistente-button');
@@ -64,6 +65,7 @@ test.describe('Navegación por voz', () => {
     test('CA-01-04 CA-09-34 la Tabla abre con los filtros de SOMóvil, sin aviso y con lo digitado', async ({ page }) => {
         await digitarEnero(page);
         const mercado = await page.getByTestId('somovil-mercado').inputValue();
+        await abrirMenu(page);
         await page.getByTestId('layout-sidebar-nav-child-tabla').click();
 
         await expect(page.getByTestId('planeacion-cuadricula')).toHaveAttribute('data-estado', 'listo');
@@ -73,6 +75,7 @@ test.describe('Navegación por voz', () => {
 
         await page.getByTestId('planeacion-deshacer').click();
         await page.getByTestId('contexto-mercado').selectOption('');
+        await abrirMenu(page);
         await page.getByTestId('layout-sidebar-nav-child-grafica').click();
         await expect(page.getByTestId('grafica-mercado')).toHaveValue('');
     });
