@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Chart } from '../../../components/Common/Chart';
-import { etiquetaMes, mostrarCifra, opcionGrafica, unidad } from '../services/grafica';
+import { etiquetaMes, mostrarCifra, opcionGrafica, TRANSICION, unidad, type EstadoForecast } from '../services/grafica';
 import { planeacionService } from '../services/PlaneacionService';
 import type { SolicitudSoMovil } from '../types/planeacion.types';
 import { BotonesGuardado } from './BotonesGuardado';
@@ -14,7 +14,14 @@ export default function GraficaPage() {
         listas, filtros, informe: grafica, cargando, error, setError, estadoEdicion, editar, fijadosDe, pendientesDe,
         cambios, guardando, guardar, descartar, aviso,
     } = useInformeEditable(pedirGrafica, 'grafica', 'su participación');
-    const opcion = useMemo(() => grafica && opcionGrafica(grafica), [grafica]);
+    const [forecast, setForecast] = useState<EstadoForecast>('oculto');
+    const conForecast = forecast === 'visible';
+    const opcion = useMemo(() => grafica && opcionGrafica(grafica, forecast), [grafica, forecast]);
+    useEffect(() => {
+        if (forecast !== 'saliendo') return;
+        const fin = setTimeout(() => setForecast('oculto'), TRANSICION);
+        return () => clearTimeout(fin);
+    }, [forecast]);
 
     return (
         <div className="flex min-h-[calc(100dvh-130px)] flex-col space-y-3 p-4">
@@ -38,6 +45,10 @@ export default function GraficaPage() {
                     <section className="flex flex-wrap items-center gap-3 text-sm text-gray">
                         <BotonesGuardado prefijo="grafica" cambios={cambios} guardando={guardando}
                             puedeDeshacer={cambios > 0} onGuardar={() => void guardar()} onDeshacer={descartar} />
+                        <button type="button" data-testid="grafica-forecast" aria-pressed={conForecast} onClick={() => setForecast(conForecast ? 'saliendo' : 'visible')}
+                            className={`flex items-center gap-1.5 rounded-md border px-3 py-1 text-sm text-gray-fore transition-colors ${conForecast ? 'border-grafica-forecast bg-grafica-forecast/15' : 'border-gray-soft'}`}>
+                            <span aria-hidden="true" className="h-2 w-2 rotate-45 bg-grafica-forecast" /> Visualizar forecast
+                        </button>
                         <span data-testid="grafica-estado-edicion">{estadoEdicion}</span>
                     </section>
                     <section data-testid="planeacion-grafica-informe" data-estado={cargando ? 'cargando' : 'listo'} aria-busy={cargando}
@@ -55,7 +66,7 @@ export default function GraficaPage() {
                             <div className="relative max-h-[26cqw] min-h-[16cqw] flex-1">
                                 <Chart option={opcion} data-testid="grafica-chart" className="absolute inset-0 h-full rounded-none! border-0! shadow-none!" />
                             </div>
-                            <TablaGrafica grafica={grafica} fijadosDe={fijadosDe} pendientesDe={pendientesDe}
+                            <TablaGrafica grafica={grafica} conForecast={conForecast} fijadosDe={fijadosDe} pendientesDe={pendientesDe}
                                 onEditar={(variable, mes, valor) => editar(variable, mes, valor)} />
                             <footer className="flex justify-between px-1 pt-3 text-[0.65cqw] text-grafica-pie">
                                 <span><b>Fecha de generación</b>: {new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}</span>

@@ -40,6 +40,7 @@ ado: pendiente
 2. Digita la cifra de un mes del año siguiente en la tabla y confirma con Enter, que abre el mes siguiente; la gráfica se redibuja (RN-92). También copia y pega cifras entre celdas (RN-132).
 3. Borra una cifra digitada para volver al forecast.
 4. Guarda o deshace como en PAN-09 (RN-93, RN-94, RN-101).
+5. Enciende o apaga «Visualizar forecast» para comparar el plan con el forecast (RN-138).
 **Indicadores:** IND-01, IND-02 e IND-03 en barras, líneas y tabla; IND-18 en línea y tabla; IND-19 en líneas.
 **Escribe:** el plan del mes en el motor de PAN-01; al guardar, el plan en la base de datos con quién y cuándo.
 **Si falla:**
@@ -54,6 +55,7 @@ ado: pendiente
 - **RN-122** 🟩 Las dos filas que se planean llevan de fondo el tono claro de su variable en SO Móvil: mercado azul y participación rosado. Lo que está sin guardar se ve en amarillo.
 - **RN-123** 🟩 La gráfica aprovecha el alto libre de la pantalla: crece con ella y la tabla queda debajo; en pantallas bajas conserva un alto mínimo y la página se desplaza.
 - **RN-120** 🟩 La fila «Mcdo» queda vacía después del cierre — porque la presentación repite ahí la cifra de la revisión.
+- **RN-138** 🟩 «Visualizar forecast», apagado al abrir, agrega el forecast del mercado (barras naranjas) y de la participación de la marca elegida o del total TQ (rombos naranja oscuro), en los meses sin real y en el año siguiente. Es el forecast original: no cambia con lo digitado. Mientras se ve, la tabla lo muestra en dos filas al final, que no se digitan.
 
 **Insumo:** datos sintéticos con real hasta octubre de 2026.
 - **CA-11-01** Abre la pantalla → siete años, un espacio y los meses de jul-25 a dic-27, con cada columna de la tabla bajo su barra.
@@ -71,6 +73,9 @@ ado: pendiente
 - **CA-11-07** Digita «-5» → la celda queda en rojo y el plan no cambia.
 - **CA-11-08** Guarda mercado 88,0 en dic-27 → SO Móvil muestra 88.000 en diciembre de la Nueva Proyección y, con participación 25,0, una evacuación de 22.000.
 - **CA-11-14** Digita una cifra en SO Móvil y, sin guardar, abre la Gráfica → no hay aviso, la cifra sigue en amarillo y cuenta en «Guardar (N)»; al volver sigue igual y se guarda desde cualquiera de las dos. Ir a otra pantalla sí avisa (RN-101).
+- **CA-11-19** Enciende «Visualizar forecast» → aparecen las barras y los rombos de nov-26 a dic-27 y de «Año 2027», sin mover lo demás, y sus dos filas en la tabla; al apagarlo desaparecen.
+- **CA-11-20** Enciende «Visualizar forecast» → en un segundo las barras suben desde la base y los rombos aparecen de izquierda a derecha y las filas de la tabla se hacen visibles poco a poco; al apagarlo, en otro segundo ocurre lo contrario; digitar una cifra no repite la entrada, y no hay animación si el sistema pide reducir el movimiento.
+- **CA-11-21** Pasa el cursor sobre un mes → el recuadro se ve completo y lista solo las series con cifra en ese mes.
 
 ## Lo que no hace
 
@@ -90,3 +95,6 @@ ado: pendiente
 | 0.7 | 2026-12-28 | RN-116 y CA-11-16: la Gráfica muestra los estimados digitados | Pedido del Planner | — | Líder del proyecto |
 | 0.8 | 2026-12-28 | Digitar con el teclado como en Excel (RN-132): CA-11-17 y CA-11-18 | Pedido del Planner | — | Líder del proyecto |
 | 0.9 | 2026-12-28 | «Planeación Tabla» pasa a llamarse «Planeación Tabular» | Pedido del Planner | — | Líder del proyecto |
+| 0.10 | 2026-12-28 | «Visualizar forecast» en la gráfica: RN-138, CA-11-19 y CA-11-20 | Pedido del Planner | — | Líder del proyecto |
+| 0.11 | 2026-12-28 | RN-138, CA-11-19 y CA-11-20: filas del forecast en la tabla, rombos naranja oscuro y transición también al apagarlo | Pedido del Planner | — | Líder del proyecto |
+| 0.12 | 2026-12-28 | CA-11-21: el recuadro del cursor se ve completo. CA-11-20: las filas del forecast se desvanecen | Pedido del Planner | — | Líder del proyecto |

@@ -20,11 +20,14 @@ const SIMBOLO: Partial<Record<GrupoGrafica, string>> = {
     tq: `${LINEA} bg-grafica-tq`,
     obj_ppto: `${ROMBO} bg-grafica-tq`,
     obj_escenario: `${ROMBO} bg-grafica-obj-escenario`,
+    forecast: `${BARRA} bg-grafica-forecast`,
+    obj_forecast: `${ROMBO} bg-grafica-obj-forecast`,
 };
 const FONDO_COMPETIDOR = [
     'bg-grafica-serie-1', 'bg-grafica-serie-2', 'bg-grafica-serie-3', 'bg-grafica-serie-4', 'bg-grafica-serie-5',
     'bg-grafica-serie-6', 'bg-grafica-serie-7', 'bg-grafica-serie-8', 'bg-grafica-serie-9', 'bg-grafica-serie-10',
 ];
+const DESVANECER = 'transition-[opacity,visibility] duration-1000 *:transition-colors *:duration-1000 motion-reduce:transition-none motion-reduce:*:transition-none';
 const BORDE = 'border border-grafica-real';
 const CELDA = `${BORDE} h-[1.12cqw] p-0 text-center whitespace-nowrap`;
 
@@ -32,15 +35,19 @@ const idDe = (f: FilaGrafica) => (f.grupo === 'tq' || f.grupo === 'competidor' ?
 
 interface TablaGraficaProps {
     grafica: Grafica;
+    conForecast: boolean;
     fijadosDe: (variable: VariableSoMovil) => Set<number>;
     pendientesDe: (variable: VariableSoMovil) => Set<number>;
     onEditar: (variable: VariableSoMovil, mes: number, valor: number | null) => void;
 }
 
-export function TablaGrafica({ grafica, fijadosDe, pendientesDe, onEditar }: TablaGraficaProps) {
+export function TablaGrafica({ grafica, conForecast, fijadosDe, pendientesDe, onEditar }: TablaGraficaProps) {
     const simbolo = (f: FilaGrafica) => (f.grupo === 'competidor'
         ? `${LINEA} ${FONDO_COMPETIDOR[indiceDeCompetidor(grafica.filas, f)]}`
         : SIMBOLO[f.grupo] ?? '');
+
+    // Las filas del forecast ocultas guardan su lugar: si la tabla cambiara de alto, la gráfica se redimensionaría y cortaría su animación.
+    const claseForecast = `${DESVANECER} ${conForecast ? '' : 'invisible opacity-0 *:border-transparent'}`;
 
     const celdaDeMes = (f: FilaGrafica, periodo: string, i: number) => {
         const testId = `grafica-${idDe(f)}-${periodo}`;
@@ -78,8 +85,8 @@ export function TablaGrafica({ grafica, fijadosDe, pendientesDe, onEditar }: Tab
                 </tr>
             </thead>
             <tbody>
-                {grafica.filas.map((f) => (
-                    <tr key={idDe(f)} data-testid={`grafica-fila-${idDe(f)}`} className={FONDO_PLANEADO[f.grupo] ?? 'bg-white'}>
+                {[...grafica.filas, ...grafica.forecast].map((f) => (
+                    <tr key={idDe(f)} data-testid={`grafica-fila-${idDe(f)}`} className={`${FONDO_PLANEADO[f.grupo] ?? 'bg-white'} ${grafica.forecast.includes(f) ? claseForecast : ''}`}>
                         <th scope="row" className={`${BORDE} sticky left-0 z-10 h-[1.12cqw] overflow-hidden bg-inherit p-0 text-left font-normal whitespace-nowrap`}>
                             <span className="flex items-center gap-[0.1cqw]">
                                 <span aria-hidden="true" className="flex w-[0.45cqw] shrink-0 justify-center"><span className={simbolo(f)} /></span>

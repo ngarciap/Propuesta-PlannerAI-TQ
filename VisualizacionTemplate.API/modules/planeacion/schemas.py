@@ -220,7 +220,7 @@ class SoMovil(BaseModel):
 
 class FilaGrafica(BaseModel):
     grupo: Literal["real", "ppto", "escenario", "normalizada", "tq", "competidor", "resto", "total_tq",
-                   "obj_ppto", "obj_escenario"]
+                   "obj_ppto", "obj_escenario", "forecast", "obj_forecast"]
     nombre: str
     anual: list[Optional[float]] = Field(description="un valor por año de `anos`: promedio mensual o participación del año")
     mensual: list[Optional[float]] = Field(description="un valor por mes de `periodos`")
@@ -237,6 +237,7 @@ class Grafica(BaseModel):
     anos: list[int]
     periodos: list[str]
     filas: list[FilaGrafica]
+    forecast: list[FilaGrafica] = Field(description="mercado y participación del forecast sin lo digitado; se ven a pedido")
     tendencia_corta: list[Optional[float]]
     tendencia_larga: list[Optional[float]]
     tendencia_anual: list[Optional[float]]

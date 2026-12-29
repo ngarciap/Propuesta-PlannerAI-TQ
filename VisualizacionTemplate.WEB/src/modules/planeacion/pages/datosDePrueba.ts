@@ -54,5 +54,9 @@ export const GRAFICA_DE_PRUEBA: Grafica = {
         filaGrafica('obj_ppto', 'Marca A (Obj Ppto 2026)', 0.11, 6, 18),
         filaGrafica('obj_escenario', 'Marca A (Obj IV Rev)', 0.12, 15),
     ],
+    forecast: [
+        filaGrafica('forecast', 'Mcdo Forecast', 49_000, 16),
+        filaGrafica('obj_forecast', 'Marca A (Forecast)', 0.13, 16),
+    ],
     tendencia_corta: mensual(48_000, 3), tendencia_larga: mensual(47_500), tendencia_anual: Array(7).fill(44_000), total_ano: 540_000,
 };

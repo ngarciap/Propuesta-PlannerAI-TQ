@@ -188,4 +188,71 @@ test.describe('Gráfica', () => {
         await abrir();
         for (const [n, texto] of [[1, '11,1'], [2, '22,2'], [3, '33,3'], [5, '22,2']] as const) await expect(mes(n)).toHaveText(texto);
     });
+
+    test('CA-11-19 CA-11-20 el Planner enciende el forecast, que entra en naranja sin mover lo demás, y editar no repite la entrada', async ({ page }) => {
+        await page.goto('/grafica');
+        const chart = page.getByTestId('grafica-chart');
+        await expect(chart).toHaveAttribute('data-estado', 'listo');
+        const naranjas = chart.locator('svg path:is([fill="#F28C28"], [fill="#B83A00"])');
+        const grises = chart.locator('svg path[fill="#A6A6A6"]');
+        const formas = () => grises.evaluateAll((ps) => ps.map((p) => p.getAttribute('d')));
+        const altoMinimo = () => naranjas.evaluateAll((ps) => Math.min(...ps.map((p) => p.getBoundingClientRect().height)));
+        const antes = await formas();
+        await expect(naranjas).toHaveCount(0);
+        const fila = page.getByTestId('grafica-fila-forecast');
+        await expect(fila).toBeHidden();
+
+        await page.getByTestId('grafica-forecast').click();
+        await expect(chart).toHaveAttribute('data-estado', 'cargando');
+        await expect(chart).toHaveAttribute('data-estado', 'listo');
+        await expect(naranjas).toHaveCount(30);
+        expect(await formas()).toEqual(antes);
+        await expect(fila).toBeVisible();
+        await expect(fila).toHaveCSS('opacity', '1');
+        await expect(fila).toHaveCSS('transition-duration', '1s');
+        await expect(page.getByTestId('grafica-forecast-2026-11')).toHaveText(/\d,\d/);
+        await expect(page.getByTestId('grafica-obj_forecast-2026-11')).toHaveText(/\d,\d/);
+        const completo = await altoMinimo();
+
+        const enero = page.getByTestId('grafica-escenario-2027-01');
+        await enero.click();
+        await page.getByTestId('grafica-escenario-2027-01-input').fill('70,0');
+        await page.getByTestId('grafica-escenario-2027-01-input').press('Enter');
+        await expect(enero).toHaveClass(/bg-pending-soft/);
+        await expect(naranjas).toHaveCount(30);
+        expect(await altoMinimo()).toBeGreaterThan(completo / 2);
+
+        await page.getByTestId('grafica-forecast').click();
+        await expect(naranjas).toHaveCount(30);
+        await expect(naranjas).toHaveCount(0);
+        await expect(fila).toBeHidden();
+    });
+
+    test('CA-11-21 el recuadro de un mes se ve completo y solo con las series que tienen cifra', async ({ page }) => {
+        await page.setViewportSize({ width: 1920, height: 1000 });
+        await page.goto('/grafica');
+        const chart = page.getByTestId('grafica-chart');
+        await expect(chart).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('grafica-forecast').click();
+        await expect(chart).toHaveAttribute('data-estado', 'cargando');
+        await expect(chart).toHaveAttribute('data-estado', 'listo');
+        const recuadro = page.locator('.grafica-recuadro');
+        const senalar = async (mes: string) => {
+            const celda = (await page.getByTestId(`grafica-real-${mes}`).boundingBox())!;
+            const caja = (await chart.boundingBox())!;
+            await page.mouse.move(celda.x + celda.width / 2, caja.y + 60);
+        };
+
+        await senalar('2026-12');
+        await expect(recuadro).toContainText('dic-26');
+        await expect(recuadro).toContainText('Mcdo Forecast');
+        await expect(recuadro).toContainText('Marca C (Forecast)');
+        await expect(recuadro).not.toContainText('Competidor');
+        await expect(recuadro.getByText('Marca C (Forecast)')).toBeInViewport({ ratio: 1 });
+
+        await senalar('2026-10');
+        await expect(recuadro).toContainText('oct-26');
+        await expect(recuadro).toContainText('Competidor');
+        await expect(recuadro.getByText('Tendencia de corto plazo')).toBeInViewport({ ratio: 1 });
+    });
 });

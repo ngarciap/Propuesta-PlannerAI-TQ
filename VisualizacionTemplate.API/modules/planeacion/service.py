@@ -926,11 +926,12 @@ def grafica(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.Grafica:
         return np.where(eje < cierre, tabla["real"], np.where(eje < siguiente, tabla["escenario"], np.nan))
 
     filas: list[s.FilaGrafica] = []
+    forecast: list[s.FilaGrafica] = []
 
     def fila(grupo: str, nombre: str, valores: np.ndarray, denominador: np.ndarray | None = None, anual: np.ndarray | None = None,
-             editable: bool = False) -> None:
+             editable: bool = False, destino: list[s.FilaGrafica] = filas) -> None:
         mensual = valores if denominador is None else _dividir(valores, denominador)
-        filas.append(s.FilaGrafica(
+        destino.append(s.FilaGrafica(
             grupo=grupo, nombre=nombre, editable=editable, mensual=_lista(mensual[visibles]),
             anual=_lista(_por_ano(valores, denominador) if anual is None else anual),
         ))
@@ -977,10 +978,19 @@ def grafica(df: pd.DataFrame, sol: s.SolicitudSoMovil) -> s.Grafica:
     fila("obj_ppto", f"{nombre_foco} (Obj Ppto {ano})", presupuesto(foco), mercado_ppto)
     fila("obj_escenario", f"{nombre_foco} (Obj {nombre_escenario})", evacuacion_objetivo, mercado_objetivo, editable=sol.marca is not None)
 
+    mercado_fcst, evacuacion_fcst = (np.where(eje >= cierre, tabla["fcst"], np.nan) for tabla in (mercado, foco))
+
+    def solo_ano_siguiente(anual: np.ndarray) -> np.ndarray:
+        return np.where(np.arange(len(anual)) == ANOS_HISTORIA + 1, anual, np.nan)
+
+    fila("forecast", "Mcdo Forecast", mercado_fcst, anual=solo_ano_siguiente(_por_ano(mercado_fcst)), destino=forecast)
+    fila("obj_forecast", f"{nombre_foco} (Forecast)", evacuacion_fcst, mercado_fcst,
+         anual=solo_ano_siguiente(_por_ano(evacuacion_fcst, mercado_fcst)), destino=forecast)
+
     anual = _por_ano(mercado_estimado)
     return s.Grafica(
         ano=ano, mes_corte=f.corte, escenario=sol.escenario, linea_del_mercado=f.linea_del_mercado, mercados=f.mercados, marcas=f.marcas,
-        anos=list(range(ano - ANOS_HISTORIA, ano + 2)), periodos=periodos[visibles], filas=filas,
+        anos=list(range(ano - ANOS_HISTORIA, ano + 2)), periodos=periodos[visibles], filas=filas, forecast=forecast,
         tendencia_corta=_lista(_tendencia(mercado["real"], MESES_TENDENCIA_CORTA)[visibles]),
         tendencia_larga=_lista(_tendencia(mercado["real"], MESES_TENDENCIA_LARGA)[visibles]),
         tendencia_anual=_lista(np.where(np.isfinite(anual), _tendencia(anual, len(anual)), np.nan)),

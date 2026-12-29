@@ -180,7 +180,7 @@ export interface SolicitudSoMovil extends Filtros {
 }
 
 export type GrupoGrafica = 'real' | 'ppto' | 'escenario' | 'normalizada' | 'tq' | 'competidor' | 'resto' | 'total_tq'
-    | 'obj_ppto' | 'obj_escenario';
+    | 'obj_ppto' | 'obj_escenario' | 'forecast' | 'obj_forecast';
 
 export interface FilaGrafica {
     grupo: GrupoGrafica;
@@ -200,6 +200,7 @@ export interface Grafica {
     anos: number[];
     periodos: string[];
     filas: FilaGrafica[];
+    forecast: FilaGrafica[];
     tendencia_corta: (number | null)[];
     tendencia_larga: (number | null)[];
     tendencia_anual: (number | null)[];

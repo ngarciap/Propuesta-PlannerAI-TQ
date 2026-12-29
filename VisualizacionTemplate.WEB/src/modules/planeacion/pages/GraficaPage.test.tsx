@@ -6,7 +6,9 @@ import type { Grafica, SolicitudSoMovil } from '../types/planeacion.types';
 import { GRAFICA_DE_PRUEBA } from './datosDePrueba';
 import GraficaPage from './GraficaPage';
 
-vi.mock('../../../components/Common/Chart', () => ({ Chart: () => <div data-testid="grafica-chart" /> }));
+vi.mock('../../../components/Common/Chart', () => ({
+    Chart: ({ option }: { option: { series: { name: string }[] } }) => <div data-testid="grafica-chart">{option.series.map((s) => s.name).join(' | ')}</div>,
+}));
 
 const EDITABLE_CON: Partial<Record<string, 'mercado' | 'marca'>> = { escenario: 'mercado', obj_escenario: 'marca' };
 
@@ -133,5 +135,29 @@ describe('GraficaPage', () => {
         await usuario.keyboard('{Enter}');
 
         await waitFor(() => expect(ultima().planes[0]?.operaciones).toMatchObject([{ valores: { 1: 60_500 } }, { valores: { 2: 60_500 } }]));
+    });
+
+    it('CA-11-19 el botón muestra y oculta el forecast en la gráfica y en la tabla sin consultar de nuevo', async () => {
+        await filtrar();
+        const boton = await screen.findByTestId('grafica-forecast');
+        const consultas = vi.mocked(planeacionService.grafica).mock.calls.length;
+        expect(boton).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getByTestId('grafica-chart')).not.toHaveTextContent('Forecast');
+        const filas = ['grafica-fila-forecast', 'grafica-fila-obj_forecast'].map((id) => screen.getByTestId(id));
+        for (const f of filas) expect(f).toHaveClass('invisible');
+
+        await userEvent.click(boton);
+        expect(boton).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByTestId('grafica-chart')).toHaveTextContent('Mcdo Forecast | Marca A (Forecast)');
+        for (const f of filas) expect(f).not.toHaveClass('invisible');
+        expect(screen.getByTestId('grafica-forecast-2027-01')).toHaveTextContent('49,0');
+        expect(screen.getByTestId('grafica-obj_forecast-2027-01')).toHaveTextContent('13,0');
+
+        await userEvent.click(boton);
+        expect(boton).toHaveAttribute('aria-pressed', 'false');
+        for (const f of filas) expect(f).toHaveClass('invisible');
+        expect(screen.getByTestId('grafica-chart')).toHaveTextContent('Mcdo Forecast');
+        await waitFor(() => expect(screen.getByTestId('grafica-chart')).not.toHaveTextContent('Forecast'), { timeout: 2000 });
+        expect(planeacionService.grafica).toHaveBeenCalledTimes(consultas);
     });
 });

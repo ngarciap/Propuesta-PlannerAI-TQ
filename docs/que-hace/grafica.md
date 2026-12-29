@@ -12,6 +12,13 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
 - **Series:** barras de mercado real, PPTO y escenario; una línea por marca (todas las de TQ, en rojo, y competidores hasta completar
   diez); Vta Normalizada; rombos de los objetivos de participación; y las tendencias de corto (13 meses) y largo plazo (36 meses). El
   resto de competidores y el total TQ solo van en la tabla.
+- **Forecast:** el botón «Visualizar forecast», apagado al abrir, agrega barras naranjas de mercado y rombos naranja oscuro de participación (marca elegida o total TQ)
+  en los meses sin real y en el año siguiente. En un segundo las barras suben y los rombos aparecen de izquierda a derecha, y al apagarlo ocurre lo
+  contrario, salvo que el sistema pida reducir el movimiento. No cambia con lo digitado. Mientras se ve, la tabla muestra sus dos filas al final, que aparecen y se van
+  desvaneciéndose en el mismo segundo; al
+  ocultarse, su espacio queda en blanco para que la gráfica no cambie de alto. Como el plan parte del forecast, en el
+  año siguiente ambos coinciden hasta que se digita.
+- **Recuadro del cursor:** lista solo las series con cifra en ese mes o año; si es más alto que la gráfica, se extiende sobre la tabla.
 - **Unidades:** mercado en miles de la unidad de la fuente con un decimal; participación en puntos, sin %.
 - **Edición:** en la tabla, de enero a diciembre del año siguiente: el mercado con un mercado filtrado, y la participación
   objetivo con una marca. La evacuación no aparece en esta pantalla: es el resultado del plan y se ve en SO Móvil. Si la evacuación de un mes se digitó en SO
@@ -34,6 +41,7 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
 - `POST /api/Planeacion/grafica` recibe los mismos filtros y planes de `/so-movil` y devuelve los
   ejes, las filas ya calculadas y las tendencias. El navegador no calcula cifras: solo escala, da formato y dibuja.
 - `services/grafica.ts` arma las opciones de ECharts y el formato; `pages/TablaGrafica.tsx`, la tabla; `pages/GraficaPage.tsx`, la página.
+- El forecast viene en la misma respuesta, en `forecast`, aparte de las demás filas: encenderlo no consulta al servidor.
 - Los filtros compartidos viven en `pages/usePlanes.ts`, junto a los planes.
 - `pages/useInformeEditable.tsx` lleva las listas de filtros, la consulta y la edición, y lo comparten SO Móvil y esta pantalla.
 - La alineación depende de que el margen de la gráfica y el ancho de la columna de nombres usen los mismos porcentajes en

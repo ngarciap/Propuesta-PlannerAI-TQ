@@ -201,3 +201,15 @@ def test_ca_11_16_los_estimados_digitados_mueven_el_escenario_y_el_promedio_del_
     assert cambio("tq", "Marca B") > 0 > cambio("tq", "Marca A")
     assert [mes(g, fila(g, x), "2026-11") for x in ("ppto", "obj_ppto")] == [mes(antes, fila(antes, x), "2026-11") for x in ("ppto", "obj_ppto")]
     assert mes(g, fila(g, "escenario"), "2026-12") == 4004.0
+
+
+def test_ca_11_19_el_forecast_va_en_los_meses_abiertos_y_no_cambia_con_lo_digitado(datos):
+    g = graficar(datos, fijar("mercado", "M1", 5000.0), fijar("participacion", "Marca A", 0.3), mercado="M1", marca="Marca A")
+    mercado, participacion = g.forecast
+
+    assert (mercado.nombre, participacion.nombre) == ("Mcdo Forecast", "Marca A (Forecast)")
+    assert mercado.mensual == [None] * 16 + [2000.0] * 14
+    assert participacion.mensual == [None] * 16 + [pytest.approx(0.2)] * 14
+    assert mercado.anual == [None] * 6 + [2000.0]
+    assert participacion.anual == [None] * 6 + [pytest.approx(0.2)]
+    assert graficar(datos).forecast[1].nombre == "Total TQ (Forecast)"
