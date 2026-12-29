@@ -25,6 +25,17 @@ test.describe('Herramientas del asistente', () => {
         await expect(page.getByTestId('herramienta-explicar_forecast')).toBeVisible();
     });
 
+    test('en un celular angosto las tarjetas caben en la pantalla', async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 720 });
+        await page.goto('/herramientas');
+        for (const grupo of ['Análisis', 'Explicabilidad del forecast']) {
+            await page.getByTestId(`herramientas-tab-${grupo}`).click();
+            const panel = page.getByTestId(`herramientas-familia-${grupo}`);
+            await expect(panel).toBeVisible();
+            expect(await panel.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+        }
+    });
+
     for (const [grupo, nombre, explicacion] of [
         ['Navegación', 'navegar', 'Lleva al Planner a otra pantalla'],
         ['Análisis', 'analizar_competidores', 'Compara la participación de cada competidor'],

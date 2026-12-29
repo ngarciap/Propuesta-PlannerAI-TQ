@@ -49,14 +49,14 @@ export default function HerramientasPage() {
             </div>
             <section key={familia} id="herramientas-panel" role="tabpanel" aria-labelledby={`herramientas-tab-${familias.indexOf(familia)}`}
                 data-testid={`herramientas-familia-${familia}`}>
-                <ul className="grid gap-3 md:grid-cols-2">
+                <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {catalogo.herramientas.filter((h) => h.familia === familia).map((h) => {
                         const detalle = DETALLES[h.nombre];
                         return (
                             <li key={h.nombre} data-testid={`herramienta-${h.nombre}`} data-estado={h.estado} tabIndex={detalle && 0}
                                 className={`p-4 rounded-lg border border-gray-soft bg-white ${detalle ? 'group' : ''}`}>
                                 <div className="flex items-center justify-between gap-2">
-                                    <code className="font-semibold text-gray-fore">{h.nombre}</code>
+                                    <code className="min-w-0 break-words font-semibold text-gray-fore">{h.nombre}</code>
                                     <span className={`px-2 py-0.5 text-xs font-semibold rounded-full border ${h.estado === 'disponible'
                                         ? 'bg-success-soft text-success border-success-soft' : 'bg-gray-soft text-gray border-gray-soft'}`}>
                                         {h.estado === 'disponible' ? 'Disponible' : 'Planeada'}
