@@ -107,7 +107,9 @@ class PedidoFijarCeldas(ConFiltros):
 
 
 class PedidoCopiarForecast(ConFiltros):
-    variables: list[s.Variable] = Field(default_factory=list, description="Las que nombra el mensaje; vacío si no nombra ninguna")
+    variables: list[s.Variable] = Field(
+        default_factory=list, description="Las que nombra el mensaje; vacío si no nombra ninguna. «El forecast del mercado», sin decir cuál, "
+                                          "nombra la variable mercado; «de Antigripales» o «de Marca C» no nombra ninguna")
     todas: bool = Field(False, description="true solo si el mensaje dice «todas» o «todo»")
     mercado: Mercado = None
     marca: Marca = None
