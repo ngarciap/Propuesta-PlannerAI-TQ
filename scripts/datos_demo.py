@@ -129,7 +129,7 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
 
 
 def reiniciar(conexion) -> None:
-    for tabla in ("PLANES", "CORTE_REALES"):
+    for tabla in ("PLANES", "CORTE_REALES", "CONVERSACIONES"):
         conexion.cursor().execute(f"DELETE FROM {tabla}")
 
 

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Icon } from '../Common/Icon';
 import logo from '../../assets/logo.png';
 import { useAuth } from '../../auth/useAuth';
-import { menuItems } from './menuItems';
+import { ListaChats, type ControlChats } from './ListaChats';
+import { menuItems, type SidebarItem } from './menuItems';
 import { puedeVer } from '../../auth/roles';
 
 const toTestId = (s: string) =>
@@ -17,14 +18,15 @@ interface SidebarProps {
     isMobile?: boolean;
     onClose?: () => void;
     onToggle?: () => void;
+    chats?: ControlChats;
 }
 
-export const Sidebar = ({ isCollapsed, isMobile, onClose, onToggle }: SidebarProps) => {
+export const Sidebar = ({ isCollapsed, isMobile, onClose, onToggle, chats }: SidebarProps) => {
     const [plegados, setPlegados] = useState<string[]>([]);
     const { pathname } = useLocation();
     const { authData } = useAuth();
 
-    const visibleItems = menuItems
+    const visibleItems: (SidebarItem & { contenido?: ReactNode })[] = menuItems
         .filter(item => puedeVer(authData.roles, item.roles))
         .map(item => ({
             ...item,
@@ -35,6 +37,12 @@ export const Sidebar = ({ isCollapsed, isMobile, onClose, onToggle }: SidebarPro
     const alNavegar = () => {
         if (isMobile) onClose?.();
     };
+
+    if (chats) {
+        visibleItems.splice(1, 0, {
+            title: 'Chats', icon: <Icon name="forum" size={20} />, children: [], contenido: <ListaChats chats={chats} alAbrir={alNavegar} />,
+        });
+    }
 
     const textoOculto = isCollapsed && !isMobile;
 
@@ -50,7 +58,7 @@ export const Sidebar = ({ isCollapsed, isMobile, onClose, onToggle }: SidebarPro
     const sidebarWidth = isCollapsed ? 'w-20' : 'w-72';
     const mobileClasses = isMobile
         ? `fixed inset-y-0 left-0 z-30 transform ${isCollapsed ? '-translate-x-full' : 'translate-x-0'}`
-        : 'relative';
+        : 'sticky top-0 h-screen flex-shrink-0';
 
     return (
         <div
@@ -104,7 +112,7 @@ export const Sidebar = ({ isCollapsed, isMobile, onClose, onToggle }: SidebarPro
 
                                     <div inert={!abierto} className={`overflow-hidden transition-all duration-300 ease-in-out ${abierto ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}>
                                         <div className="ml-4 pl-4 border-l border-gray-soft my-1 space-y-1">
-                                            {item.children.map((child) => (
+                                            {item.contenido ?? item.children.map((child) => (
                                                 <NavLink
                                                     key={child.title}
                                                     to={child.path || '#'}

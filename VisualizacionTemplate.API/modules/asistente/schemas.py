@@ -1,5 +1,6 @@
 import json
 from typing import Annotated, Any, Literal, Optional
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -109,3 +110,41 @@ class RespuestaAsistente(BaseModel):
     pregunta: Optional[Agente] = Field(None, description="agente que preguntó un dato que falta; vuelve en el historial")
     navegacion: Optional[Navegacion] = None
     pendiente: Encargos = Field(default_factory=list, description="resto de la orden: se envía de nuevo en encargos cuando cargue el plan de la navegación")
+
+
+MAX_CONTENIDO = 2_000_000
+
+
+class MensajeDeConversacion(BaseModel):
+    autor: Literal["planner", "asistente"]
+    texto: str
+    respuesta: Optional[RespuestaAsistente] = None
+    propuestaId: Optional[int] = None
+
+
+class PropuestaDeConversacion(BaseModel):
+    id: int
+    contexto: Contexto
+    propuesta: Propuesta
+    estado: Literal["pendiente", "invalida", "aplicada", "rechazada", "revertida"]
+    version: Annotated[int, Field(ge=-1, description="operaciones del plan al simularla; -1 = se cargó de la base y hay que simularla de nuevo")]
+    compacta: bool = False
+
+
+class ContenidoConversacion(BaseModel):
+    mensajes: Annotated[list[MensajeDeConversacion], Field(min_length=1, max_length=200)]
+    propuestas: Annotated[list[PropuestaDeConversacion], Field(max_length=200)] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def contenido_acotado(self):
+        if len(self.model_dump_json()) > MAX_CONTENIDO:
+            raise ValueError("La conversación es demasiado larga para guardarla.")
+        return self
+
+
+class SolicitudGuardarConversacion(ContenidoConversacion):
+    titulo: Annotated[str, Field(min_length=1, max_length=80)]
+
+
+class ConversacionGuardada(SolicitudGuardarConversacion):
+    id: UUID

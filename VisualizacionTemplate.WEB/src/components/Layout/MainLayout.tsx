@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { nombreApp } from '../../core/env';
 import { Icon } from '../Common/Icon';
 import { BarraVoz, type ControlVoz } from './BarraVoz';
+import type { ControlChats } from './ListaChats';
 import { Header } from './Header';
 import { tituloDeRuta } from './menuItems';
 import { Sidebar } from './Sidebar';
@@ -14,9 +15,10 @@ const ASISTENTE_ABIERTO = 'asistente-abierto';
 interface MainLayoutProps {
     asistente?: (cerrar: () => void) => ReactNode;
     voz?: ControlVoz;
+    chats?: ControlChats;
 }
 
-export const MainLayout = ({ asistente, voz }: MainLayoutProps) => {
+export const MainLayout = ({ asistente, voz, chats }: MainLayoutProps) => {
     const [isMobile, setIsMobile] = useState(esMovil);
     const [asistenteAbierto, setAsistenteAbierto] = useState(() => localStorage.getItem(ASISTENTE_ABIERTO) === 'true');
     const [sidebarCollapsed, setSidebarCollapsed] = useState(esMovil);
@@ -56,6 +58,7 @@ export const MainLayout = ({ asistente, voz }: MainLayoutProps) => {
                 isMobile={isMobile}
                 onClose={() => setSidebarCollapsed(true)}
                 onToggle={() => setSidebarCollapsed(c => !c)}
+                chats={chats && { ...chats, abrir: (id) => { chats.abrir(id); setAsistenteAbierto(true); } }}
             />
 
             <div className="flex-1 flex flex-col min-w-0 relative">

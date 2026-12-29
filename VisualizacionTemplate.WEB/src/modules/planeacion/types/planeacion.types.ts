@@ -186,6 +186,31 @@ export interface RespuestaAsistente {
     pendiente?: Encargo[];
 }
 
+export type EstadoPropuesta = 'pendiente' | 'invalida' | 'aplicada' | 'rechazada' | 'revertida';
+
+export interface PropuestaEnCurso {
+    id: number;
+    contexto: Contexto;
+    propuesta: Propuesta;
+    estado: EstadoPropuesta;
+    version: number;
+    compacta?: boolean;
+}
+
+export interface Mensaje {
+    autor: 'planner' | 'asistente';
+    texto: string;
+    respuesta?: RespuestaAsistente | null;
+    propuestaId?: number | null;
+}
+
+export interface Chat {
+    id: string;
+    titulo: string;
+    mensajes: Mensaje[];
+    propuestas: PropuestaEnCurso[];
+}
+
 export const ESCENARIOS = ['PPTO', '1RA. REV.', '2DA. REV.', '3RA. REV.', '4TA. REV.'] as const;
 export type Escenario = (typeof ESCENARIOS)[number];
 

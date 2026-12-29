@@ -43,7 +43,13 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
 - Si un agente pregunta un dato, lo que responda el Planner («mercado», «todas») le vuelve a ese agente; si pide otra cosa, se atiende lo nuevo (RN-147).
 - Un saludo, un «gracias» o algo ajeno a la planeación reciben una frase fija (RN-106). El modelo nunca escribe texto para el Planner.
 - Sin llave o con el proveedor caído, dice que no está disponible y no cambia nada (RN-136).
-- La conversación, las propuestas y los gráficos fijados se conservan al cambiar de pantalla; se pierden al recargar la página.
+- La conversación, las propuestas y los gráficos fijados se conservan al cambiar de pantalla. Los gráficos fijados se pierden al recargar.
+- **Chats (RN-148 a RN-151):** cada conversación se guarda en la base y aparece en «Chats», en el [menú lateral](menu-lateral.md), solo para su dueño.
+  - «Nueva conversación», junto a cerrar el panel, empieza un chat vacío. Se guarda con el primer mensaje, que recortado es su título.
+  - Hay hasta cinco. Al crear el sexto se borra, sin aviso, el que lleva más tiempo sin mensajes.
+  - Al recargar vuelve el chat que estaba abierto en esa pestaña. La respuesta llega al chat donde se preguntó, aunque se abra otro.
+  - Un chat reabierto trabaja sobre el plan que se ve. Tras recargar, lo aplicado antes ya no ofrece «Revertir» y lo pendiente se simula de nuevo.
+  - Durante una conversación por voz no se cambia de chat ni se crea otro.
 - Voz: el micrófono dicta en español (es-CO) en la caja de texto y el Planner revisa y envía; con «leer en voz alta» activo, las
   respuestas se leen. Usa la Web Speech API del navegador: solo Chrome y Edge, y el audio lo procesa el proveedor del navegador. En otros
   navegadores el micrófono queda deshabilitado.
@@ -70,6 +76,11 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
 - `POST /api/Asistente/mensaje` recibe el contexto (por voz puede faltar), las operaciones del plan, el mensaje, el historial, el mercado
   filtrado y, desde SO Móvil y la Gráfica, el escenario y los planes del año en curso. Devuelve el texto, las acciones (agente, herramienta y parámetros), la propuesta
   simulada, la viabilidad y los gráficos. No guarda nada: el historial lo lleva el navegador.
+- `GET /api/Asistente/conversaciones` devuelve los chats de quien llama; `PUT` y `DELETE /api/Asistente/conversaciones/{clave}` guardan y eliminan uno.
+  Todas las consultas filtran por el `sub` del token ([ADR 0009](../adr/0009-chats-del-asistente-en-sql-server.md)). Guardar borra los que pasen de cinco en la misma
+  transacción. Admite hasta 200 mensajes y 2 millones de caracteres; el navegador envía los últimos 200. Sin base configurada responden 503.
+- Tabla `CONVERSACIONES`: una fila por chat y usuario, con título, contenido en JSON, fecha del último mensaje y auditoría. Revisión
+  `20261229_d50ca1e9231b_crear_conversaciones`.
 - `modules/asistente/service.py` llama al Orquestador, luego a los agentes delegados, y arma la respuesta. El agente recibe el mensaje
   literal, o la parte que le toca si el mensaje es mixto. Si el mensaje continúa la conversación, recibe además el último turno con acciones.
 - `modules/asistente/herramientas.py` tiene las herramientas de cada agente con su contrato. Valida filtros, mercado y marca, y calcula con el
@@ -83,16 +94,18 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
 - Al proveedor salen el mensaje, por voz el nombre de la pantalla, los filtros, los mercados y marcas TQ que se ven, los meses abiertos y los últimos seis mensajes con la
   herramienta y los parámetros usados. Se configura con `BE_LLM_API_KEY`, `BE_LLM_MODELO`, `BE_LLM_BASE_URL` (https salvo en la máquina
   local) y `BE_LLM_TIMEOUT` (`.env.example`). Hoy usa una cuenta propia, solo con datos sintéticos.
-- En el navegador, `AsistenteProvider` (dentro de `PlanesProvider`) guarda el contexto activo, los mensajes, las propuestas y los gráficos
-  fijados. Las pantallas publican su contexto con `usePublicarContexto`; Planeación y SO Móvil se recalculan cuando cambia el plan.
+- En el navegador, `AsistenteProvider` (dentro de `PlanesProvider`) guarda el contexto activo, los chats con sus propuestas y los gráficos
+  fijados. `pages/useChats.ts` los carga al abrir la aplicación y guarda cada cambio, en orden; `components/Layout/ListaChats.tsx` es la lista del menú. Las pantallas publican su contexto con `usePublicarContexto`; Planeación y SO Móvil se recalculan cuando cambia el plan.
 - El endpoint exige el rol Planner y solo existe con `BE_USE_MOCK=BACK_MOCK`.
 - `pages/useConversacion.tsx`, montado en `App.tsx` por encima de las pantallas, lleva la conversación por voz y aplica la navegación;
   `components/Layout/BotonAsistente.tsx` y `BarraVoz.tsx` son el botón y la barra.
-- Pruebas: `tests/modules/asistente/` con un proveedor falso por agente, `PanelAsistente.test.tsx`, `useConversacion.test.tsx`, `tests/e2e/so-movil.spec.ts` y `navegacion-voz.spec.ts` con
+- Pruebas: `tests/modules/asistente/` con un proveedor falso por agente, `PanelAsistente.test.tsx`, `useConversacion.test.tsx`, `useChats.test.tsx`, `test_conversaciones.py`, `tests/e2e/chats.spec.ts`, `so-movil.spec.ts` y `navegacion-voz.spec.ts` con
   `tests/e2e/llm-falso.mjs`.
 
 ## Dudas
 
+- El mismo chat abierto en dos pestañas no se combina: queda lo último que se guardó.
+- No está definido cuánto tiempo se conservan los chats de quien deja de usar la aplicación: hoy no vencen.
 - RN-41 sigue abierta: qué modelo de lenguaje y qué servicio de voz corporativo se usarán (la cuenta propia es temporal).
 - El modelo real no es determinista y ninguna prueba automática lo cubre. En la revisión manual, «ahora solo marzo del mercado», después de
   copiar el forecast, volvió a preguntar la variable.

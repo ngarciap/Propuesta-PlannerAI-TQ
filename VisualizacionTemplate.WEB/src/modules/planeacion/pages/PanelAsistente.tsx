@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Chart } from '../../../components/Common/Chart';
 import { Icon } from '../../../components/Common/Icon';
 import { IconoAsistente } from '../../../components/Common/IconoAsistente';
 import { opcionDesdeEspecificacion } from '../services/chartOptions';
 import { formatear } from '../services/formato';
-import type { AccionAsistente, VariableFila } from '../types/planeacion.types';
-import { useAsistente, type EstadoPropuesta, type PropuestaEnCurso } from './useAsistente';
+import type { AccionAsistente, EstadoPropuesta, PropuestaEnCurso, VariableFila } from '../types/planeacion.types';
+import { useAsistente } from './useAsistente';
 import { useVoz } from './useVoz';
 
 const SUGERENCIAS = [
@@ -65,7 +65,7 @@ function TarjetaPropuesta({ item, onAprobar, onRechazar, onRevertir }: {
                             className="rounded-md border border-gray-soft bg-white px-3 py-1 text-sm text-gray-fore">Rechazar</button>
                     </>
                 )}
-                {estado === 'aplicada' && (
+                {estado === 'aplicada' && item.version >= 0 && (
                     <button type="button" data-testid={`propuesta-${item.id}-revertir`} onClick={onRevertir}
                         className="rounded-md border border-gray-soft bg-white px-3 py-1 text-sm text-gray-fore">Revertir</button>
                 )}
@@ -75,10 +75,23 @@ function TarjetaPropuesta({ item, onAprobar, onRechazar, onRevertir }: {
 }
 
 export function PanelAsistente({ onCerrar, conversando = false }: { onCerrar: () => void; conversando?: boolean }) {
-    const { contexto, mensajes, pensando, enviar, propuestas, aprobar, rechazar, revertir, fijar, error, setError } = useAsistente();
+    const { contexto, mensajes, pensando, enviar, propuestas, aprobar, rechazar, revertir, fijar, error, setError, chatActivo, nuevoChat } = useAsistente();
     const [texto, setTexto] = useState('');
     const [leer, setLeer] = useState(false);
     const voz = useVoz(setTexto);
+    const conversacion = useRef<HTMLDivElement>(null);
+    const entrada = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        if (conversacion.current) conversacion.current.scrollTop = conversacion.current.scrollHeight;
+    }, [chatActivo]);
+
+    const empezar = () => {
+        voz.detener();
+        setTexto('');
+        nuevoChat();
+        entrada.current?.focus();
+    };
 
     const mandar = async (mensaje: string) => {
         if (!mensaje.trim() || pensando || !contexto) return;
@@ -95,10 +108,17 @@ export function PanelAsistente({ onCerrar, conversando = false }: { onCerrar: ()
                 <h2 className="flex items-center gap-2 text-base font-bold text-primary-fore">
                     <IconoAsistente size={20} /> Asistente
                 </h2>
-                <button type="button" onClick={onCerrar} aria-label="Cerrar el asistente" data-testid="asistente-cerrar"
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-gray hover:bg-gray-soft">
-                    <Icon name="close" size={20} />
-                </button>
+                <div className="flex items-center gap-1">
+                    <button type="button" onClick={empezar} disabled={conversando} aria-label="Nueva conversación" data-testid="asistente-nuevo-chat"
+                        title={conversando ? 'Termine la conversación por voz para empezar otra' : 'Nueva conversación'}
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-gray hover:bg-gray-soft disabled:opacity-40">
+                        <Icon name="edit_square" size={20} />
+                    </button>
+                    <button type="button" onClick={onCerrar} aria-label="Cerrar el asistente" data-testid="asistente-cerrar"
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-gray hover:bg-gray-soft">
+                        <Icon name="close" size={20} />
+                    </button>
+                </div>
             </div>
             <p data-testid="asistente-contexto" className="border-b border-gray-soft bg-gray-pale px-4 py-2 text-xs text-gray-fore">
                 {contexto
@@ -111,7 +131,7 @@ export function PanelAsistente({ onCerrar, conversando = false }: { onCerrar: ()
                     <button type="button" data-testid="asistente-error-cerrar" onClick={() => setError(null)} className="underline">Cerrar</button>
                 </div>
             )}
-            <div data-testid="asistente-conversacion" className="flex-1 space-y-3 overflow-auto p-4" aria-live="polite">
+            <div ref={conversacion} data-testid="asistente-conversacion" className="flex-1 space-y-3 overflow-auto p-4" aria-live="polite">
                 {mensajes.length === 0 && contexto && (
                     <div className="flex flex-wrap gap-2">
                         {SUGERENCIAS.map((s, i) => (
@@ -133,7 +153,7 @@ export function PanelAsistente({ onCerrar, conversando = false }: { onCerrar: ()
                                 Viabilidad: {m.respuesta.viabilidad.semaforo}
                             </span>
                         )}
-                        {m.propuestaId !== undefined && (() => {
+                        {m.propuestaId != null && (() => {
                             const item = propuestas.find((p) => p.id === m.propuestaId);
                             return item && <TarjetaPropuesta item={item} onAprobar={() => void aprobar(item.id)}
                                 onRechazar={() => rechazar(item.id)} onRevertir={() => revertir(item.id)} />;
@@ -169,7 +189,7 @@ export function PanelAsistente({ onCerrar, conversando = false }: { onCerrar: ()
                     className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full ${leer ? 'bg-primary-pale text-primary' : 'text-gray hover:bg-gray-soft'}`}>
                     <Icon name={leer ? 'volume_up' : 'volume_off'} size={20} />
                 </button>
-                <input data-testid="asistente-entrada" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={500}
+                <input ref={entrada} data-testid="asistente-entrada" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={500}
                     disabled={!contexto} placeholder="Pregunte o dé una instrucción…" aria-label="Mensaje para el asistente"
                     className="min-w-0 flex-1 rounded-md border border-gray-soft px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
                 <button type="submit" data-testid="asistente-enviar" disabled={pensando || !contexto} aria-label="Enviar"

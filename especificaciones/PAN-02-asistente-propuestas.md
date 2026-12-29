@@ -26,7 +26,7 @@ ado: pendiente
 - **RN-57** 🟩 Al fijar una participación, el asistente muestra la viabilidad (IND-13) y alerta si luce poco alcanzable; la alerta no impide aplicarla.
 - **RN-58** 🟩 Una propuesta aplicada se puede revertir y restaura los valores anteriores.
 - **RN-97** 🟩 Un Orquestador, que es un agente de IA, entiende cada mensaje y lo delega: al Analista si es una pregunta o un análisis, al Planificador si cambia el plan, o a los dos si pide ambas cosas. Cada agente elige entre sus propias herramientas y el Analista no tiene ninguna que cambie el plan. El chat muestra qué agente actuó y con qué herramienta.
-- **RN-98** 🟩 El asistente vive en un panel lateral derecho que el Planner abre y cierra con «Escribir», en el botón junto a la campana (RN-143), en cualquier pantalla; la conversación, las propuestas y los gráficos fijados se conservan al cambiar de pantalla y la aplicación recuerda si el panel quedó abierto.
+- **RN-98** 🟩 El asistente vive en un panel lateral derecho que el Planner abre y cierra con «Escribir», en el botón junto a la campana (RN-143), en cualquier pantalla; la conversación (RN-148), las propuestas y los gráficos fijados se conservan al cambiar de pantalla y la aplicación recuerda si el panel quedó abierto.
 - **RN-99** 🟩 El asistente trabaja sobre el plan de la pantalla: en Planeación el contexto elegido con el mercado filtrado, en SO Móvil y la Gráfica el del mercado filtrado (año siguiente) y en las demás el último usado, siempre visible arriba del chat. Lo que pide entra al plan como pendiente hasta Guardar (RN-92).
 - **RN-102** 🟩 El Planner fija por chat, en lenguaje libre, cifras de mercado, participación, evacuación o cobertura en uno o más meses («pon 1.200 en marzo para Dolor y fiebre», «la evacuación de Marca C en 500 en abril»). El asistente trabaja únicamente sobre lo que el Planner ve: el país, la línea, el tipo de venta, el año y, el mercado filtrado (que no necesita nombrar). Si pide otro filtro, lo dice y no cambia nada. Si falta el mercado o la marca y hay varios, lo pregunta con sus opciones, aunque el modelo lo haya supuesto. Una cifra sin variable es del mercado. Solo con datos sintéticos — porque RN-41 sigue abierta.
 - **RN-103** 🟩 Todo cambio que el Planner pide al asistente entra al plan al instante como pendiente, en amarillo y sin tabla de impacto (RN-92); el chat dice en una línea qué quedó y ofrece «Revertir». Si la simulación no es válida (p. ej. un mes cerrado) no se aplica y se lee el motivo; si un mensaje pide varios cambios y uno no se puede hacer, no se aplica ninguno. «Guardar» es la aprobación final — porque el Planner ya ve la cifra en pantalla antes de guardarla y «Deshacer» la descarta.
@@ -48,6 +48,10 @@ ado: pendiente
 - **RN-145** 🟩 «Forecast», «pronóstico» y «sugerido de TI» son lo mismo en cualquier instrucción al asistente: mostrarlo, quitarlo, copiarlo o explicarlo — porque así lo llama el Planner.
 - **RN-146** 🟩 Con «Hablar», una misma orden puede navegar y además cambiar el plan o preguntar algo («ve a Ecuador y pon marzo en 500»). El asistente primero navega, espera a que cargue ese plan y ahí hace el resto, con las reglas de siempre (RN-103); da una sola respuesta — porque la cifra debe caer en el plan de llegada. Si el Planner cancela el cambio de filtro (RN-141), si no hay un plan abierto o si no carga en 15 segundos, no hace el resto; en los dos últimos casos lo dice. Si pide primero la cifra y luego cambiar de plan, no hace nada y pide dos órdenes; si no quedó claro qué cifra iba en el plan nuevo, navega y pide repetirla.
 - **RN-147** 🟩 Si un agente pregunta un dato que falta, la respuesta del Planner le vuelve a ese agente, aunque también sea el nombre de un filtro, un gráfico o un análisis: tras «¿Qué variable?», «mercado» copia el forecast de mercado y no abre un dashboard. Si el Planner pide otra cosa, se atiende lo nuevo. Para eso el historial dice qué agente quedó esperando.
+- **RN-148** 🟩 Cada conversación es un chat que se guarda en la base de datos con su dueño: un Planner solo ve, cambia y elimina los suyos. El grupo «Chats» del menú lateral los lista, el más reciente primero y con el primer mensaje como título; al elegir uno se abre en el panel sin cambiar de pantalla. «Nueva conversación», en el panel, empieza uno vacío, que no se guarda hasta su primer mensaje. Al recargar vuelve el chat que estaba abierto. La respuesta llega al chat donde se preguntó, aunque el Planner abra otro — porque el Planner pidió ordenar su interacción como en un chat conocido.
+- **RN-149** 🟩 Se guardan hasta cinco chats por Planner. Al crear el sexto se borra, sin aviso y sin poder recuperarlo, el que lleva más tiempo sin mensajes; renombrar no cuenta como mensaje.
+- **RN-150** 🟩 El Planner puede renombrar un chat y eliminarlo, con confirmación. Mientras un chat espera respuesta no se elimina, y durante una conversación por voz no se cambia de chat ni se crea otro.
+- **RN-151** 🟩 Un chat reabierto trabaja sobre el plan que se ve (RN-99) y no guarda ni devuelve cambios del plan. Tras recargar, lo aplicado antes no se puede revertir desde el chat y lo pendiente se simula de nuevo antes de aprobarlo. Si un chat no se puede guardar, el menú lo dice y se intenta otra vez en el siguiente cambio.
 
 ## Panel del asistente
 
@@ -57,7 +61,8 @@ ado: pendiente
 2. Escribe o dicta una pregunta o instrucción y la envía (RN-100), o conversa con «Hablar» sin abrir el panel (RN-105, RN-143).
 3. Revierte un cambio (RN-58), o aprueba o rechaza el que quedó sin aplicar porque el plan cambió (RN-54).
 4. Fija un gráfico en los dashboards de Planeación.
-**Escribe:** las operaciones pedidas en el plan de la pantalla, como pendientes hasta Guardar (RN-99).
+5. Empieza una conversación nueva, o reabre, renombra o elimina una desde «Chats» en el menú (RN-148, RN-150).
+**Escribe:** las operaciones pedidas en el plan de la pantalla, como pendientes hasta Guardar (RN-99), y los chats del Planner (RN-148).
 **Si falla:**
 - No hay conexión con el proveedor de IA → se lee que el asistente no está disponible y el plan no cambia (RN-136).
 - No hay un plan abierto → se lee «Abra Planeación desde SOMóvil o Planeación Tabular…» y no deja escribir; con «Hablar» sí se puede navegar (RN-142).
@@ -65,6 +70,7 @@ ado: pendiente
 - La propuesta es de otro plan que el de la pantalla → se lee que vuelva a ese filtro para aplicarla o revertirla y el plan no cambia (RN-101).
 - El navegador no permite dictar → el micrófono y «Hablar» quedan deshabilitados y explican que use Chrome o Edge.
 - Sin permiso de micrófono → la conversación termina y se lee el motivo (RN-105).
+- No se pueden guardar los chats → el menú dice «No se están guardando: se pierden al recargar» y el asistente sigue funcionando (RN-151).
 **Captura:** `asistente-panel`
 
 **Insumo:** mercado «Antigripales» de Analgésicos, Colombia, Institucional.
@@ -98,6 +104,9 @@ ado: pendiente
 - **CA-02-19** En la Gráfica dice «Muestra el inventario de Marca B» → se abre la Tabla con ese dashboard elegido, para Marca B y a la vista.
 - **CA-02-20** En Inicio dice «Abre so móvil de Ecuador con protección solar y pon enero en 500» → se abre SO Móvil con esos filtros y enero queda en 500, pendiente de guardar.
 - **CA-02-21** Con enero digitado sin guardar en SO Móvil dice «Filtra Ecuador con protección solar y pon marzo en 500» y elige «Seguir editando» → siguen el filtro, enero y marzo como estaban.
+- **CA-02-22** Crea seis chats con «Nueva conversación» → «Chats» muestra los cinco más recientes y el primero ya no está.
+- **CA-02-23** Después de CA-02-22 recarga la página → siguen los cinco y el panel muestra el que estaba abierto; al elegir otro se ve su conversación sin cambiar de pantalla.
+- **CA-02-24** Elimina un chat y confirma → sale de la lista y no vuelve al recargar.
 
 ## Lo que no hace
 
@@ -130,3 +139,4 @@ ado: pendiente
 | 0.21 | 2026-12-29 | RN-145: «pronóstico» y «sugerido de TI» son el forecast | Pedido del Planner | — | Líder del proyecto |
 | 0.22 | 2026-12-29 | Una orden por voz navega y además cambia el plan o pregunta: RN-146, CA-02-20 y CA-02-21; RN-141 ajustada | Pedido del Planner | — | Líder del proyecto |
 | 0.23 | 2026-12-29 | RN-147: la respuesta a una pregunta vuelve al agente que la hizo | Pedido del Planner | — | Líder del proyecto |
+| 0.24 | 2026-12-29 | Chats guardados por Planner, hasta cinco, y «Nueva conversación»: RN-148 a RN-151 y CA-02-22 a CA-02-24 | Pedido del Planner | — | Líder del proyecto |

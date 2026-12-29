@@ -1,20 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
-import type { Contexto, Encargo, EspecificacionGrafico, Escenario, OrigenVoz, Propuesta, RespuestaAsistente, TurnoAnterior } from '../types/planeacion.types';
+import type { Chat, Contexto, Encargo, EspecificacionGrafico, Escenario, EstadoPropuesta, Mensaje, OrigenVoz, PropuestaEnCurso, RespuestaAsistente, TurnoAnterior } from '../types/planeacion.types';
+import { useChats } from './useChats';
 import { claveDePlan, usePlanes, type Seleccion } from './usePlanes';
 
 const TURNOS_DE_HISTORIAL = 6;
-
-export type EstadoPropuesta = 'pendiente' | 'invalida' | 'aplicada' | 'rechazada' | 'revertida';
-
-export interface PropuestaEnCurso {
-    id: number;
-    contexto: Contexto;
-    propuesta: Propuesta;
-    estado: EstadoPropuesta;
-    version: number;
-    compacta?: boolean;
-}
 
 export interface Pantalla {
     mercado: string | null;
@@ -24,17 +14,18 @@ export interface Pantalla {
     cargada: Seleccion | null;
 }
 
-export interface Mensaje {
-    autor: 'planner' | 'asistente';
-    texto: string;
-    respuesta?: RespuestaAsistente;
-    propuestaId?: number;
-}
-
 export interface EstadoAsistente {
     contexto: Contexto | null;
     pantalla: Pantalla;
     publicarContexto: (contexto: Contexto | null, pantalla: Pantalla) => void;
+    chats: Chat[];
+    chatActivo: string;
+    chatsPensando: string[];
+    chatsSinGuardar: boolean;
+    abrirChat: (id: string) => void;
+    nuevoChat: () => void;
+    renombrarChat: (id: string, titulo: string) => void;
+    eliminarChat: (id: string) => void;
     mensajes: Mensaje[];
     pensando: boolean;
     enviar: (mensaje: string, voz?: OrigenVoz, encargos?: Encargo[]) => Promise<RespuestaAsistente | null>;
@@ -64,18 +55,18 @@ function historialDe(mensajes: Mensaje[]): TurnoAnterior[] {
 
 export const AsistenteContext = createContext<EstadoAsistente | null>(null);
 
-export function useEstadoAsistente(): EstadoAsistente {
+export function useEstadoAsistente(guardarChats = false): EstadoAsistente {
     const { planes, setPlanes } = usePlanes();
     const [contexto, setContexto] = useState<Contexto | null>(null);
     const [pantalla, setPantalla] = useState<Pantalla>({ mercado: null, escenario: null, ruta: null, cargada: null });
-    const [mensajes, setMensajes] = useState<Mensaje[]>([]);
-    const [pensando, setPensando] = useState(false);
-    const [propuestas, setPropuestas] = useState<PropuestaEnCurso[]>([]);
+    const { chats, activo, abrir, nuevo, eliminar: eliminarChat, preguntar, responder, cambiar, sinGuardar } = useChats(guardarChats);
+    const [chatsPensando, setChatsPensando] = useState<string[]>([]);
     const [fijados, setFijados] = useState<EspecificacionGrafico[]>([]);
     const [error, setError] = useState<string | null>(null);
-    const siguienteId = useRef(1);
-    const actual = useRef({ planes, contexto, propuestas, pantalla, mensajes });
-    actual.current = { planes, contexto, propuestas, pantalla, mensajes };
+    const chatDelEnvio = useRef(activo);
+    const chat = chats.find((c) => c.id === activo);
+    const actual = useRef({ planes, contexto, pantalla, chats, activo });
+    actual.current = { planes, contexto, pantalla, chats, activo };
 
     const operacionesDe = (ctx: Contexto) => actual.current.planes[claveDePlan(ctx)]?.operaciones ?? [];
     const delPlanVisible = (item: PropuestaEnCurso) => {
@@ -84,8 +75,10 @@ export function useEstadoAsistente(): EstadoAsistente {
         setError('Esta propuesta es de otro plan: vuelva a ese filtro para aplicarla o revertirla.');
         return false;
     };
-    const cambiarEstado = (id: number, estado: EstadoPropuesta, cambios: Partial<PropuestaEnCurso> = {}) =>
-        setPropuestas((p) => p.map((x) => (x.id === id ? { ...x, ...cambios, estado } : x)));
+    const chatCon = useCallback((id: string) => actual.current.chats.find((c) => c.id === id), []);
+    const propuestaVisible = useCallback((id: number) => chatCon(actual.current.activo)?.propuestas.find((p) => p.id === id), [chatCon]);
+    const cambiarEstado = useCallback((chatId: string, id: number, estado: EstadoPropuesta, cambios: Partial<PropuestaEnCurso> = {}) =>
+        cambiar(chatId, (c) => ({ propuestas: c.propuestas.map((x) => (x.id === id ? { ...x, ...cambios, estado } : x)) })), [cambiar]);
 
     const publicarContexto = useCallback((ctx: Contexto | null, nueva: Pantalla) => {
         if (ctx) setContexto((previo) => (previo && claveDePlan(previo) === claveDePlan(ctx) ? previo : ctx));
@@ -95,9 +88,11 @@ export function useEstadoAsistente(): EstadoAsistente {
     const enviar = useCallback(async (mensaje: string, voz?: OrigenVoz, encargos?: Encargo[]) => {
         const ctx = actual.current.contexto;
         if (!mensaje.trim() || (!ctx && !voz)) return null;
-        const historial = historialDe(actual.current.mensajes);
-        if (!encargos) setMensajes((m) => [...m, { autor: 'planner', texto: mensaje }]);
-        setPensando(true);
+        if (!encargos) chatDelEnvio.current = actual.current.activo;
+        const chatId = chatDelEnvio.current;
+        const historial = historialDe(chatCon(chatId)?.mensajes ?? []);
+        if (!encargos) preguntar(chatId, mensaje);
+        setChatsPensando((ids) => [...ids, chatId]);
         try {
             const operaciones = ctx ? operacionesDe(ctx) : [];
             const { mercado, escenario } = actual.current.pantalla;
@@ -107,7 +102,7 @@ export function useEstadoAsistente(): EstadoAsistente {
                 : await planeacionService.mensaje(ctx, operaciones, mensaje);
             let propuestaId: number | undefined;
             if (respuesta.propuesta && ctx) {
-                propuestaId = siguienteId.current++;
+                propuestaId = Math.max(0, ...(chatCon(chatId)?.propuestas ?? []).map((p) => p.id)) + 1;
                 const valida = respuesta.propuesta.simulacion.valida;
                 const visible = actual.current.contexto;
                 const inmediata = valida && !!visible && claveDePlan(visible) === claveDePlan(ctx)
@@ -119,26 +114,27 @@ export function useEstadoAsistente(): EstadoAsistente {
                 if (inmediata) {
                     setPlanes((p) => ({ ...p, [claveDePlan(ctx)]: { contexto: ctx, operaciones: [...operaciones, ...respuesta.propuesta!.operaciones] } }));
                 }
-                setPropuestas((p) => [nueva, ...p]);
+                cambiar(chatId, (c) => ({ propuestas: [nueva, ...c.propuestas] }));
             }
-            setMensajes((m) => [...m, { autor: 'asistente', texto: respuesta.texto, respuesta, propuestaId }]);
+            responder(chatId, { autor: 'asistente', texto: respuesta.texto, respuesta, propuestaId });
             return respuesta;
         } catch (e) {
-            setMensajes((m) => [...m, { autor: 'asistente', texto: `No pude responder: ${(e as Error).message}` }]);
+            responder(chatId, { autor: 'asistente', texto: `No pude responder: ${(e as Error).message}` });
             return null;
         } finally {
-            setPensando(false);
+            setChatsPensando((ids) => ids.filter((id) => id !== chatId));
         }
-    }, [setPlanes]);
+    }, [setPlanes, chatCon, preguntar, responder, cambiar]);
 
     const aprobar = useCallback(async (id: number) => {
-        const item = actual.current.propuestas.find((p) => p.id === id);
+        const chatId = actual.current.activo;
+        const item = propuestaVisible(id);
         if (!item || !delPlanVisible(item)) return;
         const operaciones = operacionesDe(item.contexto);
         if (item.version !== operaciones.length) {
             try {
                 const simulacion = await planeacionService.simular(item.contexto, operaciones, item.propuesta.operaciones);
-                cambiarEstado(id, simulacion.valida ? 'pendiente' : 'invalida', {
+                cambiarEstado(chatId, id, simulacion.valida ? 'pendiente' : 'invalida', {
                     version: operaciones.length, propuesta: { ...item.propuesta, simulacion },
                 });
                 setError('El plan cambió desde que se simuló la propuesta: revise el impacto actualizado antes de aprobar.');
@@ -148,25 +144,31 @@ export function useEstadoAsistente(): EstadoAsistente {
             return;
         }
         setPlanes((p) => ({ ...p, [claveDePlan(item.contexto)]: { contexto: item.contexto, operaciones: [...operaciones, ...item.propuesta.operaciones] } }));
-        cambiarEstado(id, 'aplicada');
-    }, [setPlanes]);
+        cambiarEstado(chatId, id, 'aplicada');
+    }, [setPlanes, cambiarEstado, propuestaVisible]);
 
-    const rechazar = useCallback((id: number) => cambiarEstado(id, 'rechazada'), []);
+    const rechazar = useCallback((id: number) => cambiarEstado(actual.current.activo, id, 'rechazada'), [cambiarEstado]);
 
     const revertir = useCallback((id: number) => {
-        const item = actual.current.propuestas.find((p) => p.id === id);
+        const item = propuestaVisible(id);
         if (!item || !delPlanVisible(item)) return;
         const suyas = new Set(item.propuesta.operaciones);
         const restantes = operacionesDe(item.contexto).filter((op) => !suyas.has(op));
         setPlanes((p) => ({ ...p, [claveDePlan(item.contexto)]: { contexto: item.contexto, operaciones: restantes } }));
-        cambiarEstado(id, 'revertida');
-    }, [setPlanes]);
+        cambiarEstado(actual.current.activo, id, 'revertida');
+    }, [setPlanes, cambiarEstado, propuestaVisible]);
+
+    const abrirChat = useCallback((id: string) => { setError(null); abrir(id); }, [abrir]);
+    const nuevoChat = useCallback(() => { setError(null); nuevo(); }, [nuevo]);
+    const renombrarChat = useCallback((id: string, titulo: string) => cambiar(id, () => ({ titulo })), [cambiar]);
 
     const fijar = useCallback((grafico: EspecificacionGrafico) => setFijados((f) => [...f, grafico]), []);
     const quitar = useCallback((indice: number) => setFijados((f) => f.filter((_, i) => i !== indice)), []);
 
     return {
-        contexto, pantalla, publicarContexto, mensajes, pensando, enviar, propuestas, aprobar, rechazar, revertir,
+        contexto, pantalla, publicarContexto,
+        chats, chatActivo: activo, chatsPensando, chatsSinGuardar: sinGuardar, abrirChat, nuevoChat, renombrarChat, eliminarChat,
+        mensajes: chat?.mensajes ?? [], pensando: chatsPensando.includes(activo), enviar, propuestas: chat?.propuestas ?? [], aprobar, rechazar, revertir,
         fijados, fijar, quitar, error, setError,
     };
 }

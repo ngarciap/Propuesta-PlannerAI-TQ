@@ -21,14 +21,20 @@ import { PanelAsistente } from './modules/planeacion/pages/PanelAsistente';
 import PlaneacionPage from './modules/planeacion/pages/PlaneacionPage';
 import { ConPlanesCargados, PlanesProvider } from './modules/planeacion/pages/PlanesContext';
 import { AvisoAlSalir } from './modules/planeacion/pages/SinGuardar';
+import { useAsistente } from './modules/planeacion/pages/useAsistente';
 import { useConversacion } from './modules/planeacion/pages/useConversacion';
 import SoMovilPage from './modules/planeacion/pages/SoMovilPage';
 
 function LayoutDelPlanner() {
   const { aviso, ...voz } = useConversacion();
+  const { chats, chatActivo, chatsPensando, chatsSinGuardar, abrirChat, renombrarChat, eliminarChat } = useAsistente();
+  const controlChats = {
+    lista: chats, activo: chatActivo, ocupados: chatsPensando, sinGuardar: chatsSinGuardar, bloqueado: voz.conversando,
+    abrir: abrirChat, renombrar: renombrarChat, eliminar: eliminarChat,
+  };
   return (
     <>
-      <MainLayout voz={voz} asistente={(cerrar) => <PanelAsistente onCerrar={cerrar} conversando={voz.conversando} />} />
+      <MainLayout voz={voz} chats={controlChats} asistente={(cerrar) => <PanelAsistente onCerrar={cerrar} conversando={voz.conversando} />} />
       {aviso}
     </>
   );
@@ -40,7 +46,7 @@ function Layout() {
   return (
     <PlanesProvider>
       <AvisoAlSalir />
-      <AsistenteProvider>
+      <AsistenteProvider guardarChats={planner}>
         {planner ? <LayoutDelPlanner /> : <MainLayout />}
       </AsistenteProvider>
     </PlanesProvider>

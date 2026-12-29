@@ -2,8 +2,10 @@ import { BaseRepository } from '../../../core/repository/BaseRepository';
 import { urlApi } from '../../../core/env';
 import { requestJson } from '../../../shared/services/api.helper';
 import type {
-    Bloque, Contexto, Contextos, Encargo, Escenario, EspecificacionGrafico, Grafica, Operacion, OrigenVoz, PlanDeContexto, PlanGuardado, RespuestaAsistente, Simulacion, SoMovil, SolicitudSoMovil, TurnoAnterior, Vista,
+    Bloque, Chat, Contexto, Contextos, Encargo, Escenario, EspecificacionGrafico, Grafica, Operacion, OrigenVoz, PlanDeContexto, PlanGuardado, RespuestaAsistente, Simulacion, SoMovil, SolicitudSoMovil, TurnoAnterior, Vista,
 } from '../types/planeacion.types';
+
+const MAX_POR_CHAT = 200;
 
 class PlaneacionRepository extends BaseRepository<never> {
     constructor() {
@@ -52,6 +54,22 @@ class PlaneacionRepository extends BaseRepository<never> {
             headers: this.getAuthHeaders(),
             body: JSON.stringify({ planes }),
         });
+    }
+
+    chats(): Promise<Chat[]> {
+        return requestJson<Chat[]>(urlApi('Asistente/conversaciones'), { headers: this.getAuthHeaders() });
+    }
+
+    guardarChat({ id, titulo, mensajes, propuestas }: Chat): Promise<null> {
+        return requestJson<null>(urlApi(`Asistente/conversaciones/${id}`), {
+            method: 'PUT',
+            headers: this.getAuthHeaders(),
+            body: JSON.stringify({ titulo, mensajes: mensajes.slice(-MAX_POR_CHAT), propuestas: propuestas.slice(0, MAX_POR_CHAT) }),
+        });
+    }
+
+    eliminarChat(id: string): Promise<null> {
+        return requestJson<null>(urlApi(`Asistente/conversaciones/${id}`), { method: 'DELETE', headers: this.getAuthHeaders() });
     }
 
     mensaje(
