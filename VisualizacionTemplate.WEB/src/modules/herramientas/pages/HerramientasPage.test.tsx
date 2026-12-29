@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { herramientasService } from '../services/herramientasService';
 import type { Catalogo } from '../types/herramientas.types';
+import { DETALLES } from './detalles';
 import HerramientasPage from './HerramientasPage';
 
 const CATALOGO: Catalogo = {
@@ -33,8 +34,24 @@ describe('HerramientasPage', () => {
         expect(await screen.findByTestId('herramienta-detalle-navegar')).toHaveTextContent('no cambia cifras del plan');
         expect(screen.getByTestId('animacion-navegar')).toBeInTheDocument();
         expect(screen.getByTestId('herramienta-navegar')).toHaveAttribute('tabindex', '0');
-        expect(screen.queryByTestId('herramienta-detalle-fijar_celdas')).not.toBeInTheDocument();
-        expect(screen.getByTestId('herramienta-fijar_celdas')).not.toHaveAttribute('tabindex');
+        expect(screen.queryByTestId('herramienta-detalle-consultar_mercado')).not.toBeInTheDocument();
+        expect(screen.getByTestId('herramienta-consultar_mercado')).not.toHaveAttribute('tabindex');
+    });
+
+    it('RN-152 las disponibles de Análisis y Propuesta tienen su propia animación y explicación', async () => {
+        const nombres = [
+            'analizar_competidores', 'calcular_cobertura_historica', 'evaluar_viabilidad',
+            'fijar_celdas', 'fijar_restriccion', 'redistribuir_marcas', 'cambiar_modo_calculo', 'registrar_evento',
+        ];
+        const herramientas = nombres.map((nombre) => ({ nombre, familia: 'Propuesta', descripcion: 'Breve.', estado: 'disponible' as const }));
+        vi.spyOn(herramientasService, 'obtenerCatalogo').mockResolvedValue({ ...CATALOGO, herramientas });
+        render(<HerramientasPage />);
+
+        for (const nombre of nombres) {
+            const detalle = await screen.findByTestId(`herramienta-detalle-${nombre}`);
+            expect(detalle).toContainElement(screen.getByTestId(`animacion-${nombre}`));
+            expect(detalle).toHaveTextContent(DETALLES[nombre].explicacion);
+        }
     });
 
     it('muestra el error si el catálogo no carga', async () => {
