@@ -25,6 +25,18 @@ describe('HerramientasPage', () => {
         expect(screen.getByTestId('herramienta-consultar_mercado')).toHaveAttribute('data-estado', 'planeada');
     });
 
+    it('RN-152 solo la herramienta con detalle trae animación y explicación, y se alcanza con el teclado', async () => {
+        const navegar = { nombre: 'navegar', familia: 'Navegación', descripcion: 'Abre una pantalla.', estado: 'disponible' as const };
+        vi.spyOn(herramientasService, 'obtenerCatalogo').mockResolvedValue({ ...CATALOGO, herramientas: [navegar, ...CATALOGO.herramientas] });
+        render(<HerramientasPage />);
+
+        expect(await screen.findByTestId('herramienta-detalle-navegar')).toHaveTextContent('no cambia cifras del plan');
+        expect(screen.getByTestId('animacion-navegar')).toBeInTheDocument();
+        expect(screen.getByTestId('herramienta-navegar')).toHaveAttribute('tabindex', '0');
+        expect(screen.queryByTestId('herramienta-detalle-fijar_celdas')).not.toBeInTheDocument();
+        expect(screen.getByTestId('herramienta-fijar_celdas')).not.toHaveAttribute('tabindex');
+    });
+
     it('muestra el error si el catálogo no carga', async () => {
         vi.spyOn(herramientasService, 'obtenerCatalogo').mockRejectedValue(new Error('Sin permiso'));
         render(<HerramientasPage />);

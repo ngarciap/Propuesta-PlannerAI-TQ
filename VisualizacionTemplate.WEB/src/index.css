@@ -222,6 +222,50 @@ body {
     }
   }
 
+  @keyframes navegarVoz {
+    0% { opacity: 0; }
+    8%, 100% { opacity: 1; }
+  }
+
+  @keyframes navegarMenu {
+    0%, 32% { transform: translateY(56px); }
+    42%, 100% { transform: translateY(0); }
+  }
+
+  @keyframes navegarTabla {
+    0%, 36% { opacity: 1; }
+    42%, 100% { opacity: 0; }
+  }
+
+  @keyframes navegarFiltro {
+    0%, 46% { opacity: 0; }
+    54%, 100% { opacity: 1; }
+  }
+
+  @keyframes navegarBarra {
+    0%, 54% { transform: scaleY(0); }
+    70%, 100% { transform: scaleY(1); }
+  }
+
+  .navegar-tabla {
+    opacity: 0;
+  }
+
+  .navegar-barra {
+    transform-box: fill-box;
+    transform-origin: bottom;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .group:is(:hover, :focus-within) {
+      .navegar-voz { animation: navegarVoz 5s ease-out infinite; }
+      .navegar-menu { animation: navegarMenu 5s ease-in-out infinite; }
+      .navegar-tabla { animation: navegarTabla 5s linear infinite; }
+      .navegar-filtro { animation: navegarFiltro 5s ease-out infinite; }
+      .navegar-barra { animation: navegarBarra 5s ease-out infinite; }
+    }
+  }
+
   .animate-slideInRight {
     animation: slideInRight 0.3s ease-out;
   }
