@@ -5,22 +5,40 @@ test.describe('Herramientas del asistente', () => {
         await page.goto('/herramientas');
 
         await expect(page.getByTestId('herramientas-resumen')).toContainText('25 herramientas: 11 disponibles y 14 planeadas');
+        await page.getByTestId('herramientas-tab-Propuesta').click();
         await expect(page.getByTestId('herramienta-fijar_celdas')).toContainText('Fija valores mensuales');
     });
 
-    for (const [nombre, explicacion] of [
-        ['navegar', 'Lleva al Planner a otra pantalla'],
-        ['analizar_competidores', 'Compara la participación de cada competidor'],
-        ['calcular_cobertura_historica', 'Calcula la cobertura de una marca'],
-        ['evaluar_viabilidad', 'Dice si una participación luce alcanzable'],
-        ['fijar_celdas', 'Pone en el plan las cifras que usted pida'],
-        ['fijar_restriccion', 'Fija una meta para el año'],
-        ['redistribuir_marcas', 'Usted fija la evacuación de las marcas foco'],
-        ['cambiar_modo_calculo', 'Evacuación es mercado por participación'],
-        ['registrar_evento', 'Registra un llenado de piscina'],
+    test('CA-10-03 cada pestaña muestra solo las herramientas de su grupo', async ({ page }) => {
+        await page.goto('/herramientas');
+        await expect(page.getByRole('tab')).toHaveText([
+            'Navegación (1)', 'Consulta (6)', 'Análisis (6)', 'Explicabilidad del forecast (3)', 'Visualización (2)', 'Propuesta (7)',
+        ]);
+        await expect(page.getByTestId(/^herramienta-[a-z_]+$/)).toHaveCount(1);
+
+        await page.getByRole('tab', { name: 'Análisis' }).click();
+        await expect(page.getByTestId(/^herramienta-[a-z_]+$/)).toHaveCount(6);
+        await expect(page.getByTestId('herramienta-navegar')).toBeHidden();
+
+        await page.keyboard.press('ArrowRight');
+        await expect(page.getByRole('tab', { name: 'Explicabilidad' })).toBeFocused();
+        await expect(page.getByTestId('herramienta-explicar_forecast')).toBeVisible();
+    });
+
+    for (const [grupo, nombre, explicacion] of [
+        ['Navegación', 'navegar', 'Lleva al Planner a otra pantalla'],
+        ['Análisis', 'analizar_competidores', 'Compara la participación de cada competidor'],
+        ['Análisis', 'calcular_cobertura_historica', 'Calcula la cobertura de una marca'],
+        ['Análisis', 'evaluar_viabilidad', 'Dice si una participación luce alcanzable'],
+        ['Propuesta', 'fijar_celdas', 'Pone en el plan las cifras que usted pida'],
+        ['Propuesta', 'fijar_restriccion', 'Fija una meta para el año'],
+        ['Propuesta', 'redistribuir_marcas', 'Usted fija la evacuación de las marcas foco'],
+        ['Propuesta', 'cambiar_modo_calculo', 'Evacuación es mercado por participación'],
+        ['Propuesta', 'registrar_evento', 'Registra un llenado de piscina'],
     ]) {
         test(`CA-10-02 al señalar o enfocar «${nombre}» se ven su animación y su explicación`, async ({ page }) => {
             await page.goto('/herramientas');
+            await page.getByTestId(`herramientas-tab-${grupo}`).click();
             const tarjeta = page.getByTestId(`herramienta-${nombre}`);
             const detalle = page.getByTestId(`herramienta-detalle-${nombre}`);
             const paso = page.getByTestId(`animacion-${nombre}`).locator('.paso-2').first();

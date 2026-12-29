@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { herramientasService } from '../services/herramientasService';
 import type { Catalogo } from '../types/herramientas.types';
@@ -23,7 +24,32 @@ describe('HerramientasPage', () => {
         expect(await screen.findByTestId('herramientas-resumen')).toHaveTextContent('2 herramientas: 1 disponibles y 1 planeadas');
         expect(screen.getByTestId('herramienta-fijar_celdas')).toHaveTextContent('Fija valores mensuales.');
         expect(screen.getByTestId('herramienta-fijar_celdas')).toHaveAttribute('data-estado', 'disponible');
+
+        await userEvent.click(screen.getByTestId('herramientas-tab-Consulta'));
         expect(screen.getByTestId('herramienta-consultar_mercado')).toHaveAttribute('data-estado', 'planeada');
+    });
+
+    it('RN-153 cada grupo es una pestaña que muestra solo sus herramientas y se recorre con las flechas', async () => {
+        vi.spyOn(herramientasService, 'obtenerCatalogo').mockResolvedValue(CATALOGO);
+        render(<HerramientasPage />);
+
+        const propuesta = await screen.findByRole('tab', { name: 'Propuesta (1)' });
+        const consulta = screen.getByRole('tab', { name: 'Consulta (1)' });
+        expect(propuesta).toHaveAttribute('aria-selected', 'true');
+        expect(screen.queryByTestId('herramienta-consultar_mercado')).not.toBeInTheDocument();
+
+        await userEvent.click(consulta);
+        expect(consulta).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByRole('tabpanel', { name: 'Consulta (1)' })).toContainElement(screen.getByTestId('herramienta-consultar_mercado'));
+        expect(screen.queryByTestId('herramienta-fijar_celdas')).not.toBeInTheDocument();
+
+        await userEvent.keyboard('{ArrowRight}');
+        expect(propuesta).toHaveFocus();
+        expect(propuesta).toHaveAttribute('aria-selected', 'true');
+
+        await userEvent.keyboard('{ArrowLeft}');
+        expect(consulta).toHaveFocus();
+        expect(consulta).toHaveAttribute('aria-selected', 'true');
     });
 
     it('RN-152 solo la herramienta con detalle trae animación y explicación, y se alcanza con el teclado', async () => {
@@ -34,6 +60,8 @@ describe('HerramientasPage', () => {
         expect(await screen.findByTestId('herramienta-detalle-navegar')).toHaveTextContent('no cambia cifras del plan');
         expect(screen.getByTestId('animacion-navegar')).toBeInTheDocument();
         expect(screen.getByTestId('herramienta-navegar')).toHaveAttribute('tabindex', '0');
+
+        await userEvent.click(screen.getByTestId('herramientas-tab-Consulta'));
         expect(screen.queryByTestId('herramienta-detalle-consultar_mercado')).not.toBeInTheDocument();
         expect(screen.getByTestId('herramienta-consultar_mercado')).not.toHaveAttribute('tabindex');
     });
