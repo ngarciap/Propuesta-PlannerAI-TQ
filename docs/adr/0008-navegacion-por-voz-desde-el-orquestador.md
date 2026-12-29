@@ -34,4 +34,6 @@ selección de filtros que usan las pantallas.
   porque la respuesta es una ruta, y cada pantalla y cada endpoint siguen exigiendo su rol.
 - Al proveedor sale además el nombre de la pantalla actual. Los nombres de pantallas van en la definición de la herramienta.
 - Una pantalla nueva en el menú obliga a agregarla en `modules/asistente/navegacion.py`; si falta, la prueba falla.
-- Una orden que navega y además pide una cifra solo navega: la cifra se pide de nuevo.
+- Una orden que navega y además pide una cifra se hace en dos solicitudes: la primera navega y devuelve lo pendiente; la segunda lo hace cuando
+  cargó el plan nuevo. Hacerlo todo en la primera se descartó: el servidor no tiene los cambios sin guardar del plan de llegada ni sabe si el
+  Planner aceptará el cambio de filtro.

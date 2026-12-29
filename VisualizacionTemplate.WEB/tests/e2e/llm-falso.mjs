@@ -14,7 +14,9 @@ function navegar(mensaje) {
   return { name: 'navegar', input: { pantalla, pais, mercado, marca, forecast, dashboard } };
 }
 
-function orquestar(mensaje, continua, porVoz) {
+function orquestar(mensaje, continua, porVoz, original) {
+  const cifra = / y (pon .*)$/.exec(mensaje);
+  if (porVoz && cifra) return [navegar(mensaje.slice(0, cifra.index)), { name: 'delegar_planificador', input: { continua, parte: original.match(/pon .*$/i)[0] } }];
   if (/^(abre|ve a|filtra|muestra|quita|oculta)/.test(mensaje)) return porVoz ? navegar(mensaje) : { name: 'conversar', input: { motivo: 'navegacion' } };
   return /^(hola|gracias)/.test(mensaje)
     ? { name: 'conversar', input: { motivo: 'gracias' } }
@@ -55,11 +57,11 @@ createServer((req, res) => {
   req.on('end', () => {
     const pedido = JSON.parse(cuerpo);
     const [mensaje, anterior = ''] = pedido.messages.at(-1).content.toLowerCase().split('mensaje actual: ').reverse();
-    const llamada = pedido.system.startsWith('Eres el Orquestador') ? orquestar(mensaje, pedido.messages.length > 1, pedido.tools.some((t) => t.name === 'navegar'))
+    const llamada = pedido.system.startsWith('Eres el Orquestador') ? orquestar(mensaje, pedido.messages.length > 1, pedido.tools.some((t) => t.name === 'navegar'), pedido.messages.at(-1).content)
       : pedido.system.startsWith('Eres el Analista') ? { name: 'consultar_mercado', input: {} } : planificar(mensaje, anterior);
     res.setHeader('content-type', 'application/json');
     res.end(JSON.stringify({ id: 'msg_e2e', type: 'message', role: 'assistant', model: pedido.model,
-      content: [{ type: 'tool_use', id: 'toolu_e2e', ...llamada }],
+      content: [llamada].flat().map((l, i) => ({ type: 'tool_use', id: `toolu_e2e${i}`, ...l })),
       stop_reason: 'tool_use', stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } }));
   });
 }).listen(puerto, '127.0.0.1');

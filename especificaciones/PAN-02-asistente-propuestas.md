@@ -41,11 +41,12 @@ ado: pendiente
 - **RN-137** 🟩 El asistente entiende un mensaje que continúa la conversación («también el SOM», «y en abril 600», «aplícala»). Para eso recibe los últimos seis mensajes del Planner con la herramienta y los parámetros que se usaron, sin las respuestas ni las cifras calculadas del plan. Lo que dice el mensaje actual y la pantalla actual mandan sobre lo anterior.
 - **RN-139** 🟩 Con «Hablar», y solo así, el Planner abre pantallas y aplica filtros («llévame a la gráfica de Ecuador»). El Orquestador lo hace con una herramienta propia, solo hacia pantallas que el rol puede ver. Si lo pide por escrito, el asistente explica que se hace con «Hablar» — porque el Planner quiso que la voz fuera la única forma de recorrer la aplicación.
 - **RN-140** 🟩 Al navegar solo cambian los filtros que el Planner nombra. Una marca trae su mercado y su línea; un mercado, su línea; «todas» quita el filtro. Si lo que dice no existe, coincide con varios o no quedó claro, el asistente lo pregunta con sus opciones y no se mueve. El año solo se elige en la Tabla y el escenario en la Gráfica y SO Móvil.
-- **RN-141** 🟩 La voz nunca guarda ni descarta: si moverse o filtrar haría perder cambios, aparece el aviso de RN-101 y el Planner decide en la pantalla. Si la misma orden pide además una cifra o un análisis, solo navega y pide que lo repita — porque la cifra debe caer sobre el plan ya cargado.
+- **RN-141** 🟩 La voz nunca guarda ni descarta: si moverse o filtrar haría perder cambios, aparece el aviso de RN-101 y el Planner decide en la pantalla.
 - **RN-142** 🟩 Sin un plan abierto, por ejemplo en Inicio, por voz se puede navegar pero no cambiar cifras ni consultar.
 - **RN-143** 🟩 Al pasar el cursor, enfocar con el teclado o tocar el botón del asistente, este ofrece «Hablar» y «Escribir». «Hablar» no abre el panel: una barra pequeña muestra si escucha, piensa o habla, lo que oyó y la respuesta, con «Interrumpir», «Terminar» y «Ver en el chat». La conversación sigue al cambiar de pantalla y es la misma del chat.
 - **RN-144** 🟩 Con «Hablar» el Planner también usa los controles que solo cambian lo que se ve: mostrar u ocultar el forecast de la Gráfica, elegir el dashboard de la Tabla con su marca o mercado, y volver a la cuadrícula. Si el control es de otra pantalla, la abre. «Copia el forecast» sigue cambiando el plan (RN-133) y «¿por qué el forecast da eso?», explicándolo (RN-56). El método de reparto, «mantener», «Marcas foco», «Guardar» y «Deshacer» no se manejan así — porque cambian el plan o cómo se digita.
 - **RN-145** 🟩 «Forecast», «pronóstico» y «sugerido de TI» son lo mismo en cualquier instrucción al asistente: mostrarlo, quitarlo, copiarlo o explicarlo — porque así lo llama el Planner.
+- **RN-146** 🟩 Con «Hablar», una misma orden puede navegar y además cambiar el plan o preguntar algo («ve a Ecuador y pon marzo en 500»). El asistente primero navega, espera a que cargue ese plan y ahí hace el resto, con las reglas de siempre (RN-103); da una sola respuesta — porque la cifra debe caer en el plan de llegada. Si el Planner cancela el cambio de filtro (RN-141), si no hay un plan abierto o si no carga en 15 segundos, no hace el resto; en los dos últimos casos lo dice. Si pide primero la cifra y luego cambiar de plan, no hace nada y pide dos órdenes; si no quedó claro qué cifra iba en el plan nuevo, navega y pide repetirla.
 
 ## Panel del asistente
 
@@ -94,6 +95,8 @@ ado: pendiente
 - **CA-02-17** Digita enero en SO Móvil sin guardar y dice «Ve a inicio» → aparece el aviso de cambios sin guardar; con «Seguir editando» sigue en SO Móvil con enero intacto.
 - **CA-02-18** En la Gráfica dice «Muestra el forecast» → se enciende «Visualizar forecast» con sus filas en la tabla; con «Quita el forecast» se apaga.
 - **CA-02-19** En la Gráfica dice «Muestra el inventario de Marca B» → se abre la Tabla con ese dashboard elegido, para Marca B y a la vista.
+- **CA-02-20** En Inicio dice «Abre so móvil de Ecuador con protección solar y pon enero en 500» → se abre SO Móvil con esos filtros y enero queda en 500, pendiente de guardar.
+- **CA-02-21** Con enero digitado sin guardar en SO Móvil dice «Filtra Ecuador con protección solar y pon marzo en 500» y elige «Seguir editando» → siguen el filtro, enero y marzo como estaban.
 
 ## Lo que no hace
 
@@ -124,3 +127,4 @@ ado: pendiente
 | 0.19 | 2026-12-28 | Botón con «Hablar» y «Escribir», y navegación por voz: RN-139 a RN-143 y CA-02-14 a CA-02-17; RN-98, RN-99, RN-102, RN-105 y CA-02-07 ajustados | Pedido del Planner | — | Líder del proyecto |
 | 0.20 | 2026-12-29 | La voz maneja los controles de la vista: RN-144, CA-02-18 y CA-02-19 | Pedido del Planner | — | Líder del proyecto |
 | 0.21 | 2026-12-29 | RN-145: «pronóstico» y «sugerido de TI» son el forecast | Pedido del Planner | — | Líder del proyecto |
+| 0.22 | 2026-12-29 | Una orden por voz navega y además cambia el plan o pregunta: RN-146, CA-02-20 y CA-02-21; RN-141 ajustada | Pedido del Planner | — | Líder del proyecto |

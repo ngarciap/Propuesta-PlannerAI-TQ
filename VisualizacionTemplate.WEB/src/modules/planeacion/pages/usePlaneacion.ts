@@ -25,7 +25,7 @@ export function usePlaneacion() {
     const guardado = contexto ? guardados[clave(contexto)] : undefined;
     const pendientes = useMemo(() => sinGuardar(operaciones, guardado), [operaciones, guardado]);
 
-    usePublicarContexto(contexto, seleccion?.mercado ?? null);
+    usePublicarContexto(contexto, { mercado: seleccion?.mercado ?? null, escenario: null, ruta: '/planeacion', cargada: contexto && seleccion });
 
     const recalcular = useCallback(async (ctx: Contexto, ops: Operacion[], nuevas = SIN_OPERACIONES) => {
         const id = ++ultimaSolicitud.current;

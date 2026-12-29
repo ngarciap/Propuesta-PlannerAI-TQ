@@ -44,10 +44,20 @@ class OrigenVoz(BaseModel):
     seleccion: Optional[SeleccionVisible] = Field(None, description="filtros vigentes; null = aún no se abre una pantalla con filtros")
 
 
+class Encargo(BaseModel):
+    agente: Literal["analista", "planificador"]
+    parte: Annotated[str, Field(min_length=1, max_length=500, description="trozo literal del mensaje que le toca al agente")]
+    continua: bool = Field(False, description="el trozo necesita el turno anterior para entenderse")
+
+
+Encargos = Annotated[list[Encargo], Field(max_length=10)]
+
+
 class SolicitudMensaje(SolicitudCalculo):
     contexto: Optional[Contexto] = Field(None, description="solo por voz puede faltar: sin un plan abierto se navega, no se planea")
     mensaje: Mensaje
     voz: Optional[OrigenVoz] = Field(None, description="viene de «Hablar»: es lo único que permite navegar")
+    encargos: Encargos = Field(default_factory=list, description="lo que quedó pendiente al navegar: va directo a sus agentes, sin el Orquestador")
     mercado: Optional[Nombre] = None
     escenario: Optional[Escenario] = None
     planes: Annotated[list[PlanDeContexto], Field(max_length=50, description="planes del año en curso que se ven en pantalla")] = Field(default_factory=list)
@@ -57,6 +67,10 @@ class SolicitudMensaje(SolicitudCalculo):
     def contexto_salvo_por_voz(self):
         if self.contexto is None and self.voz is None:
             raise ValueError("Falta el plan sobre el que se trabaja")
+        if self.contexto is None and self.encargos:
+            raise ValueError("Falta el plan en el que se hace lo pendiente")
+        if any(e.parte not in self.mensaje for e in self.encargos):
+            raise ValueError("Lo pendiente debe ser parte del mensaje")
         return self
 
 
@@ -92,3 +106,4 @@ class RespuestaAsistente(BaseModel):
     viabilidad: Optional[Viabilidad] = None
     graficos: list[EspecificacionGrafico] = Field(default_factory=list)
     navegacion: Optional[Navegacion] = None
+    pendiente: Encargos = Field(default_factory=list, description="resto de la orden: se envía de nuevo en encargos cuando cargue el plan de la navegación")

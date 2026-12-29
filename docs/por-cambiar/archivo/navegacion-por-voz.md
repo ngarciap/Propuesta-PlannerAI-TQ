@@ -1,7 +1,7 @@
 # Propuesta · Filtros únicos, botón «Hablar» o «Escribir» y navegación por voz
 
-- **Estado:** aprobada por el usuario el 2026-12-28. Fase 1 implementada; la fase 2 empieza cuando el usuario pruebe la fase 1.
-- **Tipo:** funcionalidad (RF-45, RN-139 a RN-144).
+- **Estado:** aprobada por el usuario el 2026-12-28. Implementada: fase 1 el 2026-12-28 y fase 2 el 2026-12-29.
+- **Tipo:** funcionalidad (RF-45, RN-139 a RN-146).
 
 ## Qué cambia
 
@@ -28,7 +28,7 @@
 
 ## Pruebas
 
-- Unitarias del servidor y del navegador por regla, y E2E de CA-01-04, CA-02-14 a CA-02-19 y CA-09-34 con voz y modelo simulados.
+- Unitarias del servidor y del navegador por regla, y E2E de CA-01-04, CA-02-14 a CA-02-21 y CA-09-34 con voz y modelo simulados.
 - El modelo real y el micrófono los prueba el usuario en Chrome.
 
 ## Fuera de alcance

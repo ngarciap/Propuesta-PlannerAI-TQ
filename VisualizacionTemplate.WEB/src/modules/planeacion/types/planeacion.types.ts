@@ -163,6 +163,12 @@ export interface Navegacion {
     entidad?: string | null;
 }
 
+export interface Encargo {
+    agente: 'analista' | 'planificador';
+    parte: string;
+    continua: boolean;
+}
+
 export interface OrigenVoz {
     pantalla: string;
     seleccion: Omit<Filtros, 'escenario'> | null;
@@ -175,6 +181,7 @@ export interface RespuestaAsistente {
     viabilidad: Viabilidad | null;
     graficos: EspecificacionGrafico[];
     navegacion?: Navegacion | null;
+    pendiente?: Encargo[];
 }
 
 export const ESCENARIOS = ['PPTO', '1RA. REV.', '2DA. REV.', '3RA. REV.', '4TA. REV.'] as const;

@@ -58,7 +58,10 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
     dashboards de la Tabla y «vuelve a la cuadrícula». Si el control es de otra pantalla, la abre. Una marca o un mercado que ya se ve se elige
     en la lista del dashboard; si no se ve, cambia los filtros.
   - Con cambios sin guardar que se perderían, aparece el aviso de siempre y el Planner decide en la pantalla.
-  - Si la orden también pide una cifra o un análisis, solo navega y pide repetirlo.
+  - **Órdenes mixtas (RN-146):** «ve a Ecuador y pon marzo en 500» navega, espera a que cargue ese plan y ahí pone la cifra o responde la
+    pregunta, con una sola respuesta leída. Si el Planner cancela el cambio de filtro, no hace el resto. Si no hay plan abierto o no carga en
+    15 segundos, lo dice. «Pon marzo en 500 y luego ve a Ecuador» no hace nada: pide dos órdenes.
+  - Si el Planner acepta descartar cambios para seguir, el resto se hace, pero esa respuesta se ve en la barra y en el chat, no se lee.
   - Por escrito no navega: responde que se hace con «Hablar».
 
 ## Cómo funciona
@@ -72,6 +75,8 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
   motor de `modules/planeacion`. Agregar una herramienta es agregarla ahí a su agente.
 - `modules/asistente/navegacion.py` tiene la lista de pantallas con sus roles y valida los filtros contra los datos. El Orquestador recibe
   `navegar` solo si la solicitud trae `voz` (pantalla y filtros que se ven); la respuesta trae `navegacion` y el navegador la aplica.
+- En una orden mixta la respuesta trae además `pendiente`: qué agente falta y su trozo literal del mensaje. Cuando la pantalla publica que cargó
+  el plan de esos filtros, el navegador repite la solicitud con ese plan y lo pendiente en `encargos`, que va directo a los agentes sin pasar por el Orquestador.
 - `modules/asistente/llm.py` llama al proveedor y obliga al modelo a responder con una herramienta. Una llamada que no cumple el contrato se
   devuelve al agente con su error, una sola vez.
 - Al proveedor salen el mensaje, por voz el nombre de la pantalla, los filtros, los mercados y marcas TQ que se ven, los meses abiertos y los últimos seis mensajes con la

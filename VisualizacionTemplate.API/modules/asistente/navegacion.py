@@ -56,7 +56,7 @@ class PedidoNavegar(Parametros):
     forecast: Optional[bool] = Field(
         None, description="Solo si pide mostrar (true) u ocultar (false) el forecast, pronóstico o sugerido de TI en la Gráfica. Copiarlo al plan o explicarlo no es esto")
     dashboard: Optional[Literal[(*DASHBOARDS, CUADRICULA)]] = Field(
-        None, description="Solo si pide ver un gráfico de los dashboards de la Tabla o volver a la cuadrícula. "
+        None, description="Solo si pide ver un gráfico de los dashboards de la Tabla o volver a la cuadrícula; preguntar cómo está el mercado no es esto. "
                           + "; ".join(f"{k} = {v}" for k, v in DASHBOARDS.items()))
 
 
@@ -140,6 +140,12 @@ def _entidad_a_la_vista(p: PedidoNavegar, filtros: dict, visible: a.SeleccionVis
     if visible.mercado != filtros["mercado"] and (visible.mercado or visible.linea != filtros["linea"]):
         return None
     return filtros[campo] if campo == "mercado" or visible.marca in (None, filtros["marca"]) else None
+
+
+def abre_un_plan(destino: a.Navegacion, voz: a.OrigenVoz, contextos: Contextos) -> bool:
+    pantalla = PANTALLAS.get(destino.pantalla or voz.pantalla)
+    filtros = {**(voz.seleccion or contextos.inicial).model_dump(), **destino.filtros}
+    return bool(pantalla and pantalla.con_filtros and (filtros["linea"] or filtros["mercado"]))
 
 
 def navegar(p: PedidoNavegar, voz: a.OrigenVoz, dicho: str, contextos: Contextos, del_usuario: list[str]) -> tuple[a.Navegacion, str]:

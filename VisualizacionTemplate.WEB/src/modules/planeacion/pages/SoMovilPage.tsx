@@ -13,7 +13,7 @@ export default function SoMovilPage() {
     const {
         listas, filtros, informe, cargando, error, setError, estadoEdicion, editar, fijadosDe, pendientesDe,
         cambios, guardando, guardar, descartar, aviso,
-    } = useInformeEditable(pedirInforme, 'somovil', 'su evacuación o su participación');
+    } = useInformeEditable(pedirInforme, '/so-movil', 'somovil', 'su evacuación o su participación');
     const informeRef = useRef<HTMLElement>(null);
     const asistenteAbierto = useOutletContext<{ asistenteAbierto: boolean } | null>()?.asistenteAbierto ?? false;
     const hayInforme = informe !== null;

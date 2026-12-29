@@ -14,7 +14,7 @@ export default function GraficaPage() {
     const {
         listas, filtros, informe: grafica, cargando, error, setError, estadoEdicion, editar, fijadosDe, pendientesDe,
         cambios, guardando, guardar, descartar, aviso,
-    } = useInformeEditable(pedirGrafica, 'grafica', 'su participación');
+    } = useInformeEditable(pedirGrafica, '/grafica', 'grafica', 'su participación');
     const { forecast, setForecast } = usePlanes();
     const conForecast = forecast === 'visible';
     const opcion = useMemo(() => grafica && opcionGrafica(grafica, forecast), [grafica, forecast]);

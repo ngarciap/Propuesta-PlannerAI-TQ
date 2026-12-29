@@ -105,4 +105,30 @@ test.describe('Navegación por voz', () => {
         await expect(page.getByTestId('dashboards-entidad')).toHaveValue('Marca B');
         await expect(page.getByTestId('dashboards-grafico')).toBeInViewport({ ratio: 0.9 });
     });
+
+    test('CA-02-20 una sola orden abre SO Móvil de Ecuador y pone la cifra en ese plan', async ({ page }) => {
+        await dictar(page, 'Abre so móvil de Ecuador con protección solar y pon enero en 500');
+        await page.goto('/');
+        await hablar(page);
+
+        await expect(page).toHaveURL(/\/so-movil$/);
+        await expect(page.getByTestId('somovil-pais')).toHaveValue('Ecuador');
+        await expect(page.getByTestId('somovil-mercado')).toHaveValue('Protección solar');
+        await expect(page.getByTestId('somovil-nueva_1-m1')).toHaveText('500');
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
+    });
+
+    test('CA-02-21 si cancela el cambio de filtro, la cifra de la misma orden no se aplica', async ({ page }) => {
+        await dictar(page, 'Filtra ecuador con protección solar y pon marzo en 500');
+        await digitarEnero(page);
+        const marzo = await page.getByTestId('somovil-nueva_1-m3').innerText();
+        await hablar(page);
+        await page.getByTestId('sin-guardar-cancel-button').click();
+
+        await expect(page.getByTestId('voz-barra')).toBeHidden();
+        await expect(page.getByTestId('somovil-pais')).toHaveValue('Colombia');
+        await expect(page.getByTestId('somovil-nueva_1-m1')).toHaveText('44.444');
+        await expect(page.getByTestId('somovil-nueva_1-m3')).toHaveText(marzo);
+        await expect(page.getByTestId('somovil-guardar')).toHaveText(/Guardar \(1\)/);
+    });
 });

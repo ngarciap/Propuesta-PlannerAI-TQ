@@ -136,11 +136,79 @@ def test_rn_139_solo_abre_pantallas_del_rol(pedir):
     assert pedir("abre la configuración de meses", pedido, roles=[PLANNER, ADMINISTRADOR]).navegacion.pantalla == "/configuracion"
 
 
-def test_rn_141_una_cifra_en_el_mismo_mensaje_se_pide_de_nuevo_y_no_se_aplica(pedir):
-    r = pedir("ve a Ecuador y pon marzo en 500", {"pais": "Ecuador"}, mas=[("delegar_planificador", {"continua": False})])
+CIFRA = ("delegar_planificador", {"continua": False, "parte": "pon marzo en 500"})
 
-    assert r.navegacion.filtros["pais"] == "Ecuador" and r.propuesta is None
-    assert r.texto.endswith("Cuando cargue, repítame el resto de la petición.")
+
+def test_rn_146_navega_y_devuelve_pendiente_la_cifra_sin_aplicarla(pedir):
+    r = pedir("ve a Ecuador y pon marzo en 500", {"pais": "Ecuador"}, mas=[CIFRA])
+
+    assert (r.navegacion.filtros["pais"], r.texto, r.propuesta) == ("Ecuador", "Aplico los filtros: Ecuador.", None)
+    assert [e.model_dump() for e in r.pendiente] == [{"agente": "planificador", "parte": "pon marzo en 500", "continua": False}]
+
+
+def test_rn_146_lo_pendiente_va_directo_a_su_agente_sobre_el_plan_nuevo(conversar, datos, cliente_falso):
+    cliente = cliente_falso(planificador=[[("fijar_celdas", {"variable": "mercado", "valores": {"3": 500}})]])
+    r, _ = conversar("ve a Ecuador y pon marzo en 500", cliente=cliente, datos=datos, contexto={"pais": "Ecuador"}, mercado="M1",
+                     encargos=[{"agente": "planificador", "parte": "pon marzo en 500"}])
+
+    assert [n for n, _ in cliente.pedidos] == ["planificador"]
+    assert cliente.de("planificador")[0]["messages"][0]["content"] == "pon marzo en 500"
+    assert "país Ecuador" in cliente.de("planificador")[0]["system"]
+    assert (r.propuesta.operaciones[0].entidad, r.propuesta.operaciones[0].valores, r.navegacion) == ("M1", {3: 500}, None)
+
+
+@pytest.mark.parametrize("mensaje, pedido, parte, texto", [
+    ("ve a inicio y pon marzo en 500", {"pantalla": "/"}, "pon marzo en 500", service.SIN_PLAN_ABIERTO),
+    ("quita la línea y pon marzo en 500", {"linea": "todas"}, "pon marzo en 500", service.SIN_PLAN_ABIERTO),
+    ("ve a Ecuador y pon marzo en 500", {"pais": "Ecuador"}, "pon abril en 900", service.REPITA),
+    ("ve a Ecuador y pon marzo en 500", {"pais": "Ecuador"}, "", service.REPITA),
+])
+def test_rn_146_si_no_hay_plan_o_el_modelo_cambio_lo_dicho_solo_navega_y_lo_dice(pedir, mensaje, pedido, parte, texto):
+    r = pedir(mensaje, pedido, mas=[("delegar_planificador", {"continua": False, "parte": parte})])
+
+    assert r.navegacion is not None and r.pendiente == []
+    assert r.texto.endswith(texto)
+
+
+@pytest.mark.parametrize("mensaje, pedido, agente", [
+    ("abre so móvil y dime cómo está el mercado", {"pantalla": "/so-movil"}, "analista"),
+    ("ve a Ecuador y dime cómo está el mercado", {"pais": "Ecuador"}, "analista"),
+    ("muestra el sugerido de TI y cópialo al mercado", {"forecast": True}, "planificador"),
+])
+@pytest.mark.parametrize("parte", ["", "una versión del modelo"])
+def test_rn_146_sin_el_trozo_literal_el_agente_recibe_la_frase_del_planner(pedir, mensaje, pedido, agente, parte):
+    r = pedir(mensaje, pedido, mas=[(f"delegar_{agente}", {"continua": False, "parte": parte})])
+
+    assert [(e.agente, e.parte) for e in r.pendiente] == [(agente, mensaje)]
+
+
+def test_rn_146_si_no_se_puede_navegar_tampoco_hace_el_resto(pedir):
+    r = pedir("ve a Perú y pon marzo en 500", {"pais": "Perú"}, mas=[CIFRA])
+
+    assert (r.navegacion, r.pendiente) == (None, [])
+    assert r.texto.endswith(service.SIN_HACER)
+
+
+@pytest.mark.parametrize("mensaje, pedido, navega", [
+    ("pon marzo en 500 y luego ve a Ecuador", {"pais": "Ecuador"}, False),
+    ("pon marzo en 500 en la gráfica de Ecuador", {"pantalla": "/grafica", "pais": "Ecuador"}, True),
+    ("pon marzo en 500 y muestra el forecast", {"forecast": True}, True),
+])
+def test_rn_146_una_cifra_dicha_antes_de_cambiar_de_plan_no_cae_en_el_otro(pedir, mensaje, pedido, navega):
+    r = pedir(mensaje, pedido, mas=[CIFRA])
+
+    assert (r.navegacion is not None, len(r.pendiente)) == (navega, int(navega))
+    assert navega or r.texto == service.EN_DOS
+
+
+@pytest.mark.parametrize("cambio", [{"contexto": None, "voz": INICIO}, {"mensaje": "otra cosa"}])
+def test_rn_146_lo_pendiente_exige_un_plan_y_ser_parte_del_mensaje(cambio):
+    solicitud = {"contexto": {"pais": "Colombia", "linea": "Analgésicos", "tipo_venta": "Comercial", "ano": 2027}, "mensaje": "pon marzo en 500",
+                 "encargos": [{"agente": "planificador", "parte": "pon marzo en 500"}]}
+    service.a.SolicitudMensaje(**solicitud)
+
+    with pytest.raises(ValueError):
+        service.a.SolicitudMensaje(**{**solicitud, **cambio})
 
 
 def test_rn_139_por_escrito_el_orquestador_no_tiene_como_navegar(conversar):

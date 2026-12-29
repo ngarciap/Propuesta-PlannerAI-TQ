@@ -32,13 +32,14 @@ function mesesDe(operaciones: Operacion[], variable: VariableSoMovil, entidad: s
 }
 
 export function useInformeEditable<T extends Informe>(
-    pedir: (solicitud: Filtros & { planes: PlanDeContexto[] }) => Promise<T>, prefijo: string, variablesDeMarca: string,
+    pedir: (solicitud: Filtros & { planes: PlanDeContexto[] }) => Promise<T>, ruta: string, prefijo: string, variablesDeMarca: string,
 ) {
     const { planes, setPlanes, guardados, cambios, guardando, guardar, descartar, descartes, escenario, setEscenario, seleccion, setSeleccion } = usePlanes();
     const { confirmar, aviso } = useConfirmarSinGuardar(cambios, descartar);
     const [contextos, setContextos] = useState<Contextos | null>(null);
     const filtros = useMemo<Filtros | null>(() => seleccion && { ...seleccion, escenario }, [seleccion, escenario]);
     const [informe, setInforme] = useState<T | null>(null);
+    const [consultado, setConsultado] = useState<Filtros | null>(null);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const ultimaSolicitud = useRef(0);
@@ -59,6 +60,7 @@ export function useInformeEditable<T extends Informe>(
             const nuevo = await pedir({ ...f, planes: Object.values(p) });
             if (id !== ultimaSolicitud.current) return null;
             setInforme(nuevo);
+            setConsultado(f);
             setError(enCola.current ? errorEnCola.current : null);
             return nuevo;
         } catch (e) {
@@ -99,7 +101,9 @@ export function useInformeEditable<T extends Informe>(
         const clave = contexto && claveDePlan(contexto);
         return { operaciones: (clave && planes[clave]?.operaciones) || [], guardado: clave ? guardados[clave] : undefined };
     };
-    usePublicarContexto(contextoPlan, filtros?.mercado ?? null, filtros?.escenario ?? null);
+    usePublicarContexto(contextoPlan, {
+        mercado: filtros?.mercado ?? null, escenario: filtros?.escenario ?? null, ruta, cargada: consultado === filtros ? seleccion : null,
+    });
     const entidadDe = (variable: VariableSoMovil) => (variable === 'mercado' ? filtros?.mercado : filtros?.marca) ?? null;
     const fijadosDe = (variable: VariableSoMovil, ano = anoPlan) => mesesDe(planDe(ano).operaciones, variable, entidadDe(variable), false);
     const pendientesDe = (variable: VariableSoMovil, ano = anoPlan) => {

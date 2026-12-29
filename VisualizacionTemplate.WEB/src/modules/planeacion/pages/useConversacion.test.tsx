@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BarraVoz } from '../../../components/Layout/BarraVoz';
 import { BotonAsistente } from '../../../components/Layout/BotonAsistente';
 import { planeacionService } from '../services/PlaneacionService';
-import type { Navegacion } from '../types/planeacion.types';
+import type { Encargo, Navegacion } from '../types/planeacion.types';
 import { AsistenteProvider } from './AsistenteContext';
 import { BLOQUE, CONTEXTOS, GRAFICO, RESPUESTA } from './datosDePrueba';
 import { PanelAsistente } from './PanelAsistente';
@@ -215,6 +215,81 @@ describe('conversación', () => {
         await dice('vuelve a la cuadrícula');
         await waitFor(() => expect(vistas).toEqual(['planeacion-dashboards', 'planeacion-cuadricula']));
         expect(screen.getByTestId('dashboards-vista')).toHaveValue('inventario');
+    });
+
+    describe('RN-146 una orden que navega y además pide algo del plan', () => {
+        const RESTO: Encargo[] = [{ agente: 'planificador', parte: 'pon marzo en 500', continua: false }];
+        const VITAMINAS = { pantalla: '/planeacion', filtros: { linea: 'Vitaminas', mercado: 'M2', marca: null } };
+        const orden = 've a vitaminas y pon marzo en 500';
+        const vacia = { acciones: [], propuesta: null, viabilidad: null, graficos: [] };
+        const mixta = () => vi.spyOn(planeacionService, 'mensaje')
+            .mockResolvedValueOnce({ ...vacia, texto: 'Abro Tabla.', navegacion: VITAMINAS, pendiente: RESTO })
+            .mockResolvedValueOnce({ ...RESPUESTA, texto: 'Marzo 500.' });
+        const pedirla = async () => {
+            await userEvent.click(screen.getByTestId('layout-header-asistente-hablar'));
+            await dice(orden);
+        };
+        const digitar = async () => {
+            await userEvent.click(await screen.findByTestId('celda-mercado-m1-2'));
+            await userEvent.type(screen.getByTestId('celda-mercado-m1-2-input'), '9{Enter}');
+            await waitFor(() => expect(screen.getByTestId('planeacion-guardar')).toHaveTextContent('Guardar (1)'));
+        };
+
+        it('carga el plan, hace el resto en él y lee las dos respuestas juntas', async () => {
+            const mensaje = mixta();
+            await montar('/');
+            await pedirla();
+
+            await waitFor(() => expect(hablado.map((h) => h.text)).toEqual(['Abro Tabla. Marzo 500.']));
+            expect(mensaje).toHaveBeenLastCalledWith(expect.objectContaining({ linea: 'Vitaminas' }), [], orden, expect.objectContaining({ encargos: RESTO, mercado: 'M2' }));
+            expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.objectContaining({ linea: 'Vitaminas' }), RESPUESTA.propuesta!.operaciones);
+            expect(screen.getByTestId('asistente-mensaje-0')).toHaveTextContent(orden);
+            expect(screen.getByTestId('asistente-mensaje-2')).toHaveTextContent('Marzo 500.');
+        });
+
+        it('si el Planner cancela el cambio de filtro, no hace el resto', async () => {
+            const mensaje = mixta();
+            await montar();
+            await digitar();
+            await pedirla();
+            await userEvent.click(await screen.findByTestId('sin-guardar-cancel-button'));
+
+            await waitFor(() => expect(hablado[0]?.text).toContain('confirme en la pantalla'));
+            expect(mensaje).toHaveBeenCalledTimes(1);
+            expect(screen.getByTestId('contexto-linea')).toHaveValue('Analgésicos');
+            expect(screen.getByTestId('planeacion-guardar')).toHaveTextContent('Guardar (1)');
+        });
+
+        it('si el Planner acepta descartar, hace el resto en el plan nuevo', async () => {
+            const mensaje = mixta();
+            await montar();
+            await digitar();
+            await pedirla();
+            await userEvent.click(await screen.findByTestId('sin-guardar-confirm-button'));
+
+            await waitFor(() => expect(mensaje).toHaveBeenCalledTimes(2));
+            expect(mensaje).toHaveBeenLastCalledWith(expect.objectContaining({ linea: 'Vitaminas' }), [], orden, expect.objectContaining({ encargos: RESTO }));
+            await waitFor(() => expect(screen.getByTestId('voz-respuesta')).toHaveTextContent('Abro Tabla. Marzo 500.'));
+        });
+
+        it('si la pantalla no llega a cargar, lo dice y no hace el resto', async () => {
+            const mensaje = vi.spyOn(planeacionService, 'mensaje')
+                .mockResolvedValue({ ...vacia, texto: 'Abro.', navegacion: { ...VITAMINAS, pantalla: '/informes' }, pendiente: RESTO });
+            await montar();
+            await screen.findByTestId('planeacion-dashboards');
+            await userEvent.click(screen.getByTestId('layout-header-asistente-hablar'));
+            vi.useFakeTimers();
+            try {
+                await dice(orden);
+                await act(() => vi.advanceTimersByTimeAsync(100));
+                expect(screen.getByTestId('voz-estado')).toHaveTextContent('Pensando');
+                await act(() => vi.advanceTimersByTimeAsync(15_000));
+            } finally {
+                vi.useRealTimers();
+            }
+            expect(hablado[0].text).toBe('Abro. No pude hacer el resto de la petición.');
+            expect(mensaje).toHaveBeenCalledTimes(1);
+        });
     });
 
     it('RN-143 si no hay respuesta lo dice y la barra se puede cerrar', async () => {

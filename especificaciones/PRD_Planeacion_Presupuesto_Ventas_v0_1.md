@@ -160,7 +160,7 @@ Cada variable puede tener su propia curva mensual.
 | RF-29 | Los agentes sugieren cifras (participación, cobertura, método de distribución) con su razonamiento y los datos que lo soportan. |
 | RF-30 | El Planner puede dar instrucciones de modelo por voz (ej. "fija estas 3 marcas y reparte el resto por peso histórico") y el agente las traduce a operaciones del motor. |
 | RF-31 | Evaluación de viabilidad: el agente contrasta la participación propuesta con la dinámica de competidores y la historia, y emite una alerta si la meta luce poco alcanzable. |
-| RF-45 | El Orquestador permite moverse por la aplicación por voz: abre las pantallas que el rol del Planner puede ver, aplica sus filtros y cambia lo que se ve, como el forecast de la Gráfica o el dashboard de la Tabla (ej. "llévame a la gráfica de Ecuador", "muestra el forecast"), sin abrir el panel del asistente. Solo por voz, sin guardar ni descartar cambios. |
+| RF-45 | El Orquestador permite moverse por la aplicación por voz: abre las pantallas que el rol del Planner puede ver, aplica sus filtros y cambia lo que se ve, como el forecast de la Gráfica o el dashboard de la Tabla (ej. "llévame a la gráfica de Ecuador", "muestra el forecast"), sin abrir el panel del asistente. La misma orden puede además cambiar el plan de llegada o preguntar por él ("ve a Ecuador y pon marzo en 500"). Solo por voz, sin guardar ni descartar cambios. |
 
 ### M6 — Dashboards e informes dinámicos
 
