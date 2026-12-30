@@ -5,7 +5,7 @@ from pydantic import Field
 
 from auth import roles
 from modules.asistente import schemas as a
-from modules.asistente.herramientas import DICE_TODO, Aviso, Parametros, palabras
+from modules.asistente.herramientas import DICE_TODO, VIABILIDAD, Aviso, Parametros, palabras
 from modules.planeacion.schemas import Contextos, Escenario, MercadoDeLinea
 
 HERRAMIENTA = "navegar"
@@ -31,6 +31,7 @@ PANTALLAS = {
     GRAFICA: Pantalla("Gráfica", (roles.PLANNER,), True),
     "/so-movil": Pantalla("SOMóvil", (roles.PLANNER,), True),
     TABLA: Pantalla("Tabla", (roles.PLANNER,), True),
+    VIABILIDAD: Pantalla("Viabilidad", (roles.PLANNER,), True),
     "/informes/analisis-corto-plazo": Pantalla("Análisis Corto Plazo"),
     "/informes/analisis-largo-plazo": Pantalla("Análisis Largo Plazo"),
     "/informes/graficas-4-en-1": Pantalla("Gráficas 4 en 1"),

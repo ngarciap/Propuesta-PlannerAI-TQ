@@ -2,7 +2,7 @@ import type { BarSeriesOption, LineSeriesOption, ScatterSeriesOption } from 'ech
 import { describe, expect, it, vi } from 'vitest';
 import { GRAFICA_ESCENARIO, GRAFICA_FORECAST, GRAFICA_OBJ_ESCENARIO, GRAFICA_OBJ_FORECAST, GRAFICA_PPTO, GRAFICA_REAL, GRAFICA_TQ } from '../../../shared/constants/colors';
 import { GRAFICA_DE_PRUEBA } from '../pages/datosDePrueba';
-import { etiquetaMes, leerCifra, mostrarCifra, opcionGrafica } from './grafica';
+import { etiquetaMes, leerCifra, mostrarCifra, opcionComparada, opcionGrafica, type EtapaComparacion } from './grafica';
 
 const series = () => opcionGrafica(GRAFICA_DE_PRUEBA).series as (BarSeriesOption | LineSeriesOption)[];
 const serie = (nombre: string) => series().find((s) => s.name === nombre)!;
@@ -111,5 +111,46 @@ describe('opcionGrafica', () => {
         expect(html).toContain('&lt;b&gt;A&lt;/b&gt;');
         expect(html).not.toContain('Mcdo IV Rev');
         expect(formatter(params({}))).toBe('');
+    });
+});
+
+describe('opcionComparada', () => {
+    const diferencias = ['+2,5 %', ...Array(11).fill('')];
+    const de = (marca: string | null, etapa: EtapaComparacion = 'completa') =>
+        opcionComparada(GRAFICA_DE_PRUEBA, marca, diferencias, etapa).series as (BarSeriesOption | ScatterSeriesOption)[];
+
+    it('CA-12-10 deja el real, el plan, el forecast, las tendencias y la participación, sin competidores, normalizada ni PPTO', () => {
+        expect(de('Marca A').map((s) => s.name)).toEqual([
+            'Mcdo', 'Mcdo IV Rev', 'Marca A', 'Marca A (Obj IV Rev)', 'Tendencia de largo plazo', 'Tendencia de corto plazo', 'Mcdo Forecast', 'Marca A (Forecast)',
+            'Diferencia contra el forecast',
+        ]);
+        expect(de(null).map((s) => s.name)).toContain('Total TQ Corp');
+    });
+
+    it('CA-12-10 la diferencia va sobre la barra más alta del mes y solo donde la hay', () => {
+        const etiquetas = de('Marca A').at(-1)!;
+        const { formatter } = etiquetas.label as { formatter: (p: { dataIndex: number }) => string };
+
+        expect((etiquetas.data as (number | null)[]).map((v, i) => [i, v]).filter(([, v]) => v !== null)).toEqual([[26, 49_000]]);
+        expect([formatter({ dataIndex: 26 }), formatter({ dataIndex: 27 })]).toEqual(['+2,5 %', '']);
+    });
+
+    it('CA-12-11 al llegar entran las tendencias, el plan, el forecast y las diferencias, en ese orden y en 3 segundos', () => {
+        const series = de('Marca A', 'entrando');
+        const inicio = (nombre: string) => series.find((s) => s.name === nombre)!.animationDelay as number;
+        const orden = ['Tendencia de corto plazo', 'Mcdo IV Rev', 'Mcdo Forecast', 'Diferencia contra el forecast'].map(inicio);
+
+        expect(series[0].animation).toBe(false);
+        expect(orden).toEqual([...orden].sort((a, b) => a - b));
+        expect(Math.max(...series.filter((s) => s.animation).map((s) => (s.animationDelay as number) + (s.animationDuration as number)))).toBeLessThanOrEqual(3000);
+        expect(de('Marca A').some((s) => s.animation)).toBe(false);
+    });
+
+    it('CA-12-11 antes de llegar solo se ve el real, con el mismo espacio para lo demás', () => {
+        const [espera, entrando] = [de('Marca A', 'espera'), de('Marca A', 'entrando')];
+
+        expect(espera.filter((s) => s.itemStyle!.color !== 'transparent').map((s) => s.name)).toEqual(['Mcdo', 'Marca A']);
+        expect(espera.map((s) => s.data)).toEqual(entrando.map((s) => s.data));
+        expect(espera[1].id).not.toEqual(entrando[1].id);
     });
 });

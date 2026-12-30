@@ -160,7 +160,7 @@ describe('MainLayout', () => {
 
     it.each([
         ['Administrador', ANA, ['Inicio'], [...INFORMES, 'Configuración meses', 'Patrón de Diapositivas', 'HealthCheck']],
-        ['Planner', LUIS, ['Inicio'], ['Gráfica', 'SOMóvil', 'Tabla', ...INFORMES, 'Catálogo Herramientas']],
+        ['Planner', LUIS, ['Inicio'], ['Gráfica', 'SOMóvil', 'Tabla', 'Viabilidad', ...INFORMES, 'Catálogo Herramientas']],
     ])('CA-07-05 el %s ve en el menú solo las opciones de su rol', async (_rol, usuario, enlaces, hijos) => {
         vi.spyOn(userManager, 'getUser').mockResolvedValue(usuario);
         montar('/');

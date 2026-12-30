@@ -8,6 +8,7 @@
 - Cada pestaña muestra solo las tarjetas de su familia, con nombre, estado y una descripción breve.
 - «Disponible» es una herramienta que un agente del asistente puede usar hoy; «Planeada» solo está definida en el PRD.
 - Al señalar, enfocar con el teclado o tocar una tarjeta con detalle, el recuadro crece tras una espera corta (0,2 s) con una animación en bucle y una explicación más larga; al salir se cierra. Si el equipo pide reducir el movimiento, la imagen queda fija. Tienen detalle `navegar`, las tres disponibles de Análisis y las cinco de Propuesta.
+- El detalle de `evaluar_viabilidad` explica la evaluación del plan completo ([Viabilidad](viabilidad.md)).
 - Si el catálogo no carga, muestra el mensaje de error.
 
 ## Cómo funciona

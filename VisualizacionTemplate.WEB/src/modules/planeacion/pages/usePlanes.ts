@@ -8,7 +8,7 @@ export type Guardados = Record<string, PlanGuardado>;
 
 export type Seleccion = Omit<Filtros, 'escenario'>;
 
-const COMPARTEN_PLAN = ['/so-movil', '/grafica', '/planeacion'];
+const COMPARTEN_PLAN = ['/so-movil', '/grafica', '/planeacion', '/viabilidad'];
 
 export const pierdeCambios = (actual: string, destino: string) =>
     actual !== destino && ![actual, destino].every((ruta) => COMPARTEN_PLAN.includes(ruta));

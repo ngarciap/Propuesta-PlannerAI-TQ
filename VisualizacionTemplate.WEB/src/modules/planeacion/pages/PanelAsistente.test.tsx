@@ -42,6 +42,22 @@ describe('PanelAsistente', () => {
         expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.anything(), []);
     });
 
+    it('RN-157 muestra el veredicto, abre la pantalla y deja el botón para volver a ella', async () => {
+        const evaluacion = { pantalla: '/viabilidad', filtros: { mercado: 'M1' } };
+        vi.spyOn(planeacionService, 'mensaje').mockResolvedValue({ ...RESPUESTA, propuesta: null, veredicto: 'poco_viable', evaluacion, navegacion: evaluacion });
+        const alNavegar = vi.fn();
+        await act(async () => {
+            render(<PlanesProvider><AsistenteProvider><PlaneacionPage /><PanelAsistente onCerrar={() => {}} onNavegar={alNavegar} /></AsistenteProvider></PlanesProvider>);
+        });
+        await userEvent.type(await screen.findByTestId('asistente-entrada'), 'evalúa la viabilidad{Enter}');
+
+        expect(await screen.findByTestId('asistente-veredicto')).toHaveTextContent('Poco viable');
+        expect(screen.queryByTestId('asistente-viabilidad')).not.toBeInTheDocument();
+        expect(alNavegar).toHaveBeenCalledExactlyOnceWith(evaluacion);
+        await userEvent.click(screen.getByTestId('asistente-mensaje-1-evaluacion'));
+        expect(alNavegar).toHaveBeenCalledTimes(2);
+    });
+
     async function pedirYEditarMientrasResponde() {
         let responder: (r: typeof RESPUESTA) => void = () => {};
         vi.spyOn(planeacionService, 'mensaje').mockReturnValue(new Promise((resolver) => { responder = resolver; }));
@@ -120,7 +136,7 @@ describe('PanelAsistente', () => {
         await userEvent.type(screen.getByTestId('asistente-entrada'), 'fija la participación{Enter}');
 
         expect(await screen.findByTestId('asistente-mensaje-1-agente')).toHaveTextContent('Planificador → Fijar celdas');
-        expect(mensaje).toHaveBeenCalledWith({ pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 }, [], 'fija la participación', { mercado: 'M1', escenario: null });
+        expect(mensaje).toHaveBeenCalledWith({ pais: 'Colombia', linea: 'Analgésicos', tipo_venta: 'Comercial', ano: 2027 }, [], 'fija la participación', { mercado: 'M1', marca: 'Marca A', escenario: null });
     });
 
     it('RN-137 RN-147 cada mensaje lleva los seis anteriores con lo que hizo el asistente, sin sus respuestas', async () => {
@@ -135,7 +151,7 @@ describe('PanelAsistente', () => {
             await screen.findByTestId(`asistente-mensaje-${2 * i + 1}`);
         }
 
-        expect(mensaje.mock.calls[0][3]).toEqual({ mercado: 'M1', escenario: null });
+        expect(mensaje.mock.calls[0][3]).toEqual({ mercado: 'M1', marca: 'Marca A', escenario: null });
         expect(mensaje.mock.lastCall![3]?.historial).toEqual([1, 2, 3, 4, 5, 6].map((i) => ({ mensaje: `mensaje ${i}`, acciones: [accion], pregunta: 'planificador' })));
     });
 
@@ -274,7 +290,7 @@ describe('PanelAsistente', () => {
             expect(screen.getByTestId('asistente-entrada')).toHaveValue('cómo está el mercado');
             expect(mensaje).not.toHaveBeenCalled();
             await userEvent.click(screen.getByTestId('asistente-enviar'));
-            expect(mensaje).toHaveBeenCalledWith(expect.anything(), [], 'cómo está el mercado', { mercado: 'M1', escenario: null });
+            expect(mensaje).toHaveBeenCalledWith(expect.anything(), [], 'cómo está el mercado', { mercado: 'M1', marca: 'Marca A', escenario: null });
         });
 
         it('rn_100 con la lectura activa lee la respuesta en voz alta', async () => {

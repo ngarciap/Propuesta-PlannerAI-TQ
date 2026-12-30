@@ -2,6 +2,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from typing import Annotated, Any, Callable, Literal, Optional
+from urllib.parse import urlencode
 
 import numpy as np
 import pandas as pd
@@ -10,9 +11,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from modules.asistente import schemas as a
 from modules.planeacion import schemas as s
 from modules.planeacion import service as plan
+from modules.planeacion.viabilidad import MESES, evaluar, pct, puntos, texto_viabilidad, viabilidad
 
-MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
-MARGEN_AMARILLO = 0.01
+VIABILIDAD = "/viabilidad"
 VARIABLES = {"mercado": "mercado", "participacion": "participación", "evacuacion": "evacuación", "cobertura": "cobertura"}
 PERIODOS = {"T1": "trimestre 1", "T2": "trimestre 2", "T3": "trimestre 3", "T4": "trimestre 4", "ano": "total año", "resto": "resto del año"}
 DICE_TODO = {"todas", "todo", "todos"}
@@ -44,6 +45,7 @@ class Turno:
     planes: tuple[s.PlanDeContexto, ...] = ()
     mensaje: str = ""
     dicho: str = ""
+    marca_visible: str | None = None
 
     @property
     def mercados(self) -> list[str]:
@@ -58,21 +60,17 @@ class Resultado:
     texto: str
     titulo: str = ""
     operaciones: list[s.Operacion] = field(default_factory=list)
-    viabilidad: a.Viabilidad | None = None
+    viabilidad: s.Viabilidad | None = None
+    veredicto: s.Veredicto | None = None
+    evaluacion: a.Navegacion | None = None
+    navegacion: a.Navegacion | None = None
+    pedido: "PedidoViabilidad | None" = None
     graficos: list[s.EspecificacionGrafico] = field(default_factory=list)
     evaluada: tuple[str, float] | None = None
 
 
 def cifra(valor: float) -> str:
     return f"{valor:,.0f}".replace(",", ".")
-
-
-def pct(valor: float) -> str:
-    return f"{valor * 100:.1f} %".replace(".", ",")
-
-
-def _puntos(valor: float) -> str:
-    return f"{valor * 100:+.1f} pp".replace(".", ",")
 
 
 def _formato(variable: str, valor: float) -> str:
@@ -160,7 +158,8 @@ class PedidoMarca(ConFiltros):
 
 
 class PedidoViabilidad(PedidoMarca):
-    participacion_pct: Optional[Annotated[float, Field(ge=0, le=100)]] = Field(None, description="18 es 18 %; omítela para evaluar la del plan")
+    mercado: Mercado = None
+    participacion_pct: Optional[Annotated[float, Field(ge=0, le=100)]] = Field(None, description="Solo si el mensaje dice una participación: 18 es 18 %. Omítela para evaluar el plan")
 
 
 class PedidoDato(Parametros):
@@ -415,7 +414,7 @@ def analizar_competidores(t: Turno, _p: ConFiltros) -> Resultado:
     periodos = sorted(competidores["periodo"].unique())[-plan.VENTANA_ESTACIONALIDAD:]
     cambio = competidores.pivot_table(index="marca", columns="periodo", values="cuota", aggfunc="first")[periodos]
     cambio = (cambio.iloc[:, -1] - cambio.iloc[:, 0]).sort_values(ascending=False)
-    return Resultado(texto=f"El competidor que más gana participación es {cambio.index[0]} ({_puntos(cambio.iloc[0])} en 12 meses).",
+    return Resultado(texto=f"El competidor que más gana participación es {cambio.index[0]} ({puntos(cambio.iloc[0])} en 12 meses).",
                      graficos=[plan.tablero(t.df, t.contexto, t.operaciones, "competidores", t.mercados[0])])
 
 
@@ -433,37 +432,43 @@ def explicar_forecast(t: Turno, _p: ConFiltros) -> Resultado:
     return Resultado(texto=texto, graficos=[plan.tablero(t.df, t.contexto, t.operaciones, "plan_vs_forecast", None)])
 
 
-def viabilidad(base: plan.Base, marca: str, propuesta: float) -> a.Viabilidad:
-    datos = base.datos.dropna(subset=["mercado_real"])
-    cuota = datos.assign(cuota=datos["evacuacion_real"] / datos["mercado_real"])
-    maximo = float(cuota.loc[cuota["marca"] == marca, "cuota"].max())
-    mercado = base.mercado_de[base.marcas.index(marca)]
-    competidores = cuota[(cuota["mercado"] == mercado) & ~cuota["es_tq"]]
-    periodos = sorted(competidores["periodo"].unique())[-plan.VENTANA_ESTACIONALIDAD:]
-    ganancia = 0.0
-    if periodos:
-        serie = competidores.pivot_table(index="marca", columns="periodo", values="cuota", aggfunc="first")[periodos]
-        ganancia = float(np.clip(serie.iloc[:, -1] - serie.iloc[:, 0], 0, None).sum())
-    techo = maximo - ganancia
-    semaforo = "verde" if propuesta <= techo else "amarillo" if propuesta <= techo + MARGEN_AMARILLO else "rojo"
-    return a.Viabilidad(semaforo=semaforo, propuesta=propuesta, techo=techo, maximo_historico=maximo, ganancia_competidores=ganancia)
+def _destino(t: Turno, mercado: str, marca: str | None, participacion_pct: float | None = None) -> a.Navegacion:
+    c = t.contexto
+    consulta = "" if participacion_pct is None else "?" + urlencode({"marca": marca, "participacion": participacion_pct})
+    return a.Navegacion(pantalla=VIABILIDAD + consulta, filtros={
+        "pais": c.pais, "tipo_venta": c.tipo_venta, "linea": c.linea, "mercado": mercado, "marca": marca, "escenario": t.escenario or "PPTO"})
 
 
-def _texto_viabilidad(v: a.Viabilidad, marca: str) -> str:
-    lectura = {"verde": "luce alcanzable", "amarillo": "es exigente", "rojo": "luce poco alcanzable"}[v.semaforo]
-    return (f"La participación de {pct(v.propuesta)} para {marca} {lectura}: su máximo histórico es {pct(v.maximo_historico)} "
-            f"y los competidores que crecen ganaron {_puntos(v.ganancia_competidores)} en el último año, así que el techo estimado "
-            f"es {pct(v.techo)}.")
+def evaluar_participacion(t: Turno, marca: str, participacion: float) -> Resultado:
+    v = viabilidad(t.base, marca, participacion)
+    del_ano_siguiente = t.contexto.ano == plan.ano_en_curso(t.df) + 1
+    return Resultado(texto=texto_viabilidad(v, marca), viabilidad=v,
+                     evaluacion=_destino(t, t.base.mercado_de[t.base.marcas.index(marca)], marca) if del_ano_siguiente else None)
 
 
 def evaluar_viabilidad(t: Turno, p: PedidoViabilidad) -> Resultado:
-    marca = _marca(t, p.marca)
-    b = t.base.marcas.index(marca)
-    propuesta = p.participacion_pct / 100 if p.participacion_pct is not None else float(
-        t.actual.evac[b].sum() / t.actual.merc[t.base.idx_mercado[b]].sum())
-    v = viabilidad(t.base, marca, propuesta)
-    return Resultado(texto=_texto_viabilidad(v, marca), viabilidad=v,
-                     graficos=[plan.tablero(t.df, t.contexto, t.operaciones, "competidores", t.base.mercado_de[b])])
+    en_curso = plan.ano_en_curso(t.df)
+    if t.contexto.ano != en_curso + 1:
+        raise Aviso(f"La viabilidad se evalúa sobre el plan de {en_curso + 1}; la pantalla está en {t.contexto.ano}.")
+    marca = _si_la_nombro(t, p.marca, t.base.marcas) or t.marca_visible
+    if marca is None and p.participacion_pct is None:
+        mercado = _mercado(t, p.mercado)
+    elif marca == t.marca_visible:
+        mercado = t.base.mercado_de[t.base.marcas.index(marca)]
+        if _si_la_nombro(t, p.mercado, t.mercados):
+            _marca(t, marca, p.mercado)
+    else:
+        marca = _marca(t, p.marca, p.mercado)
+        mercado = t.base.mercado_de[t.base.marcas.index(marca)]
+    try:
+        e = evaluar(t.df, s.SolicitudViabilidad(
+            escenario=t.escenario or "PPTO", pais=t.contexto.pais, tipo_venta=t.contexto.tipo_venta, linea=t.contexto.linea, mercado=mercado, marca=marca,
+            planes=[*t.planes, s.PlanDeContexto(contexto=t.contexto, operaciones=t.operaciones)],
+            participacion=None if p.participacion_pct is None else p.participacion_pct / 100))
+    except plan.ContradiccionError as error:
+        raise Aviso(" ".join(error.errores)) from error
+    destino = _destino(t, mercado, marca, p.participacion_pct)
+    return Resultado(texto=e.conclusion, viabilidad=e.techo, veredicto=e.veredicto, evaluacion=destino, navegacion=destino, pedido=p)
 
 
 def calcular_cobertura_historica(t: Turno, p: PedidoMarca) -> Resultado:
@@ -508,7 +513,10 @@ HERRAMIENTAS: dict[str, dict[str, Herramienta]] = {
         "consultar_mercado": Herramienta("Cómo está y cuánto crece el mercado, con su gráfico.", ConFiltros, consultar_mercado),
         "analizar_competidores": Herramienta("Qué competidores ganan o pierden participación, con su gráfico.", ConFiltros, analizar_competidores),
         "explicar_forecast": Herramienta("Por qué el forecast da esa cifra y qué supuestos usa.", ConFiltros, explicar_forecast),
-        "evaluar_viabilidad": Herramienta("Si una participación de una marca es alcanzable.", PedidoViabilidad, evaluar_viabilidad),
+        "evaluar_viabilidad": Herramienta(
+            "Evalúa la viabilidad del plan: ritmos, crecimiento y mensualización contra la historia, escenarios anteriores y forecast, con un veredicto. "
+            "También si una participación es alcanzable. Úsala para «evalúa la viabilidad», «¿es viable?», «¿el plan es consistente?», «¿tiene sentido?».",
+            PedidoViabilidad, evaluar_viabilidad),
         "calcular_cobertura_historica": Herramienta("Qué cobertura se sugiere para una marca según su historia; no la aplica.", PedidoMarca,
                                                     calcular_cobertura_historica),
         "pedir_dato": _PEDIR_DATO,

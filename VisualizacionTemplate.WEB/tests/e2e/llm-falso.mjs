@@ -20,7 +20,13 @@ function orquestar(mensaje, continua, porVoz, original) {
   if (/^(abre|ve a|filtra|muestra|quita|oculta)/.test(mensaje)) return porVoz ? navegar(mensaje) : { name: 'conversar', input: { motivo: 'navegacion' } };
   return /^(hola|gracias)/.test(mensaje)
     ? { name: 'conversar', input: { motivo: 'gracias' } }
-    : { name: mensaje.startsWith('¿') ? 'delegar_analista' : 'delegar_planificador', input: { continua } };
+    : { name: mensaje.startsWith('¿') || mensaje.includes('viabilidad') ? 'delegar_analista' : 'delegar_planificador', input: { continua } };
+}
+
+function analizar(mensaje) {
+  if (!/viab/.test(mensaje)) return { name: 'consultar_mercado', input: {} };
+  const participacion = /(\d+) ?%/.exec(mensaje)?.[1];
+  return { name: 'evaluar_viabilidad', input: { marca: /marca \w/.exec(mensaje)?.[0], participacion_pct: participacion && Number(participacion) } };
 }
 
 function planificar(mensaje, anterior) {
@@ -58,7 +64,7 @@ createServer((req, res) => {
     const pedido = JSON.parse(cuerpo);
     const [mensaje, anterior = ''] = pedido.messages.at(-1).content.toLowerCase().split('mensaje actual: ').reverse();
     const llamada = pedido.system.startsWith('Eres el Orquestador') ? orquestar(mensaje, pedido.messages.length > 1, pedido.tools.some((t) => t.name === 'navegar'), pedido.messages.at(-1).content)
-      : pedido.system.startsWith('Eres el Analista') ? { name: 'consultar_mercado', input: {} } : planificar(mensaje, anterior);
+      : pedido.system.startsWith('Eres el Analista') ? analizar(mensaje) : planificar(mensaje, anterior);
     res.setHeader('content-type', 'application/json');
     res.end(JSON.stringify({ id: 'msg_e2e', type: 'message', role: 'assistant', model: pedido.model,
       content: [llamada].flat().map((l, i) => ({ type: 'tool_use', id: `toolu_e2e${i}`, ...l })),

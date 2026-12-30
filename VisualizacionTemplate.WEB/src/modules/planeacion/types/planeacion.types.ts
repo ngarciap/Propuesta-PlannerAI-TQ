@@ -143,6 +143,56 @@ export interface Viabilidad {
     ganancia_competidores: number;
 }
 
+export type Veredicto = 'viable' | 'con_reservas' | 'poco_viable';
+export type Semaforo = Viabilidad['semaforo'];
+
+export interface Medida {
+    variable: 'mercado' | 'evacuacion' | 'participacion';
+    nombre: string;
+    valor: number | null;
+    minimo: number | null;
+    maximo: number | null;
+    /** IND-17, solo en los ritmos; la diferencia es valor − promedio. */
+    promedio?: number | null;
+    diferencia?: number | null;
+    /** null = no hay historia suficiente. */
+    semaforo: Semaforo | null;
+    datos: { nombre: string; valor: number | null }[];
+}
+
+/** @backend-calculated IND-20 */
+export interface Componente {
+    clave: 'ritmos' | 'crecimiento' | 'mensualizacion' | 'escenarios' | 'techo';
+    titulo: string;
+    semaforo: Semaforo | null;
+    lectura: string;
+    margen: number;
+    medidas: Medida[];
+}
+
+/** @backend-calculated IND-08 */
+export interface BrechaForecast {
+    variable: VariableEditable | 'colocacion';
+    diferencia: number | null;
+    porcentaje: number | null;
+}
+
+export interface EvaluacionViabilidad {
+    ano: number;
+    mes_corte: number;
+    linea_del_mercado: string | null;
+    mercados: string[];
+    marcas: string[];
+    /** @backend-calculated IND-21; null = falta el mercado o la historia. */
+    veredicto: Veredicto | null;
+    conclusion: string;
+    componentes: Componente[];
+    forecast: BrechaForecast[];
+    forecast_mensual: (number | null)[];
+    /** @backend-calculated IND-19 */
+    tendencias: { corto_plazo: number | null; largo_plazo: number | null } | null;
+}
+
 export interface AccionAsistente {
     agente: 'orquestador' | 'analista' | 'planificador';
     herramienta: string;
@@ -180,6 +230,9 @@ export interface RespuestaAsistente {
     acciones: AccionAsistente[];
     propuesta: Propuesta | null;
     viabilidad: Viabilidad | null;
+    veredicto?: Veredicto | null;
+    /** A dónde ir para ver la evaluación completa; se ofrece, no se abre sola. */
+    evaluacion?: Navegacion | null;
     graficos: EspecificacionGrafico[];
     pregunta?: AccionAsistente['agente'] | null;
     navegacion?: Navegacion | null;
@@ -234,6 +287,10 @@ export interface Filtros {
 
 export interface SolicitudSoMovil extends Filtros {
     planes: PlanDeContexto[];
+}
+
+export interface SolicitudViabilidad extends SolicitudSoMovil {
+    participacion?: number;
 }
 
 export type GrupoGrafica = 'real' | 'ppto' | 'escenario' | 'normalizada' | 'tq' | 'competidor' | 'resto' | 'total_tq'

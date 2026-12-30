@@ -14,7 +14,7 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
   en otras pantallas, el último usado. Sin ninguno, explica que abra Planeación desde SOMóvil o Planeación Tabular y no deja escribir.
 - Un Orquestador de IA entiende cada mensaje y lo delega (RN-97). Cada respuesta dice qué agente actuó y con qué herramienta, por ejemplo
   «Planificador → Fijar celdas».
-  - **Analista:** mercado, competidores, explicación del forecast, viabilidad de una participación y cobertura histórica sugerida. No tiene
+  - **Analista:** mercado, competidores, explicación del forecast, [viabilidad del plan](viabilidad.md) y cobertura histórica sugerida. No tiene
     herramientas que cambien el plan.
   - **Planificador:** fijar cifras, copiar el forecast, fijar una meta de período, marcas foco, modo de cálculo y eventos.
   - Un mensaje puede pedir un cambio y un análisis: responden los dos agentes.
@@ -35,7 +35,8 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
 - **Copiar el forecast** (RN-133): fija los meses abiertos con el forecast vigente en el mercado filtrado y sus marcas TQ, en toda la línea, o
   solo en la marca y los meses que se nombren. Sin variable, la pregunta. «Todas» fija mercado, evacuación y cobertura, y la participación
   se calcula de ellas.
-- **Fijar una participación** muestra además su viabilidad, que alerta pero no impide aplicarla (RN-57).
+- **Fijar una participación** muestra además su viabilidad, que alerta pero no impide aplicarla (RN-57), y un botón para ver la evaluación completa.
+- **«Evalúa la viabilidad»** responde el veredicto y abre la pantalla [Viabilidad](viabilidad.md), también por escrito (RN-157).
 - Trabaja solo sobre lo que se ve. Si el mensaje nombra otro país, línea, tipo de venta o año, lo dice y no cambia nada. Si falta el mercado
   o la marca y hay varios, los pregunta con sus opciones, aunque el modelo haya supuesto uno.
 - «Forecast», «pronóstico» y «sugerido de TI» son lo mismo al mostrarlo, quitarlo, copiarlo o explicarlo (RN-145).
@@ -69,12 +70,12 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
     pregunta, con una sola respuesta leída. Si el Planner cancela el cambio de filtro, no hace el resto. Si no hay plan abierto o no carga en
     15 segundos, lo dice. «Pon marzo en 500 y luego ve a Ecuador» no hace nada: pide dos órdenes.
   - Si el Planner acepta descartar cambios para seguir, el resto se hace, pero esa respuesta se ve en la barra y en el chat, no se lee.
-  - Por escrito no navega: responde que se hace con «Hablar».
+  - Por escrito no navega: responde que se hace con «Hablar». La única excepción es evaluar la viabilidad.
 
 ## Cómo funciona
 
 - `POST /api/Asistente/mensaje` recibe el contexto (por voz puede faltar), las operaciones del plan, el mensaje, el historial, el mercado
-  filtrado y, desde SO Móvil y la Gráfica, el escenario y los planes del año en curso. Devuelve el texto, las acciones (agente, herramienta y parámetros), la propuesta
+  y la marca filtrados y, desde SO Móvil y la Gráfica, el escenario y los planes del año en curso. Devuelve el texto, las acciones (agente, herramienta y parámetros), la propuesta
   simulada, la viabilidad y los gráficos. No guarda nada: el historial lo lleva el navegador.
 - `GET /api/Asistente/conversaciones` devuelve los chats de quien llama; `PUT` y `DELETE /api/Asistente/conversaciones/{clave}` guardan y eliminan uno.
   Todas las consultas filtran por el `sub` del token ([ADR 0009](../adr/0009-chats-del-asistente-en-sql-server.md)). Guardar borra los que pasen de cinco en la misma

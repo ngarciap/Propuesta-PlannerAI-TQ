@@ -7,6 +7,7 @@ import { useConfirmarSinGuardar } from './useConfirmarSinGuardar';
 import { pierdeCambios, usePlanes, type Seleccion } from './usePlanes';
 import { useVoz } from './useVoz';
 
+const VIABILIDAD = '/viabilidad';
 const ESPERA_DEL_PLAN = 15_000;
 const SIN_HACER = 'No pude hacer el resto de la petición.';
 const CONFIRME = 'Tiene cambios sin guardar: confirme en la pantalla si los descarta.';
@@ -18,19 +19,19 @@ interface PlanEsperado {
 }
 
 export function useConversacion() {
-    const { enviar, pensando, pantalla: visible } = useAsistente();
+    const { enviar, pensando, contexto, pantalla: visible } = useAsistente();
     const planes = usePlanes();
     const { confirmar, aviso } = useConfirmarSinGuardar(planes.cambios, planes.descartar);
-    const { pathname } = useLocation();
+    const { pathname, search } = useLocation();
     const navigate = useNavigate();
     const [oido, setOido] = useState('');
     const [respuesta, setRespuesta] = useState('');
     const [destino, setDestino] = useState<{ ruta: string } | null>(null);
     const [cargando, setCargando] = useState(false);
     const esperado = useRef<PlanEsperado | null>(null);
-    const actual = useRef({ planes, confirmar, pathname });
+    const actual = useRef({ planes, confirmar, contexto, pathname, search });
     useEffect(() => {
-        actual.current = { planes, confirmar, pathname };
+        actual.current = { planes, confirmar, contexto, pathname, search };
         const plan = esperado.current;
         if (plan && plan.ruta === visible.ruta && plan.seleccion === visible.cargada) plan.resolver(true);
     });
@@ -56,7 +57,7 @@ export function useConversacion() {
     const navegar = async ({ pantalla, filtros, forecast, dashboard, entidad }: Navegacion, alCargar?: (cargo: boolean) => Promise<string>) => {
         const { ano, escenario, ...producto } = filtros;
         const inicial = (alCargar || Object.keys(producto).length) && !actual.current.planes.seleccion ? (await planeacionService.contextos()).inicial : null;
-        const { planes: p, confirmar: preguntar, pathname: ruta } = actual.current;
+        const { planes: p, confirmar: preguntar, contexto: plan, pathname: ruta, search: consulta } = actual.current;
         const previa = p.seleccion ?? inicial;
         const nueva: Seleccion | null = previa && { ...previa, ...producto };
         const cambiaFiltro = (previa !== null && (Object.keys(producto) as (keyof Seleccion)[]).some((c) => previa[c] !== producto[c]))
@@ -72,11 +73,14 @@ export function useConversacion() {
                 p.enfocar(dashboard === 'cuadricula' ? 'planeacion-cuadricula' : 'planeacion-dashboards');
                 p.setDashboard((d) => ({ vista: dashboard === 'cuadricula' ? d.vista : dashboard, entidad: entidad ?? d.entidad }));
             }
-            if (pantalla && pantalla !== ruta) setDestino({ ruta: pantalla });
+            if (pantalla && pantalla !== ruta + consulta) setDestino({ ruta: pantalla });
             if (alCargar && nueva) resto = cargarPlan(pantalla ?? ruta, nueva).then(alCargar);
         };
-        if (cambiaFiltro) preguntar(aplicar); else aplicar();
-        const espera = p.cambios > 0 && (cambiaFiltro || (pantalla !== null && pierdeCambios(ruta, pantalla)));
+        // La evaluación es del plan que se ve: sus filtros no lo cambian y descartarlo la dejaría sin lo que se va a evaluar.
+        const mismoPlan = !!plan && !!pantalla?.startsWith(VIABILIDAD)
+            && (['pais', 'linea', 'tipo_venta'] as const).every((c) => producto[c] === plan[c]);
+        if (cambiaFiltro && !mismoPlan) preguntar(aplicar); else aplicar();
+        const espera = !mismoPlan && p.cambios > 0 && (cambiaFiltro || (pantalla !== null && pierdeCambios(ruta, pantalla)));
         return { espera, resto };
     };
 
@@ -89,6 +93,7 @@ export function useConversacion() {
         const encargos = r.pendiente?.length ? r.pendiente : null;
         const { espera, resto } = await navegar(r.navegacion, encargos ? async (cargo) => {
             const hecho = cargo ? await enviar(mensaje, undefined, encargos) : null;
+            if (hecho?.navegacion) await navegar(hecho.navegacion);
             const completa = `${r.texto} ${hecho?.texto ?? SIN_HACER}`;
             setRespuesta(completa);
             return completa;
@@ -104,5 +109,5 @@ export function useConversacion() {
         voz.conversar();
     };
 
-    return { ...voz, conversar, pensando: pensando || cargando, oido, respuesta, aviso };
+    return { ...voz, navegar, conversar, pensando: pensando || cargando, oido, respuesta, aviso };
 }

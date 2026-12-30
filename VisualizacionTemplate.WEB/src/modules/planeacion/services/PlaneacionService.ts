@@ -2,7 +2,7 @@ import { BaseRepository } from '../../../core/repository/BaseRepository';
 import { urlApi } from '../../../core/env';
 import { requestJson } from '../../../shared/services/api.helper';
 import type {
-    Bloque, Chat, Contexto, Contextos, Encargo, Escenario, EspecificacionGrafico, Grafica, Operacion, OrigenVoz, PlanDeContexto, PlanGuardado, RespuestaAsistente, Simulacion, SoMovil, SolicitudSoMovil, TurnoAnterior, Vista,
+    Bloque, Chat, Contexto, Contextos, Encargo, Escenario, EspecificacionGrafico, EvaluacionViabilidad, Grafica, Operacion, OrigenVoz, PlanDeContexto, PlanGuardado, RespuestaAsistente, Simulacion, SoMovil, SolicitudSoMovil, SolicitudViabilidad, TurnoAnterior, Vista,
 } from '../types/planeacion.types';
 
 const MAX_POR_CHAT = 200;
@@ -44,6 +44,10 @@ class PlaneacionRepository extends BaseRepository<never> {
         return this.enviar('grafica', solicitud);
     }
 
+    viabilidad(solicitud: SolicitudViabilidad): Promise<EvaluacionViabilidad> {
+        return this.enviar('viabilidad', solicitud);
+    }
+
     planes(): Promise<PlanGuardado[]> {
         return requestJson<PlanGuardado[]>(`${this.baseUrl}/planes`, { headers: this.getAuthHeaders() });
     }
@@ -74,12 +78,12 @@ class PlaneacionRepository extends BaseRepository<never> {
 
     mensaje(
         contexto: Contexto | null, operaciones: Operacion[], mensaje: string,
-        pantalla?: { mercado: string | null; escenario: Escenario | null; planes?: PlanDeContexto[]; historial?: TurnoAnterior[]; voz?: OrigenVoz; encargos?: Encargo[] },
+        pantalla?: { mercado: string | null; marca?: string; escenario: Escenario | null; planes?: PlanDeContexto[]; historial?: TurnoAnterior[]; voz?: OrigenVoz; encargos?: Encargo[] },
     ): Promise<RespuestaAsistente> {
         return requestJson<RespuestaAsistente>(urlApi('Asistente/mensaje'), {
             method: 'POST',
             headers: this.getAuthHeaders(),
-            body: JSON.stringify({ ...(contexto && { contexto }), operaciones, mensaje, ...(pantalla?.voz && { voz: pantalla.voz }), ...(pantalla?.encargos && { encargos: pantalla.encargos }), ...(pantalla?.mercado && { mercado: pantalla.mercado }), ...(pantalla?.escenario && { escenario: pantalla.escenario }), ...(pantalla?.planes && { planes: pantalla.planes }), ...(pantalla?.historial && { historial: pantalla.historial }) }),
+            body: JSON.stringify({ ...(contexto && { contexto }), operaciones, mensaje, ...(pantalla?.voz && { voz: pantalla.voz }), ...(pantalla?.encargos && { encargos: pantalla.encargos }), ...(pantalla?.mercado && { mercado: pantalla.mercado }), ...(pantalla?.marca && { marca: pantalla.marca }), ...(pantalla?.escenario && { escenario: pantalla.escenario }), ...(pantalla?.planes && { planes: pantalla.planes }), ...(pantalla?.historial && { historial: pantalla.historial }) }),
         });
     }
 }

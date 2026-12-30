@@ -68,6 +68,24 @@ ado: pendiente
 - **RN-22** 🟩 La viabilidad se mide contra el máximo histórico de participación de la marca más el crecimiento de los competidores.
 - **RN-76** 🟨 Propuesta, por validar con los Planners: techo = máximo histórico de participación de la marca − puntos que ganaron los competidores en la ventana (si perdieron, no se suma nada); verde hasta el techo, amarillo hasta 1 pp por encima, rojo más arriba. El Administrador cambia el margen en PAN-07.
 
+### IND-20 Consistencia con la historia
+- **Definición:** qué tanto se sale una cifra del plan del rango que ya se ha visto.
+- **Fórmula:** distancia del valor a su rango de referencia, para el mercado y la evacuación. Ritmo de cada trimestre (IND-16): el promedio sin atípicos de IND-17, ± 3 pp. Crecimiento anual (IND-15): mínimo y máximo de los años cerrados; el del año en curso se muestra y no entra. Peso del mes en el año: mínimo y máximo de los años cerrados. Crecimiento contra escenarios: mínimo y máximo de los escenarios (RN-159). Con menos de dos años, o sin escenarios → sin datos.
+- **Tipo:** derivado · no aditivo.
+- **Formato:** porcentaje con un decimal.
+- **Umbrales:** los de RN-154. Un componente toma el peor resultado de sus medidas.
+- **Cómo leerlo:** por fuera del rango no es un error: es algo que no ha pasado y conviene justificar.
+- **CV-20-01** (muestra) Crecimientos históricos 2 %, 3 %, 5 % y 4 % → rango 2 % a 5 %; el plan que crece 5 % es verde, 7 % amarillo y 9 % rojo.
+- **CV-20-02** (muestra) Ritmos 1,00; 1,02; 0,98; 1,01 y 1,30 → promedio sin atípicos 1,0025; un plan de 1,03 es verde, 1,08 amarillo y 1,09 rojo.
+- **CV-20-03** (muestra) Historia pareja (8,3 % cada mes) y marzo del plan 10 % por encima de los demás meses → marzo pesa 9,1 %, rojo; enero pesa 8,3 %, amarillo.
+
+### IND-21 Veredicto de viabilidad
+- **Definición:** conclusión sobre el plan de un mercado y una marca a partir de los cinco componentes.
+- **Fórmula:** dos o más componentes en rojo → «Poco viable»; uno en rojo, o dos o más en amarillo → «Viable con reservas»; lo demás → «Viable». Un componente sin datos no cuenta y la conclusión lo dice; si ninguno tiene datos → sin veredicto.
+- **Tipo:** derivado · no aditivo.
+- **Formato:** texto con color verde, amarillo o rojo.
+- **CV-21-01** (muestra) Un amarillo → «Viable»; dos amarillos → «Viable con reservas»; un rojo → «Viable con reservas»; dos rojos → «Poco viable».
+
 ## Lo que no hace
 
 - No reentrena ni ajusta el forecast; solo lo explica y lo compara.
@@ -80,3 +98,4 @@ ado: pendiente
 | 0.2 | 2026-12-04 | Respuestas del negocio: RN-19, RN-20 y RN-22 🟩; RN-76 abierta | Ronda de preguntas de la Viabilidad | — | Líder del proyecto |
 | 0.3 | 2026-12-04 | Respuestas del negocio: RN-74 aplicada a IND-10; RN-76 propuesta; pasa a mock | Ronda de preguntas de la Viabilidad | — | Líder del proyecto |
 | 0.4 | 2026-12-04 | CV-09-01 con la ventana de seis meses (RN-16) | MOCK iteración 1 | — | Líder del proyecto |
+| 0.5 | 2026-12-30 | IND-20 e IND-21 para la viabilidad del plan (PAN-12) | Pedido del Planner | — | Líder del proyecto |

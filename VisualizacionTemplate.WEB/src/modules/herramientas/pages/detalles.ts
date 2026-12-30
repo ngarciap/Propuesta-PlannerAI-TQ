@@ -30,9 +30,9 @@ export const DETALLES: Record<string, { explicacion: string; Animacion: Componen
         Animacion: CalcularCoberturaHistorica,
     },
     evaluar_viabilidad: {
-        explicacion: 'Dice si una participación luce alcanzable. Estima un techo: el máximo histórico de la marca menos lo que ganaron los '
-            + 'competidores que crecieron en el último año. Verde: hasta el techo. Amarillo: hasta 1 punto por encima. Rojo: más arriba. '
-            + 'Es una alerta: no impide usar la cifra.',
+        explicacion: 'Dice si el plan del año siguiente es viable. Compara los ritmos, el crecimiento y la mensualización con la historia y con los '
+            + 'escenarios anteriores, y la participación con su techo: el máximo histórico menos lo que ganaron los competidores. Muestra '
+            + 'también las diferencias contra el forecast y abre la pantalla Viabilidad con los datos. Es una alerta: no cambia el plan.',
         Animacion: EvaluarViabilidad,
     },
     fijar_celdas: {

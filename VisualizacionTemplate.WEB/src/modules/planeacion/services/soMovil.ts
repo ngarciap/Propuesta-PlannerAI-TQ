@@ -1,4 +1,4 @@
-import type { ColumnaSoMovil } from '../types/planeacion.types';
+import type { ColumnaSoMovil, Filtros } from '../types/planeacion.types';
 import { formatear, interpretar } from './formato';
 
 export type TipoFila = 'mes' | 'suma' | 'variacion';
@@ -168,3 +168,8 @@ export function textoCelda(columna: ColumnaSoMovil, fila: FilaSoMovil, valor: Va
 export function moneda(pais: string): string {
     return pais === 'Colombia' ? '(MILLONES DE PESOS)' : '(MILES DE DÓLARES)';
 }
+
+export const encabezadoDeLectura = (titulo: string, f: Filtros): Record<string, string> => ({
+    B17: `${titulo} - ${f.escenario}`, D18: f.pais, M18: `${f.linea ?? '(Todas)'} › ${f.mercado ?? '(Todos)'}`,
+    M19: f.marca ?? '(Todas)', AR18: f.tipo_venta,
+});

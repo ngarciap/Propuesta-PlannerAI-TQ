@@ -78,6 +78,13 @@ export function TablaSoMovil({ variable, columnas, revision, mesCorte, encabezad
         return undefined;
     };
 
+    const celdaDe = (letra: string, fila: number): string | undefined => {
+        const columna = columnaDe(letra);
+        if (letra === 'M' && RITMO_DE_EXCEL[fila] !== undefined) return `prom-ritmo-t${RITMO_DE_EXCEL[fila] + 1}`;
+        const nombre = FILA_DE_EXCEL[fila]?.clave ?? (RITMO_DE_EXCEL[fila] === undefined ? undefined : `ritmo-t${RITMO_DE_EXCEL[fila] + 1}`);
+        return columna && nombre && `${columna.clave}-${nombre}`;
+    };
+
     const dibujarFila = (fila: number, alto: string) => {
         const filaInforme = FILA_DE_EXCEL[fila];
         const trimestre = RITMO_DE_EXCEL[fila];
@@ -108,7 +115,7 @@ export function TablaSoMovil({ variable, columnas, revision, mesCorte, encabezad
                     }
                     const [ancho, altoCombinado] = COMBINADAS[id] ?? [1, 1];
                     return (
-                        <td key={letra} data-testid={testIdDe(letra, fila)} colSpan={ancho > 1 ? ancho : undefined}
+                        <td key={letra} data-testid={testIdDe(letra, fila)} data-celda={celdaDe(letra, fila)} colSpan={ancho > 1 ? ancho : undefined}
                             rowSpan={altoCombinado > 1 ? altoCombinado : undefined} className={clase}>
                             {contenido(letra, fila)}
                         </td>

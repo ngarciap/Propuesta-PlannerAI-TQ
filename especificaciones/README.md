@@ -32,6 +32,7 @@ Qué ve y qué hace el usuario en cada pantalla o proceso, y qué se verifica. E
 | [PAN-09-so-movil.md](PAN-09-so-movil.md) | SO Móvil: informe de mercado con Nueva Proyección y ritmos |
 | [PAN-10-herramientas-asistente.md](PAN-10-herramientas-asistente.md) | Catálogo de herramientas del asistente con su estado |
 | [PAN-11-grafica.md](PAN-11-grafica.md) | Gráfica de Mercados TQ con el escenario editable |
+| [PAN-12-viabilidad.md](PAN-12-viabilidad.md) | Viabilidad del plan contra la historia, los escenarios y el forecast |
 | [reglas-generales.md](reglas-generales.md) | Reglas que aplican a todo el producto |
 | [integraciones.md](integraciones.md) | DWH, forecast, Oracle EPM y servicio de lenguaje y voz |
 

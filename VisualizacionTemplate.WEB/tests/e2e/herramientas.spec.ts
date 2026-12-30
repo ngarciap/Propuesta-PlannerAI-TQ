@@ -40,7 +40,7 @@ test.describe('Herramientas del asistente', () => {
         ['Navegación', 'navegar', 'Lleva al Planner a otra pantalla'],
         ['Análisis', 'analizar_competidores', 'Compara la participación de cada competidor'],
         ['Análisis', 'calcular_cobertura_historica', 'Calcula la cobertura de una marca'],
-        ['Análisis', 'evaluar_viabilidad', 'Dice si una participación luce alcanzable'],
+        ['Análisis', 'evaluar_viabilidad', 'Dice si el plan del año siguiente es viable'],
         ['Propuesta', 'fijar_celdas', 'Pone en el plan las cifras que usted pida'],
         ['Propuesta', 'fijar_restriccion', 'Fija una meta para el año'],
         ['Propuesta', 'redistribuir_marcas', 'Usted fija la evacuación de las marcas foco'],

@@ -14,7 +14,7 @@ _CATALOGO: tuple[tuple[str, str, str], ...] = (
     ("analizar_competidores", "Análisis", "Ranking de competidores que ganan o pierden participación."),
     ("calcular_estacionalidad", "Análisis", "Curva mensual normalizada a partir de los años de historia."),
     ("calcular_cobertura_historica", "Análisis", "Cobertura promedio y rango histórico."),
-    ("evaluar_viabilidad", "Análisis", "Semáforo de viabilidad de una participación propuesta, con evidencia."),
+    ("evaluar_viabilidad", "Análisis", "Veredicto de viabilidad del plan contra la historia, los escenarios anteriores y el forecast."),
     ("comparar_versiones", "Análisis", "Brechas absolutas y porcentuales entre versiones."),
     ("consultar_caracteristicas_forecast", "Explicabilidad del forecast", "Modelo, ventana, estacionalidad, eventos, intervalos y error histórico del forecast."),
     ("explicar_forecast", "Explicabilidad del forecast", "Explicación no técnica de los factores del forecast y su peso."),

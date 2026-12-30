@@ -56,7 +56,7 @@ function historialDe(mensajes: Mensaje[]): TurnoAnterior[] {
 export const AsistenteContext = createContext<EstadoAsistente | null>(null);
 
 export function useEstadoAsistente(guardarChats = false): EstadoAsistente {
-    const { planes, setPlanes } = usePlanes();
+    const { planes, setPlanes, seleccion } = usePlanes();
     const [contexto, setContexto] = useState<Contexto | null>(null);
     const [pantalla, setPantalla] = useState<Pantalla>({ mercado: null, escenario: null, ruta: null, cargada: null });
     const { chats, activo, abrir, nuevo, eliminar: eliminarChat, preguntar, responder, cambiar, sinGuardar } = useChats(guardarChats);
@@ -65,8 +65,8 @@ export function useEstadoAsistente(guardarChats = false): EstadoAsistente {
     const [error, setError] = useState<string | null>(null);
     const chatDelEnvio = useRef(activo);
     const chat = chats.find((c) => c.id === activo);
-    const actual = useRef({ planes, contexto, pantalla, chats, activo });
-    actual.current = { planes, contexto, pantalla, chats, activo };
+    const actual = useRef({ planes, contexto, pantalla, seleccion, chats, activo });
+    actual.current = { planes, contexto, pantalla, seleccion, chats, activo };
 
     const operacionesDe = (ctx: Contexto) => actual.current.planes[claveDePlan(ctx)]?.operaciones ?? [];
     const delPlanVisible = (item: PropuestaEnCurso) => {
@@ -96,9 +96,11 @@ export function useEstadoAsistente(guardarChats = false): EstadoAsistente {
         try {
             const operaciones = ctx ? operacionesDe(ctx) : [];
             const { mercado, escenario } = actual.current.pantalla;
+            const filtrada = actual.current.seleccion;
+            const marca = mercado && filtrada?.mercado === mercado ? filtrada.marca : null;
             const enCurso = ctx && actual.current.planes[claveDePlan({ ...ctx, ano: ctx.ano - 1 })];
             const respuesta = mercado || escenario || historial.length || voz
-                ? await planeacionService.mensaje(ctx, operaciones, mensaje, { mercado, escenario, ...(enCurso?.operaciones.length && { planes: [enCurso] }), ...(historial.length && { historial }), ...(voz && { voz }), ...(encargos && { encargos }) })
+                ? await planeacionService.mensaje(ctx, operaciones, mensaje, { mercado, escenario, ...(marca && { marca }), ...(enCurso?.operaciones.length && { planes: [enCurso] }), ...(historial.length && { historial }), ...(voz && { voz }), ...(encargos && { encargos }) })
                 : await planeacionService.mensaje(ctx, operaciones, mensaje);
             let propuestaId: number | undefined;
             if (respuesta.propuesta && ctx) {

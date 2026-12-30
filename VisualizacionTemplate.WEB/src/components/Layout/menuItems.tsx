@@ -36,6 +36,12 @@ export const menuItems: SidebarItem[] = [
                 icon: <Icon name="table_chart" size={20} />,
                 path: '/planeacion',
                 roles: [ROLES.PLANNER]
+            },
+            {
+                title: 'Viabilidad',
+                icon: <Icon name="fact_check" size={20} />,
+                path: '/viabilidad',
+                roles: [ROLES.PLANNER]
             }
         ]
     },

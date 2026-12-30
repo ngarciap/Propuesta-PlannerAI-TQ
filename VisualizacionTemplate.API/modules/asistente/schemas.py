@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from modules.planeacion.schemas import Contexto, Escenario, EspecificacionGrafico, Nombre, Operacion, PlanDeContexto, SolicitudCalculo, Simulacion
+from modules.planeacion.schemas import Contexto, Escenario, EspecificacionGrafico, Nombre, Operacion, PlanDeContexto, SolicitudCalculo, Simulacion, Veredicto, Viabilidad
 
 Agente = Literal["orquestador", "analista", "planificador"]
 MAX_PARAMETROS = 10_000
@@ -61,6 +61,7 @@ class SolicitudMensaje(SolicitudCalculo):
     voz: Optional[OrigenVoz] = Field(None, description="viene de «Hablar»: es lo único que permite navegar")
     encargos: Encargos = Field(default_factory=list, description="lo que quedó pendiente al navegar: va directo a sus agentes, sin el Orquestador")
     mercado: Optional[Nombre] = None
+    marca: Optional[Nombre] = Field(None, description="marca filtrada en la pantalla")
     escenario: Optional[Escenario] = None
     planes: Annotated[list[PlanDeContexto], Field(max_length=50, description="planes del año en curso que se ven en pantalla")] = Field(default_factory=list)
     historial: Annotated[list[TurnoAnterior], Field(max_length=6, description="últimos mensajes del Planner y qué hizo el asistente, sin resultados")] = Field(default_factory=list)
@@ -83,14 +84,6 @@ class Propuesta(BaseModel):
     simulacion: Simulacion
 
 
-class Viabilidad(BaseModel):
-    semaforo: Literal["verde", "amarillo", "rojo"]
-    propuesta: float
-    techo: float
-    maximo_historico: float
-    ganancia_competidores: float
-
-
 class Navegacion(BaseModel):
     pantalla: Optional[str] = Field(None, description="ruta a abrir; null = se queda en la que está")
     filtros: dict[Literal["pais", "linea", "mercado", "marca", "tipo_venta", "escenario", "ano"], str | int | None] = Field(
@@ -106,6 +99,8 @@ class RespuestaAsistente(BaseModel):
     acciones: list[Accion] = Field(default_factory=list)
     propuesta: Optional[Propuesta] = None
     viabilidad: Optional[Viabilidad] = None
+    veredicto: Optional[Veredicto] = None
+    evaluacion: Optional[Navegacion] = Field(None, description="a dónde ir para ver la evaluación completa; se ofrece, no se abre sola")
     graficos: list[EspecificacionGrafico] = Field(default_factory=list)
     pregunta: Optional[Agente] = Field(None, description="agente que preguntó un dato que falta; vuelve en el historial")
     navegacion: Optional[Navegacion] = None

@@ -27,7 +27,7 @@ ado: pendiente
 - País, Tipo venta, Línea, Mercado y Marca: los de PAN-09, con sus predeterminados y dependencias, y compartidos con ella (RN-121).
 **Captura:** `planeacion-grafica-filtros`
 
-- **RN-121** 🟩 Los filtros son una sola selección para la Gráfica, SO Móvil y la Tabla: elegir país, tipo venta, línea, mercado o marca en una lo cambia en las otras. El escenario se comparte entre la Gráfica y SO Móvil: la Tabla no lo tiene, porque su cálculo parte del forecast; el año solo se elige en la Tabla. Al abrir o recargar la aplicación vuelven los predeterminados.
+- **RN-121** 🟩 Los filtros son una sola selección para la Gráfica, SO Móvil, la Tabla y Viabilidad: elegir país, tipo venta, línea, mercado o marca en una lo cambia en las otras. El escenario se comparte entre la Gráfica, SO Móvil y Viabilidad: la Tabla no lo tiene, porque su cálculo parte del forecast; el año solo se elige en la Tabla. Al abrir o recargar la aplicación vuelven los predeterminados.
 - **CA-11-10** Abre la Gráfica → quedan elegidos el primer país, la primera línea, su primer mercado y la primera marca TQ de ese mercado.
 - **CA-11-09** Elige «2DA. REV.» en SO Móvil y abre la Gráfica → la Gráfica muestra «2DA. REV.»; al recargar, ambas abren en PPTO.
 - **CA-11-15** Elige línea, mercado y marca en SO Móvil y abre la Gráfica o la Tabla → muestran los mismos, y al revés.
@@ -100,3 +100,4 @@ ado: pendiente
 | 0.12 | 2026-12-28 | CA-11-21: el recuadro del cursor se ve completo. CA-11-20: las filas del forecast se desvanecen | Pedido del Planner | — | Líder del proyecto |
 | 0.13 | 2026-12-28 | RN-121 y CA-11-15: la Tabla comparte los filtros | Pedido del Planner | — | Líder del proyecto |
 | 0.14 | 2026-12-29 | RN-138: «Visualizar forecast» se conserva al cambiar de pantalla y se maneja por voz (RN-144) | Pedido del Planner | — | Líder del proyecto |
+| 0.15 | 2026-12-30 | RN-121 incluye Viabilidad (PAN-12) | Pedido del Planner | — | Líder del proyecto |

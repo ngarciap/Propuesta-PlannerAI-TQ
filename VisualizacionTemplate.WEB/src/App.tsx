@@ -16,6 +16,7 @@ import ConfiguracionPage from './modules/configuracion/pages/ConfiguracionPage';
 import HealthCheckPage from './modules/healthcheck/pages/HealthCheckPage';
 import HerramientasPage from './modules/herramientas/pages/HerramientasPage';
 import GraficaPage from './modules/planeacion/pages/GraficaPage';
+import ViabilidadPage from './modules/planeacion/pages/ViabilidadPage';
 import { AsistenteProvider } from './modules/planeacion/pages/AsistenteContext';
 import { PanelAsistente } from './modules/planeacion/pages/PanelAsistente';
 import PlaneacionPage from './modules/planeacion/pages/PlaneacionPage';
@@ -26,7 +27,7 @@ import { useConversacion } from './modules/planeacion/pages/useConversacion';
 import SoMovilPage from './modules/planeacion/pages/SoMovilPage';
 
 function LayoutDelPlanner() {
-  const { aviso, ...voz } = useConversacion();
+  const { aviso, navegar, ...voz } = useConversacion();
   const { chats, chatActivo, chatsPensando, chatsSinGuardar, abrirChat, renombrarChat, eliminarChat } = useAsistente();
   const controlChats = {
     lista: chats, activo: chatActivo, ocupados: chatsPensando, sinGuardar: chatsSinGuardar, bloqueado: voz.conversando,
@@ -34,7 +35,7 @@ function LayoutDelPlanner() {
   };
   return (
     <>
-      <MainLayout voz={voz} chats={controlChats} asistente={(cerrar) => <PanelAsistente onCerrar={cerrar} conversando={voz.conversando} />} />
+      <MainLayout voz={voz} chats={controlChats} asistente={(cerrar) => <PanelAsistente onCerrar={cerrar} conversando={voz.conversando} onNavegar={(destino) => void navegar(destino)} />} />
       {aviso}
     </>
   );
@@ -65,6 +66,7 @@ const rutas = createRoutesFromElements(
       <Route path="planeacion" element={<RequireRol roles={[ROLES.PLANNER]}><ConPlanesCargados><PlaneacionPage /></ConPlanesCargados></RequireRol>} />
       <Route path="so-movil" element={<RequireRol roles={[ROLES.PLANNER]}><ConPlanesCargados><SoMovilPage /></ConPlanesCargados></RequireRol>} />
       <Route path="grafica" element={<RequireRol roles={[ROLES.PLANNER]}><ConPlanesCargados><GraficaPage /></ConPlanesCargados></RequireRol>} />
+      <Route path="viabilidad" element={<RequireRol roles={[ROLES.PLANNER]}><ConPlanesCargados><ViabilidadPage /></ConPlanesCargados></RequireRol>} />
       <Route path="informes/*" element={<Proximamente />} />
       <Route path="herramientas" element={<RequireRol roles={[ROLES.PLANNER]}><HerramientasPage /></RequireRol>} />
       <Route path="configuracion" element={<RequireRol roles={[ROLES.ADMIN]}><ConfiguracionPage /></RequireRol>} />

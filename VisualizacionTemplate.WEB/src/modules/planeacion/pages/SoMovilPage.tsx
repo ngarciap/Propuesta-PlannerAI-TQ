@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { planeacionService } from '../services/PlaneacionService';
-import { columnasDeParticipacion, moneda } from '../services/soMovil';
+import { columnasDeParticipacion, encabezadoDeLectura, moneda } from '../services/soMovil';
 import type { Filtros, SoMovil, SolicitudSoMovil } from '../types/planeacion.types';
 import { BotonesGuardado } from './BotonesGuardado';
 import { TablaSoMovil, type VariableSoMovil } from './TablaSoMovil';
@@ -37,10 +37,6 @@ export default function SoMovilPage() {
         M18: <>{l.linea}{' › '}{l.mercado}</>,
         M19: l.marca,
         AR18: l.tipoVenta,
-    });
-    const encabezadoDeLectura = (titulo: string, f: Filtros): Record<string, ReactNode> => ({
-        B17: `${titulo} - ${f.escenario}`, D18: f.pais, M18: `${f.linea ?? '(Todas)'} › ${f.mercado ?? '(Todos)'}`,
-        M19: f.marca ?? '(Todas)', AR18: f.tipo_venta,
     });
 
     const tabla = (variable: VariableSoMovil, columnas: SoMovil['columnas'], encabezado: Record<string, ReactNode>, i: SoMovil) => (

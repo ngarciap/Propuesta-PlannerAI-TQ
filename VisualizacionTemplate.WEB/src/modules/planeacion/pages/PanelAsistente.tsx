@@ -4,7 +4,8 @@ import { Icon } from '../../../components/Common/Icon';
 import { IconoAsistente } from '../../../components/Common/IconoAsistente';
 import { opcionDesdeEspecificacion } from '../services/chartOptions';
 import { formatear } from '../services/formato';
-import type { AccionAsistente, EstadoPropuesta, PropuestaEnCurso, VariableFila } from '../types/planeacion.types';
+import { SEMAFORO, VEREDICTO } from '../services/viabilidad';
+import type { AccionAsistente, EstadoPropuesta, Navegacion, PropuestaEnCurso, VariableFila } from '../types/planeacion.types';
 import { useAsistente } from './useAsistente';
 import { useVoz } from './useVoz';
 
@@ -13,10 +14,8 @@ const SUGERENCIAS = [
     '¿Por qué el forecast da eso?',
     'Fija la participación de Marca A en 18 %',
     '¿Es viable la participación de Marca B?',
+    'Evalúa la viabilidad del plan',
 ];
-const SEMAFORO = {
-    verde: 'bg-success-soft text-success-fore', amarillo: 'bg-warning-soft text-warning-fore', rojo: 'bg-error-soft text-error-fore',
-};
 const AGENTE: Record<AccionAsistente['agente'], string> = { orquestador: 'Orquestador', analista: 'Analista', planificador: 'Planificador' };
 const HERRAMIENTA: Record<string, string> = {
     consultar_mercado: 'Consultar mercado', analizar_competidores: 'Analizar competidores', explicar_forecast: 'Explicar forecast',
@@ -74,7 +73,13 @@ function TarjetaPropuesta({ item, onAprobar, onRechazar, onRevertir }: {
     );
 }
 
-export function PanelAsistente({ onCerrar, conversando = false }: { onCerrar: () => void; conversando?: boolean }) {
+interface PanelAsistenteProps {
+    onCerrar: () => void;
+    conversando?: boolean;
+    onNavegar?: (destino: Navegacion) => void;
+}
+
+export function PanelAsistente({ onCerrar, conversando = false, onNavegar }: PanelAsistenteProps) {
     const { contexto, mensajes, pensando, enviar, propuestas, aprobar, rechazar, revertir, fijar, error, setError, chatActivo, nuevoChat } = useAsistente();
     const [texto, setTexto] = useState('');
     const [leer, setLeer] = useState(false);
@@ -98,6 +103,7 @@ export function PanelAsistente({ onCerrar, conversando = false }: { onCerrar: ()
         voz.detener();
         setTexto('');
         const respuesta = await enviar(mensaje);
+        if (respuesta?.navegacion) onNavegar?.(respuesta.navegacion);
         if (respuesta && leer) voz.hablar(respuesta.texto);
     };
     const alEnviar = (e: FormEvent) => { e.preventDefault(); void mandar(texto); };
@@ -148,10 +154,21 @@ export function PanelAsistente({ onCerrar, conversando = false }: { onCerrar: ()
                         <p className={`inline-block max-w-[90%] rounded-lg px-3 py-2 text-left text-sm ${m.autor === 'planner' ? 'bg-secondary-pale text-secondary-fore' : 'bg-gray-pale text-gray-fore'}`}>
                             {m.texto}
                         </p>
-                        {m.respuesta?.viabilidad && (
+                        {m.respuesta?.veredicto && (
+                            <span data-testid="asistente-veredicto" className={`ml-2 rounded px-2 py-0.5 text-xs ${SEMAFORO[VEREDICTO[m.respuesta.veredicto].semaforo]}`}>
+                                {VEREDICTO[m.respuesta.veredicto].texto}
+                            </span>
+                        )}
+                        {m.respuesta?.viabilidad && !m.respuesta.veredicto && (
                             <span data-testid="asistente-viabilidad" className={`ml-2 rounded px-2 py-0.5 text-xs ${SEMAFORO[m.respuesta.viabilidad.semaforo]}`}>
                                 Viabilidad: {m.respuesta.viabilidad.semaforo}
                             </span>
+                        )}
+                        {m.respuesta?.evaluacion && onNavegar && (
+                            <button type="button" data-testid={`asistente-mensaje-${i}-evaluacion`} onClick={() => onNavegar(m.respuesta!.evaluacion!)}
+                                className="mt-1 flex items-center gap-1 text-xs text-primary hover:underline">
+                                <Icon name="fact_check" size={14} /> Ver la evaluación completa
+                            </button>
                         )}
                         {m.propuestaId != null && (() => {
                             const item = propuestas.find((p) => p.id === m.propuestaId);

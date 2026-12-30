@@ -55,14 +55,14 @@ export function unidad(pais: string): string {
 
 const enElEje = (anual: Valor[], mensual: Valor[]): Valor[] => [...anual, null, ...mensual];
 
-const animado = () => !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+export const animado = () => !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 function deIzquierdaADerecha(data: Valor[]) {
     const puntos = data.flatMap((v, i) => (v === null ? [] : [i]));
     return (i: number) => (Math.max(0, puntos.indexOf(i)) / Math.max(1, puntos.length - 1)) * ULTIMO_ROMBO;
 }
 
-export function opcionGrafica(g: Grafica, forecast: EstadoForecast = 'oculto'): EChartsOption {
+export function opcionGrafica(g: Grafica, forecast: EstadoForecast = 'oculto', extras: (LineSeriesOption | ScatterSeriesOption)[] = []): EChartsOption {
     const datos = (f: FilaGrafica) => enElEje(f.anual, f.mensual);
     const cifras = { valueFormatter: (v: unknown) => (typeof v === 'number' ? UN_DECIMAL.format(v / MILES) : '') };
     const porcentajes = { valueFormatter: (v: unknown) => (typeof v === 'number' ? `${UN_DECIMAL.format(v * PORCENTAJE)} %` : '') };
@@ -125,6 +125,7 @@ export function opcionGrafica(g: Grafica, forecast: EstadoForecast = 'oculto'): 
         tendencia('Tendencia de largo plazo', enElEje(g.tendencia_anual, g.tendencia_larga), GRAFICA_TENDENCIA_LARGA),
         tendencia('Tendencia de corto plazo', enElEje(g.anos.map(() => null), g.tendencia_corta), GRAFICA_TENDENCIA_CORTA),
         ...(forecast === 'oculto' ? [] : g.forecast.map(serieDe).filter((s) => s !== null)),
+        ...extras,
     ];
     const recuadro = (params: TooltipComponentFormatterCallbackParams) => {
         const conCifra = [params].flat().filter((p) => typeof p.value === 'number');
@@ -152,5 +153,56 @@ export function opcionGrafica(g: Grafica, forecast: EstadoForecast = 'oculto'): 
             },
         ],
         series,
+    };
+}
+
+const DIFERENCIA = 'Diferencia contra el forecast';
+const ENTRADA: Partial<Record<string, { animationDelay: number; animationDuration: number }>> = {
+    tendencia: { animationDelay: 200, animationDuration: 800 },
+    plan: { animationDelay: 1000, animationDuration: 700 },
+    forecast: { animationDelay: 1700, animationDuration: 700 },
+    diferencia: { animationDelay: 2500, animationDuration: 500 },
+};
+export const DURACION_COMPARACION = 3000;
+export type EtapaComparacion = 'espera' | 'entrando' | 'completa';
+
+export function opcionComparada(g: Grafica, marca: string | null, diferencias: string[], etapa: EtapaComparacion): EChartsOption {
+    const filas = g.filas.flatMap((f): FilaGrafica[] => {
+        if (['real', 'escenario', 'obj_escenario'].includes(f.grupo)) return [f];
+        if (marca ? f.grupo === 'tq' && f.nombre === marca : f.grupo === 'total_tq') return [{ ...f, grupo: 'tq' }];
+        return [];
+    });
+    const plan = filas.find((f) => f.grupo === 'escenario')?.mensual ?? [];
+    const forecast = g.forecast.find((f) => f.grupo === 'forecast')?.mensual ?? [];
+    const primero = g.periodos.length - diferencias.length;
+    const columna = g.anos.length + 1;
+    const texto = (i: number) => diferencias[i - columna - primero] ?? '';
+    const alturas = g.periodos.map((_, i) => (diferencias[i - primero] ? Math.max(plan[i] ?? 0, forecast[i] ?? 0) : null));
+    const etiquetas: ScatterSeriesOption = {
+        type: 'scatter', name: DIFERENCIA, symbolSize: 1, itemStyle: { color: 'transparent', opacity: 1 }, z: 6, data: enElEje(g.anos.map(() => null), alturas),
+        tooltip: { valueFormatter: (_, i) => texto(i) },
+        label: { show: true, position: 'top', rotate: 90, align: 'left', verticalAlign: 'middle', distance: 6, color: GRAFICA_TITULO, fontSize: 11, fontWeight: 'bold', textBorderColor: 'white', textBorderWidth: 3, formatter: ({ dataIndex }) => texto(dataIndex) },
+    };
+    const opcion = opcionGrafica({ ...g, filas }, 'visible', [etiquetas]);
+    const pasoDe = (nombre: string) => {
+        if (nombre === DIFERENCIA) return 'diferencia';
+        if (nombre.startsWith('Tendencia')) return 'tendencia';
+        if (g.forecast.some((f) => f.nombre === nombre)) return 'forecast';
+        return filas.some((f) => f.nombre === nombre && f.grupo.endsWith('escenario')) ? 'plan' : '';
+    };
+    const series = (opcion.series as (BarSeriesOption | LineSeriesOption | ScatterSeriesOption)[]).map((s) => {
+        const paso = ENTRADA[pasoDe(String(s.name))];
+        if (!paso || etapa === 'completa') return { ...s, animation: false };
+        if (etapa === 'entrando') return { ...s, animation: true, ...paso };
+        // Transparentes, para que los ejes y el ancho de las barras no salten; con otro id, para que ECharts las dibuje de cero al entrar.
+        return { ...s, id: `espera-${s.name}`, animation: false, itemStyle: { color: 'transparent' }, lineStyle: { opacity: 0 }, label: { show: false } };
+    });
+    const eje = { color: GRAFICA_EJE, fontSize: 10 };
+    return {
+        ...opcion, series: series as EChartsOption['series'],
+        grid: { ...opcion.grid, left: 80, right: 60, top: 44, bottom: 52 },
+        tooltip: { ...opcion.tooltip, show: etapa !== 'espera' },
+        legend: { show: etapa !== 'espera', top: 0, itemWidth: 14, itemHeight: 8, textStyle: { fontSize: 11 }, data: series.map((s) => String(s.name)).filter((n) => n !== DIFERENCIA) },
+        xAxis: { ...opcion.xAxis, axisLabel: { ...eje, show: true, interval: 0, rotate: 60 } } as EChartsOption['xAxis'],
     };
 }

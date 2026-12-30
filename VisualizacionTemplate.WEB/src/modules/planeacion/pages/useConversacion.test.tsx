@@ -12,6 +12,7 @@ import { PanelAsistente } from './PanelAsistente';
 import PlaneacionPage from './PlaneacionPage';
 import { PlanesProvider } from './PlanesContext';
 import { AvisoAlSalir } from './SinGuardar';
+import { usePlanes } from './usePlanes';
 import { useConversacion } from './useConversacion';
 import type { Reconocimiento } from './useVoz';
 
@@ -40,6 +41,10 @@ function Marco() {
     );
 }
 
+function Viabilidad() {
+    return <p data-testid="viabilidad">{usePlanes().cambios} cambio</p>;
+}
+
 async function montar(ruta = '/planeacion') {
     const router = createMemoryRouter([{
         path: '/',
@@ -47,6 +52,7 @@ async function montar(ruta = '/planeacion') {
         children: [
             { index: true, element: <p>inicio</p> },
             { path: 'planeacion', element: <PlaneacionPage /> },
+            { path: 'viabilidad', element: <Viabilidad /> },
             { path: 'informes', element: <p data-testid="informes">informes</p> },
         ],
     }], { initialEntries: [ruta] });
@@ -194,6 +200,20 @@ describe('conversación', () => {
         expect(await screen.findByTestId(destino)).toBeInTheDocument();
         expect(screen.queryByTestId('sin-guardar')).not.toBeInTheDocument();
         if (destino === 'contexto-linea') expect(screen.getByTestId(destino)).toHaveValue('Vitaminas');
+    });
+
+    it('RN-157 la viabilidad del plan que se ve abre su pantalla sin preguntar por los cambios sin guardar', async () => {
+        const { pais, tipo_venta, linea } = CONTEXTOS.inicial;
+        responde({ pantalla: '/viabilidad', filtros: { pais, tipo_venta, linea, mercado: 'M1', marca: null } });
+        await montar();
+        await userEvent.click(await screen.findByTestId('celda-mercado-m1-2'));
+        await userEvent.type(screen.getByTestId('celda-mercado-m1-2-input'), '9{Enter}');
+        await waitFor(() => expect(screen.getByTestId('planeacion-guardar')).toHaveTextContent('Guardar (1)'));
+        await userEvent.click(screen.getByTestId('layout-header-asistente-hablar'));
+        await dice('evalúa la viabilidad');
+
+        expect(await screen.findByTestId('viabilidad')).toHaveTextContent('1 cambio');
+        expect(screen.queryByTestId('sin-guardar')).not.toBeInTheDocument();
     });
 
     it('RN-144 elige el dashboard y lleva la pantalla a él, y vuelve a la cuadrícula', async () => {
