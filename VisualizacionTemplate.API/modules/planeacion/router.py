@@ -9,7 +9,7 @@ from core.response import ApiResponse
 from modules.configuracion.service import leer_base
 from modules.parquet_upload.router import solo_en_mock
 from modules.planeacion import schemas as s
-from modules.planeacion import service
+from modules.planeacion import service, viabilidad
 
 
 router = APIRouter(
@@ -65,6 +65,11 @@ def so_movil(solicitud: s.SolicitudSoMovil, db: Session | None = Depends(get_db)
 @router.post("/grafica", response_model=ApiResponse[s.Grafica])
 def grafica(solicitud: s.SolicitudSoMovil, db: Session | None = Depends(get_db)):
     return ApiResponse.ok(data=_ejecutar(db, service.grafica, solicitud))
+
+
+@router.post("/viabilidad", response_model=ApiResponse[s.EvaluacionViabilidad])
+def evaluar_viabilidad(solicitud: s.SolicitudViabilidad, db: Session | None = Depends(get_db)):
+    return ApiResponse.ok(data=_ejecutar(db, viabilidad.evaluar, solicitud))
 
 
 def _sesion(db: Session | None = Depends(get_db)) -> Session:

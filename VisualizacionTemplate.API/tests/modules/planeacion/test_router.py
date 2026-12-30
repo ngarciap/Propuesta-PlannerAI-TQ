@@ -66,3 +66,21 @@ def test_sin_datos_cargados_responde_404(cliente, monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "BE_PARQUET_DIR", str(tmp_path))
 
     assert cliente.get("/api/Planeacion/contextos").status_code == 404
+
+
+def test_la_viabilidad_responde_con_veredicto_y_rechaza_una_participacion_imposible(cliente, parquet_plan):
+    filtros = {"pais": "Colombia", "tipo_venta": "Comercial", "linea": "Analgésicos", "mercado": "M1", "marca": "Marca A"}
+
+    bien = cliente.post("/api/Planeacion/viabilidad", json=filtros)
+    sin_mercado = cliente.post("/api/Planeacion/viabilidad", json={**filtros, "mercado": None, "marca": None})
+    imposible = cliente.post("/api/Planeacion/viabilidad", json={**filtros, "participacion": 1.5})
+    contradiccion = cliente.post("/api/Planeacion/viabilidad", json={**filtros, "participacion": 0.95})
+
+    assert [c["clave"] for c in bien.json()["data"]["componentes"]] == ["ritmos", "crecimiento", "mensualizacion", "escenarios", "techo"]
+    assert "techo" not in bien.json()["data"]
+    assert (sin_mercado.json()["data"]["veredicto"], sin_mercado.json()["data"]["mercados"]) == (None, ["M1", "M2"])
+    assert (imposible.status_code, contradiccion.status_code) == (400, 422)
+
+
+def test_la_viabilidad_exige_el_rol_planner(cliente_admin, parquet_plan):
+    assert cliente_admin.post("/api/Planeacion/viabilidad", json={"pais": "Colombia", "tipo_venta": "Comercial"}).status_code == 403

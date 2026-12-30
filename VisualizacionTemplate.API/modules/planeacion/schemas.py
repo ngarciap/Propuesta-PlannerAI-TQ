@@ -250,3 +250,72 @@ class Grafica(BaseModel):
     tendencia_larga: list[Optional[float]]
     tendencia_anual: list[Optional[float]]
     total_ano: Optional[float] = Field(description="mercado estimado del año en curso: real más el escenario en los meses abiertos")
+
+
+Semaforo = Literal["verde", "amarillo", "rojo"]
+Veredicto = Literal["viable", "con_reservas", "poco_viable"]
+VariableEvaluada = Literal["mercado", "evacuacion", "participacion"]
+
+
+class SolicitudViabilidad(SolicitudSoMovil):
+    participacion: Optional[Annotated[float, Field(ge=0, le=1)]] = Field(None, description="supuesto de la marca en cada mes; no entra al plan")
+
+
+class Viabilidad(BaseModel):
+    semaforo: Semaforo
+    propuesta: float
+    techo: float
+    maximo_historico: float
+    ganancia_competidores: float
+
+
+class Dato(BaseModel):
+    nombre: str
+    valor: Optional[float]
+
+
+class Medida(BaseModel):
+    variable: VariableEvaluada
+    nombre: str
+    valor: Optional[float]
+    minimo: Optional[float] = None
+    maximo: Optional[float] = None
+    promedio: Optional[float] = Field(None, description="ritmos: promedio de 5 años sin atípicos")
+    diferencia: Optional[float] = Field(None, description="valor − promedio")
+    semaforo: Optional[Semaforo] = Field(None, description="null = no hay historia suficiente")
+    datos: list[Dato] = Field(description="lo que se tomó para el rango")
+
+
+class Componente(BaseModel):
+    clave: Literal["ritmos", "crecimiento", "mensualizacion", "escenarios", "techo"]
+    titulo: str
+    semaforo: Optional[Semaforo]
+    lectura: str
+    margen: float = Field(description="cuánto se puede salir del rango antes de pasar de amarillo a rojo")
+    medidas: list[Medida]
+
+
+class BrechaForecast(BaseModel):
+    variable: Literal["mercado", "participacion", "evacuacion", "cobertura", "colocacion"]
+    diferencia: Optional[float]
+    porcentaje: Optional[float]
+
+
+class ContraTendencia(BaseModel):
+    corto_plazo: Optional[float]
+    largo_plazo: Optional[float]
+
+
+class EvaluacionViabilidad(BaseModel):
+    ano: int
+    mes_corte: int
+    linea_del_mercado: Optional[str]
+    mercados: list[str]
+    marcas: list[str]
+    veredicto: Optional[Veredicto] = None
+    conclusion: str
+    componentes: list[Componente] = Field(default_factory=list)
+    forecast: list[BrechaForecast] = Field(default_factory=list, description="plan contra forecast en el año")
+    forecast_mensual: list[Optional[float]] = Field(default_factory=list, description="mercado: plan ÷ forecast − 1 de cada mes")
+    tendencias: Optional[ContraTendencia] = Field(None, description="mercado del año: plan ÷ tendencia − 1")
+    techo: Optional[Viabilidad] = Field(None, exclude=True)

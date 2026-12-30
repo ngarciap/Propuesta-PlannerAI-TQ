@@ -104,6 +104,10 @@ def ultimo_periodo_real(df: pd.DataFrame) -> str:
     return df.loc[df["mercado_real"].notna(), "periodo"].max()
 
 
+def ano_en_curso(df: pd.DataFrame) -> int:
+    return int(ultimo_periodo_real(df)[:4])
+
+
 def leer_base(parquet_dir: str, corte: str | None = None) -> pd.DataFrame:
     ruta = ruta_base(parquet_dir)
     if not os.path.exists(ruta):

@@ -51,12 +51,39 @@ def generar_datos() -> pd.DataFrame:
                 "colocacion_fcst": np.nan if real or not es_tq else evac_fcst,
                 "epm_colocacion": evac if es_tq else np.nan,
             })
-    return pd.DataFrame(filas)
+    escenarios = {f"{v}_{x}": np.nan for v in ("mercado", "evacuacion") for x in ("ppto", "rev1", "rev2", "rev3", "rev4")}
+    return pd.DataFrame(filas).assign(**escenarios)
 
 
 @pytest.fixture
 def datos_plan() -> pd.DataFrame:
     return generar_datos()
+
+
+def generar_historia(crecimiento_forecast: float = 0.05) -> pd.DataFrame:
+    """M1 parejo todos los meses: 1.000 en 2021 y crece 2 %, 3 %, 5 %, 4 % y 4 %. Marca A tiene siempre 10 % y Comp X 30 %.
+    Para 2027 el PPTO crece 10 %, las revisiones 3 % y el forecast lo que se pida."""
+    niveles = dict(zip(range(2021, 2027), np.cumprod([1000, 1.02, 1.03, 1.05, 1.04, 1.04])))
+    en_2027 = {"fcst": 1 + crecimiento_forecast, "ppto": 1.10, **{f"rev{n}": 1.03 for n in range(1, 5)}}
+    filas = []
+    for periodo in (str(p) for p in pd.period_range("2021-01", "2027-12", freq="M")):
+        real, ano = periodo <= ULTIMO_REAL, int(periodo[:4])
+        series = {x: niveles[2026] * (factor if ano == 2027 else 1) if ano >= 2026 else np.nan for x, factor in en_2027.items()}
+        for marca, cuota in (("Marca A", 0.10), ("Comp X", 0.30)):
+            es_tq = marca == "Marca A"
+            actual = niveles[ano] if real else np.nan
+            filas.append({
+                "periodo": periodo, "pais": "Colombia", "linea": "Analgésicos", "mercado": "M1", "marca": marca, "es_tq": es_tq, "tipo_venta": "Comercial",
+                "mercado_real": actual, "evacuacion_real": actual * cuota, "colocacion_real": actual * cuota if es_tq else np.nan,
+                "inventario_real": 200.0 if real and es_tq else np.nan, "colocacion_fcst": series["fcst"] * cuota if es_tq else np.nan, "epm_colocacion": np.nan,
+                **{f"mercado_{x}": v for x, v in series.items()}, **{f"evacuacion_{x}": v * cuota for x, v in series.items()},
+            })
+    return pd.DataFrame(filas)
+
+
+@pytest.fixture
+def datos_historia() -> pd.DataFrame:
+    return generar_historia()
 
 
 @pytest.fixture
