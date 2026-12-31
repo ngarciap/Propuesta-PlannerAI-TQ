@@ -59,7 +59,7 @@ export default function MerPage() {
         <div className="p-6 max-w-6xl mx-auto space-y-6" data-testid="mer-pagina">
             <div className="flex flex-wrap items-end justify-between gap-3 border-b border-gray-soft pb-4">
                 <div>
-                    <h1 className="text-3xl font-extrabold text-gray-fore tracking-tight">MER de la App</h1>
+                    <h1 className="text-3xl font-extrabold text-gray-fore tracking-tight">MER</h1>
                     <p className="text-gray mt-1">Tablas, columnas y relaciones leídas de los datos que usa la aplicación en este ambiente.</p>
                 </div>
                 <button type="button" data-testid="mer-recargar" onClick={recargar} disabled={cargando}

@@ -39,7 +39,7 @@ PANTALLAS = {
     "/informes/visuales-presidencia": Pantalla("Visuales Presidencia"),
     "/herramientas": Pantalla("Catálogo Herramientas", (roles.PLANNER,)),
     "/configuracion": Pantalla("Configuración meses", (roles.ADMINISTRADOR,)),
-    "/mer": Pantalla("MER de la App", (roles.ADMINISTRADOR,)),
+    "/mer": Pantalla("MER", (roles.ADMINISTRADOR,)),
     "/patron-diapositivas": Pantalla("Patrón de Diapositivas", (roles.ADMINISTRADOR,)),
     "/healthcheck": Pantalla("HealthCheck", (roles.ADMINISTRADOR,)),
 }

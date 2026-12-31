@@ -1,6 +1,6 @@
 ---
 id: PAN-13
-nombre: MER de la App
+nombre: MER
 tipo: tablero
 ruta: /mer
 roles: [Administrador]
@@ -10,7 +10,7 @@ estado: mock
 ado: pendiente
 ---
 
-# PAN-13 · MER de la App
+# PAN-13 · MER
 
 **Objetivo:** ¿qué tablas, columnas y relaciones tiene hoy el modelo de datos de la aplicación?
 **Fuera de alcance:** ver los datos de una tabla; cambiar el esquema; mover las cajas del diagrama, acercarlo o exportarlo.
@@ -44,3 +44,4 @@ ado: pendiente
 | 0.1 | 2026-12-31 | Versión inicial | Pedido del usuario | — | Líder del proyecto |
 | 0.2 | 2026-12-31 | Sale la base plana: los datos de mercados están en SQL Server | ADR 0010 | — | Líder del proyecto |
 | 0.3 | 2026-12-31 | Diagrama de relaciones: CA-13-04. En el menú se llama «MER» | Pedido del usuario | — | Líder del proyecto |
+| 0.4 | 2026-12-31 | La pantalla se llama «MER» en todas partes | Pedido del usuario | — | Líder del proyecto |

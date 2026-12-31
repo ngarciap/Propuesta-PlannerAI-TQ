@@ -1,4 +1,4 @@
-# MER de la App (`/mer`)
+# MER (`/mer`)
 
 Especificación: PAN-13 en `especificaciones/`.
 
