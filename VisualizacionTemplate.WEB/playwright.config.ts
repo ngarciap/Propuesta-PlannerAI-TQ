@@ -13,8 +13,8 @@ const ROL = process.env.E2E_ROL?.toLowerCase() ?? '';
 if (ROL && !CLAIMS[ROL]) throw new Error(`E2E_ROL=${ROL} no está en ROLES de src/auth/roles.ts.`);
 const ROLES = ROL ? CLAIMS[ROL] : '';
 const PUERTO_API = process.env.E2E_API_PORT ?? '8001';
-// El corte de los reales es global y los chats son del único usuario simulado: sus pruebas corren después de las demás.
-const COMPARTIDO = ['**/configuracion.spec.ts', '**/chats.spec.ts'];
+// El corte de los reales y la base sintética son globales y los chats son del único usuario simulado: sus pruebas corren después de las demás.
+const COMPARTIDO = ['**/configuracion.spec.ts', '**/chats.spec.ts', '**/sin-jerarquia.spec.ts'];
 const POR_ROL = '**/*.rol-*.spec.ts';
 const navegador = devices['Desktop Chrome'];
 const PUERTO_LLM = process.env.E2E_LLM_PORT ?? '8099';

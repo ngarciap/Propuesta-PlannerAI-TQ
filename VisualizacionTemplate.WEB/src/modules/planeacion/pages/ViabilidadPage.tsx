@@ -121,7 +121,8 @@ export default function ViabilidadPage() {
     const pedir = useCallback(async (solicitud: SolicitudSoMovil): Promise<Informe> => {
         if (supuesto === null || !solicitud.marca || solicitud.marca !== marcaSupuesta) return { ...await planeacionService.viabilidad(solicitud), solicitud };
         const evaluacion = await planeacionService.viabilidad({ ...solicitud, participacion: supuesto });
-        const planes = conSupuesto(solicitud, supuesto, evaluacion.linea_del_mercado!, evaluacion.ano + 1);
+        if (!evaluacion.linea_del_mercado) return { ...evaluacion, solicitud };
+        const planes = conSupuesto(solicitud, supuesto, evaluacion.linea_del_mercado, evaluacion.ano + 1);
         return { ...evaluacion, solicitud: { ...solicitud, planes } };
     }, [supuesto, marcaSupuesta]);
     const { listas, filtros, informe: evaluacion, cargando, error, setError, cambios, aviso } = useInformeEditable(pedir, '/viabilidad', 'viabilidad', '');

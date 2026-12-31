@@ -1,6 +1,6 @@
 import re
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Annotated, Any, Callable, Literal, Optional
 from urllib.parse import urlencode
 
@@ -52,7 +52,7 @@ class Turno:
         return [self.mercado_visible] if self.mercado_visible else self.base.mercados
 
     def marcas(self, mercados: list[str]) -> list[str]:
-        return [m for m, mercado in zip(self.base.marcas, self.base.mercado_de) if mercado in mercados]
+        return list(dict.fromkeys(m.marca for m in self.base.marcas if m.mercado in mercados))
 
 
 @dataclass(frozen=True)
@@ -66,7 +66,7 @@ class Resultado:
     navegacion: a.Navegacion | None = None
     pedido: "PedidoViabilidad | None" = None
     graficos: list[s.EspecificacionGrafico] = field(default_factory=list)
-    evaluada: tuple[str, float] | None = None
+    evaluada: tuple[plan.Marca, float] | None = None
 
 
 def cifra(valor: float) -> str:
@@ -129,6 +129,7 @@ class PedidoFijarRestriccion(ConFiltros):
 
 
 class MarcaFoco(Parametros):
+    mercado: Mercado = None
     marca: str
     cifra: s.Cifra
 
@@ -141,12 +142,14 @@ class PedidoRedistribuir(ConFiltros):
 
 
 class PedidoCambiarModo(ConFiltros):
+    mercado: Mercado = None
     marca: Marca = None
     deriva: Literal["participacion", "evacuacion"] = Field(description="La variable que se calcula a partir de la otra")
     meses: list[s.Mes] = Field(default_factory=list, description="vacío = todos los meses abiertos")
 
 
 class PedidoEvento(ConFiltros):
+    mercado: Mercado = None
     marca: Marca = None
     mes: s.Mes
     nombre: s.Nombre = "Llenado de piscina"
@@ -154,11 +157,11 @@ class PedidoEvento(ConFiltros):
 
 
 class PedidoMarca(ConFiltros):
+    mercado: Mercado = None
     marca: Marca = None
 
 
 class PedidoViabilidad(PedidoMarca):
-    mercado: Mercado = None
     participacion_pct: Optional[Annotated[float, Field(ge=0, le=100)]] = Field(None, description="Solo si el mensaje dice una participación: 18 es 18 %. Omítela para evaluar el plan")
 
 
@@ -172,7 +175,7 @@ def _validar_filtros(t: Turno, pedido: Parametros) -> None:
         return
     for campo, etiqueta in (("ano", "año"), ("pais", "país"), ("linea", "línea"), ("tipo_venta", "tipo de venta")):
         valor, vista = getattr(pedido, campo), getattr(t.contexto, campo)
-        es_del_plan = str(valor).casefold() in {x.casefold() for x in (*t.base.mercados, *t.base.marcas)}
+        es_del_plan = str(valor).casefold() in {x.casefold() for x in (*t.base.mercados, *t.marcas(t.base.mercados))}
         if valor is not None and str(valor).casefold() != str(vista).casefold() and not es_del_plan:
             raise Aviso(f"Esa instrucción es de otro filtro ({etiqueta} {valor}) y la pantalla muestra {etiqueta} {vista}. "
                         "Cambie el filtro y repita la instrucción.")
@@ -210,23 +213,36 @@ def _mercado(t: Turno, pedido: str | None) -> str:
     return _elegir(t, pedido, t.mercados, "¿En qué mercado?")
 
 
-def _marca(t: Turno, pedida: str | None, mercado: str | None = None) -> str:
+def _con_su_mercado(t: Turno, marca: str, mercados: list[str]) -> plan.Marca:
+    suyos = [m.mercado for m in t.base.marcas if m.marca == marca and m.mercado in mercados]
+    return plan.Marca(_elegir(t, None, suyos, f"{marca} está en varios mercados. ¿En cuál?"), marca)
+
+
+def _marca(t: Turno, pedida: str | None, mercado: str | None) -> plan.Marca:
     mercado = _si_la_nombro(t, mercado, t.mercados)
     mercados = [_mercado(t, mercado)] if mercado else t.mercados
-    return _elegir(t, pedida, t.marcas(mercados), "¿De qué marca?")
+    return _con_su_mercado(t, _elegir(t, pedida, t.marcas(mercados), "¿De qué marca?"), mercados)
 
 
-def _entidad(t: Turno, pedido: PedidoFijarCeldas | PedidoFijarRestriccion) -> str:
+def _entidad(t: Turno, pedido: PedidoFijarCeldas | PedidoFijarRestriccion) -> str | plan.Marca:
     return _mercado(t, pedido.mercado) if pedido.variable == "mercado" else _marca(t, pedido.marca, pedido.mercado)
 
 
-def _total_en_pantalla(t: Turno, variable: str, entidad: str, en_periodo: np.ndarray) -> float:
+def _campos(entidad: str | plan.Marca) -> dict[str, str]:
+    return {"mercado": entidad.mercado, "entidad": entidad.marca} if isinstance(entidad, plan.Marca) else {"entidad": entidad}
+
+
+def _nombre(t: Turno, entidad: str | plan.Marca) -> str:
+    return t.base.nombres[t.base.marcas.index(entidad)] if isinstance(entidad, plan.Marca) else entidad
+
+
+def _total_en_pantalla(t: Turno, variable: str, entidad: str | plan.Marca, en_periodo: np.ndarray) -> float:
     if t.escenario is None:
         raise Aviso("El crecimiento solo se puede pedir desde SO Móvil.")
     del_mercado = variable == "mercado"
     informe = plan.so_movil(t.df, s.SolicitudSoMovil(
         escenario=t.escenario, pais=t.contexto.pais, tipo_venta=t.contexto.tipo_venta, linea=t.contexto.linea,
-        mercado=entidad if del_mercado else t.base.mercado_de[t.base.marcas.index(entidad)], marca=None if del_mercado else entidad,
+        mercado=entidad if del_mercado else entidad.mercado, marca=None if del_mercado else entidad.marca,
         planes=list(t.planes),
     ))
     if informe.ano + 1 != t.contexto.ano:
@@ -242,7 +258,7 @@ FALTA_CIFRA = ("Indíqueme el mes, el trimestre o el año y la cifra, por ejempl
                "«el crecimiento del trimestre 3 en 2 %» o «crezca el año 8 %».")
 
 
-def _periodo(t: Turno, variable: str, entidad: str, p: PeriodoPedido) -> tuple[dict[int, float], str]:
+def _periodo(t: Turno, variable: str, entidad: str | plan.Marca, p: PeriodoPedido) -> tuple[dict[int, float], str]:
     if (p.alcance == "trimestre") != (p.trimestre is not None) or (p.total is None) == (p.crecimiento_pct is None):
         raise Pregunta(FALTA_CIFRA)
     clave = "ano" if p.alcance == "ano" else f"T{p.trimestre}"
@@ -302,10 +318,10 @@ def fijar_celdas(t: Turno, p: PedidoFijarCeldas) -> Resultado:
         ocupados |= meses
         valores.update(del_periodo)
         partes.append(descripcion)
-    nombre = entidad if p.variable == "mercado" else f"{VARIABLES[p.variable].capitalize()} de {entidad}"
+    nombre = entidad if p.variable == "mercado" else f"{VARIABLES[p.variable].capitalize()} de {_nombre(t, entidad)}"
     return Resultado(
         texto=f"{nombre}: {'; '.join(partes)}.", titulo=f"Nueva Proyección · {nombre}",
-        operaciones=[s.FijarCeldas(tipo="fijar_celdas", variable=p.variable, entidad=entidad, valores=valores)],
+        operaciones=[s.FijarCeldas(tipo="fijar_celdas", variable=p.variable, **_campos(entidad), valores=valores)],
         evaluada=(entidad, max(valores.values())) if p.variable == "participacion" else None,
     )
 
@@ -323,9 +339,9 @@ def copiar_forecast(t: Turno, p: PedidoCopiarForecast) -> Resultado:
     mercado = _si_la_nombro(t, p.mercado, t.mercados)
     mercados = [_mercado(t, mercado)] if mercado else t.mercados
     marca = _si_la_nombro(t, p.marca, t.marcas(mercados))
-    marcas = [_marca(t, marca, mercado)] if marca else t.marcas(mercados)
+    marcas = [_marca(t, marca, mercado)] if marca else [m for m in base.marcas if m.mercado in mercados]
     if marca:
-        mercados = [base.mercado_de[base.marcas.index(marcas[0])]]
+        mercados = [marcas[0].mercado]
     with np.errstate(divide="ignore", invalid="ignore"):
         forecast = {
             "mercado": base.merc_fcst, "evacuacion": base.evac_fcst,
@@ -339,12 +355,12 @@ def copiar_forecast(t: Turno, p: PedidoCopiarForecast) -> Resultado:
             fila = forecast[variable][todas.index(entidad)]
             valores = {int(m) + 1: float(fila[m]) for m in np.flatnonzero(elegidos & np.isfinite(fila))}
             if valores:
-                operaciones.append(s.FijarCeldas(tipo="fijar_celdas", variable=variable, entidad=entidad, valores=valores))
+                operaciones.append(s.FijarCeldas(tipo="fijar_celdas", variable=variable, **_campos(entidad), valores=valores))
     if not operaciones:
         raise Aviso("El plan que se ve no tiene forecast en esos meses para copiar: están cerrados o vacíos.")
     nombres = ", ".join(VARIABLES[v] for v in pedidas)
     meses = "meses abiertos" if (elegidos == ~base.cerrado).all() else ", ".join(MESES[m] for m in np.flatnonzero(elegidos))
-    return Resultado(texto=f"Forecast de {nombres} en {', '.join(marcas if marca else mercados)}, {meses} de {t.contexto.ano}.",
+    return Resultado(texto=f"Forecast de {nombres} en {', '.join(_nombre(t, x) for x in (marcas if marca else mercados))}, {meses} de {t.contexto.ano}.",
                      titulo=f"Copiar el forecast: {nombres}", operaciones=operaciones)
 
 
@@ -356,36 +372,37 @@ def fijar_restriccion(t: Turno, p: PedidoFijarRestriccion) -> Resultado:
         raise Pregunta(FALTA_CIFRA)
     else:
         valor = p.valor / 100 if p.variable == "participacion" else p.valor
-    op = s.FijarRestriccion(tipo="fijar_restriccion", variable=p.variable, entidad=entidad, periodo=p.periodo, valor=valor, metodo=p.metodo)
-    nombre = f"{VARIABLES[p.variable].capitalize()} de {entidad}"
+    op = s.FijarRestriccion(tipo="fijar_restriccion", variable=p.variable, **_campos(entidad), periodo=p.periodo, valor=valor, metodo=p.metodo)
+    nombre = f"{VARIABLES[p.variable].capitalize()} de {_nombre(t, entidad)}"
     return Resultado(texto=f"{nombre}: meta de {_formato(p.variable, valor)} para el {PERIODOS[p.periodo].replace('total ', '')}.", titulo=f"Meta · {nombre}",
                      operaciones=[op], evaluada=(entidad, valor) if p.variable == "participacion" else None)
 
 
 def redistribuir_marcas(t: Turno, p: PedidoRedistribuir) -> Resultado:
-    focos = {_elegir(t, f.marca, t.base.marcas, "¿De qué marca?"): f.cifra for f in p.focos}
-    op = s.RedistribuirMarcas(tipo="redistribuir_marcas", periodo=p.periodo, focos=focos, total_linea=p.total_linea, metodo=p.metodo)
+    en_la_linea = replace(t, mercado_visible=None)
+    focos = {_marca(en_la_linea, f.marca, f.mercado): f.cifra for f in p.focos}
+    op = s.RedistribuirMarcas(tipo="redistribuir_marcas", periodo=p.periodo, focos=[s.Foco(**m._asdict(), cifra=v) for m, v in focos.items()], total_linea=p.total_linea, metodo=p.metodo)
     metodo = "la proporción del forecast" if p.metodo == "forecast" else "el peso histórico de los últimos 12 meses"
     return Resultado(
-        texto=(f"Evacuación de {', '.join(f'{m} {cifra(v)}' for m, v in focos.items())}, con total línea {cifra(p.total_linea)}; "
+        texto=(f"Evacuación de {', '.join(f'{_nombre(t, m)} {cifra(v)}' for m, v in focos.items())}, con total línea {cifra(p.total_linea)}; "
                f"las demás marcas reciben el resto según {metodo}."),
         titulo="Marcas foco y total línea", operaciones=[op],
     )
 
 
 def cambiar_modo_calculo(t: Turno, p: PedidoCambiarModo) -> Resultado:
-    marca = _marca(t, p.marca)
+    marca = _marca(t, p.marca, p.mercado)
     fija = "evacuacion" if p.deriva == "participacion" else "participacion"
-    op = s.CambiarModo(tipo="cambiar_modo", entidad=marca, deriva=p.deriva, meses=p.meses)
-    return Resultado(texto=f"{marca}: la {VARIABLES[p.deriva]} se calcula a partir de la {VARIABLES[fija]}.",
-                     titulo=f"Modo de cálculo de {marca}", operaciones=[op])
+    op = s.CambiarModo(tipo="cambiar_modo", **_campos(marca), deriva=p.deriva, meses=p.meses)
+    return Resultado(texto=f"{_nombre(t, marca)}: la {VARIABLES[p.deriva]} se calcula a partir de la {VARIABLES[fija]}.",
+                     titulo=f"Modo de cálculo de {_nombre(t, marca)}", operaciones=[op])
 
 
 def registrar_evento(t: Turno, p: PedidoEvento) -> Resultado:
-    marca = _marca(t, p.marca)
-    op = s.RegistrarEvento(tipo="registrar_evento", entidad=marca, mes=p.mes, nombre=p.nombre, monto=p.monto)
-    return Resultado(texto=f"{p.nombre} de {marca} en {MESES[p.mes - 1]} por {cifra(p.monto)}: suma a la colocación y al inventario.",
-                     titulo=f"{p.nombre} de {marca}", operaciones=[op])
+    marca = _marca(t, p.marca, p.mercado)
+    op = s.RegistrarEvento(tipo="registrar_evento", **_campos(marca), mes=p.mes, nombre=p.nombre, monto=p.monto)
+    return Resultado(texto=f"{p.nombre} de {_nombre(t, marca)} en {MESES[p.mes - 1]} por {cifra(p.monto)}: suma a la colocación y al inventario.",
+                     titulo=f"{p.nombre} de {_nombre(t, marca)}", operaciones=[op])
 
 
 def _crecimiento(serie: pd.Series) -> float | None:
@@ -439,27 +456,24 @@ def _destino(t: Turno, mercado: str, marca: str | None, participacion_pct: float
         "pais": c.pais, "tipo_venta": c.tipo_venta, "linea": c.linea, "mercado": mercado, "marca": marca, "escenario": t.escenario or "PPTO"})
 
 
-def evaluar_participacion(t: Turno, marca: str, participacion: float) -> Resultado:
-    v = viabilidad(t.base, marca, participacion)
+def evaluar_participacion(t: Turno, marca: plan.Marca, participacion: float) -> Resultado:
+    v = viabilidad(t.base, *marca, participacion)
     del_ano_siguiente = t.contexto.ano == plan.ano_en_curso(t.df) + 1
-    return Resultado(texto=texto_viabilidad(v, marca), viabilidad=v,
-                     evaluacion=_destino(t, t.base.mercado_de[t.base.marcas.index(marca)], marca) if del_ano_siguiente else None)
+    return Resultado(texto=texto_viabilidad(v, _nombre(t, marca)), viabilidad=v,
+                     evaluacion=_destino(t, *marca) if del_ano_siguiente else None)
 
 
 def evaluar_viabilidad(t: Turno, p: PedidoViabilidad) -> Resultado:
     en_curso = plan.ano_en_curso(t.df)
     if t.contexto.ano != en_curso + 1:
         raise Aviso(f"La viabilidad se evalúa sobre el plan de {en_curso + 1}; la pantalla está en {t.contexto.ano}.")
-    marca = _si_la_nombro(t, p.marca, t.base.marcas) or t.marca_visible
+    marca = _si_la_nombro(t, p.marca, t.marcas(t.base.mercados)) or t.marca_visible
     if marca is None and p.participacion_pct is None:
         mercado = _mercado(t, p.mercado)
-    elif marca == t.marca_visible:
-        mercado = t.base.mercado_de[t.base.marcas.index(marca)]
-        if _si_la_nombro(t, p.mercado, t.mercados):
-            _marca(t, marca, p.mercado)
+    elif marca == t.marca_visible and not _si_la_nombro(t, p.mercado, t.mercados):
+        mercado, marca = _con_su_mercado(t, marca, t.mercados)
     else:
-        marca = _marca(t, p.marca, p.mercado)
-        mercado = t.base.mercado_de[t.base.marcas.index(marca)]
+        mercado, marca = _marca(t, marca, p.mercado)
     try:
         e = evaluar(t.df, s.SolicitudViabilidad(
             escenario=t.escenario or "PPTO", pais=t.contexto.pais, tipo_venta=t.contexto.tipo_venta, linea=t.contexto.linea, mercado=mercado, marca=marca,
@@ -472,14 +486,14 @@ def evaluar_viabilidad(t: Turno, p: PedidoViabilidad) -> Resultado:
 
 
 def calcular_cobertura_historica(t: Turno, p: PedidoMarca) -> Resultado:
-    marca = _marca(t, p.marca)
+    marca = _marca(t, p.marca, p.mercado)
     b = t.base.marcas.index(marca)
     minimo, maximo = t.base.rango_dias[b]
     return Resultado(
-        texto=(f"La cobertura de los últimos {plan.VENTANA_COBERTURA} meses de {marca} es {_formato('cobertura', float(t.base.cob_hist[b]))}; con ella los días "
+        texto=(f"La cobertura de los últimos {plan.VENTANA_COBERTURA} meses de {_nombre(t, marca)} es {_formato('cobertura', float(t.base.cob_hist[b]))}; con ella los días "
                f"de inventario se mantienen cerca de su rango histórico ({minimo:.0f} a {maximo:.0f} días). "
-               f"Para usarla en el plan pida «aplica la cobertura histórica de {marca}»."),
-        graficos=[plan.tablero(t.df, t.contexto, t.operaciones, "inventario", marca)],
+               f"Para usarla en el plan pida «aplica la cobertura histórica de {_nombre(t, marca)}»."),
+        graficos=[plan.tablero(t.df, t.contexto, t.operaciones, "inventario", _nombre(t, marca))],
     )
 
 

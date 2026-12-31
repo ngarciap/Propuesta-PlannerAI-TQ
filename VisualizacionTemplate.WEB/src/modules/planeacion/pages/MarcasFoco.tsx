@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Modal } from '../../../components/Common/Modal';
 import { interpretar } from '../services/formato';
-import type { RedistribuirMarcas } from '../types/planeacion.types';
+import type { Bloque, RedistribuirMarcas } from '../types/planeacion.types';
 
 interface MarcasFocoProps {
     abierto: boolean;
-    marcas: string[];
+    marcas: Bloque['marcas'];
     onCerrar: () => void;
     onAplicar: (operacion: RedistribuirMarcas) => void;
 }
@@ -17,11 +17,12 @@ export function MarcasFoco({ abierto, marcas, onCerrar, onAplicar }: MarcasFocoP
     const [error, setError] = useState<string | null>(null);
 
     const confirmar = () => {
-        const focos = Object.fromEntries(
-            Object.entries(cifras).map(([m, t]) => [m, interpretar(t, 'evacuacion')]).filter(([, v]) => v !== null),
-        ) as Record<string, number>;
+        const focos = Object.entries(cifras).flatMap(([m, texto]) => {
+            const cifra = interpretar(texto, 'evacuacion');
+            return cifra === null ? [] : [{ ...marcas[m], cifra }];
+        });
         const totalLinea = interpretar(total, 'evacuacion');
-        if (!Object.keys(focos).length || totalLinea === null || [totalLinea, ...Object.values(focos)].some(Number.isNaN)) {
+        if (!focos.length || totalLinea === null || [totalLinea, ...focos.map((f) => f.cifra)].some(Number.isNaN)) {
             setError('Escriba la evacuación de al menos una marca foco y el total línea.');
             return;
         }
@@ -35,7 +36,7 @@ export function MarcasFoco({ abierto, marcas, onCerrar, onAplicar }: MarcasFocoP
             confirmText="Repartir" testId="marcas-foco">
             <p className="mb-3">Fije la evacuación de las marcas foco y el total línea; las demás marcas reciben el residual.</p>
             <div className="space-y-2">
-                {marcas.map((m) => (
+                {Object.keys(marcas).map((m) => (
                     <label key={m} className="flex items-center justify-between gap-2">
                         <span className="text-gray-fore">{m}</span>
                         <input data-testid={`marcas-foco-${m.replace(/\s+/g, '-').toLowerCase()}`} value={cifras[m] ?? ''}

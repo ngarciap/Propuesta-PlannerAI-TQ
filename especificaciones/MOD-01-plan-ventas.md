@@ -10,13 +10,13 @@ ado: pendiente
 **Objetivo:** construir el presupuesto de ventas por mercados con el modelo de cuatro variables (mercado, participación, evacuación y colocación) y entregarlo mensualizado al grano base, listo para concretarse en Oracle EPM.
 **Fuera de alcance:** planeación a nivel SKU; un modelo estadístico formal entre inventario y cobertura (solo se guardan los datos para construirlo después).
 **Cómo se hace hoy:** la cifra final se registra en Oracle EPM; el análisis y la definición de cifras ocurren en archivos dispersos por fuera de la herramienta. El reporte de referencia es el total línea de Oracle EPM (RN-14); en el demo se simula. El mercado se proyecta hoy en el informe «SO MOVIL» del libro de presupuesto de mercados: años en columnas (cinco históricos, PPTO, cuatro revisiones con su aproximación, real, PPTO de los dos años siguientes, Nueva Proyección y Pronóstico) y, en filas, meses, trimestres, acumulados de 6 y 9 meses, total año y año móvil, con los ritmos trimestrales históricos debajo (PAN-09).
-**Granularidad:** mes × país × mercado × tipo venta para el mercado; mes × país × marca × tipo venta para participación, evacuación, cobertura, colocación e inventario. Año, trimestre, resto de año, línea y total país son vistas derivadas.
+**Granularidad:** mes × país × línea × mercado × tipo venta para el mercado; mes × país × línea × mercado × marca × tipo venta para participación, evacuación, cobertura, colocación e inventario. Año, trimestre, resto de año, línea y total país son vistas derivadas.
 **Volumen:** unas 800 combinaciones país × marca, por tipo venta y 12 meses por año; hasta 7 Planners concurrentes (RN-15).
 **Origen:** INT-01 (reales, inventarios y maestras); el plan lo escriben el Planner (PAN-01, PAN-06) y las propuestas aprobadas (PAN-02).
 **Frecuencia:** el plan cambia en línea durante el ciclo de planeación; los reales llegan cada mes por INT-01.
 **Seguridad de fila:** por país, línea y marca según el rol del usuario; los agentes heredan los permisos del Planner (RN-30).
 **Jerarquías:**
-- Producto: línea → mercado → marca. Una marca pertenece a un único mercado; un mercado contiene una o varias marcas.
+- Producto: no hay jerarquía. Línea, mercado y marca son columnas independientes: una marca puede estar en varios mercados y un mercado en varias líneas (RN-165, RN-166).
 - Geografía: país.
 - Tiempo: año → trimestre → mes; resto de año = meses abiertos del año.
 - Cliente: tipo venta.
@@ -41,6 +41,8 @@ ado: pendiente
 - **RN-15** 🟩 Hasta 7 Planners concurrentes y unas 800 combinaciones país × marca.
 - **RN-16** 🟩 La ventana histórica de la cobertura es de seis meses.
 - **RN-74** 🟩 La estacionalidad se calcula con los últimos 12 meses.
+- **RN-165** 🟩 Una marca que está en varios mercados se planea por separado en cada uno: cifras, modo de cálculo, marcas foco, eventos, cobertura, inventario y techo de participación. Donde se ven juntas, su nombre lleva el mercado: «Marca A (Antigripales)». Los totales suman todas sus partes.
+- **RN-166** 🟩 Un mercado que está en varias líneas se suma al ver «(Todas)». Se planea y se evalúa por línea: mientras no se elija una, se ve la suma, no se edita y la pantalla pide la línea — porque el plan se guarda por línea.
 
 ## Indicadores
 
@@ -169,3 +171,4 @@ ado: pendiente
 | 0.4 | 2026-12-04 | CV-01-01 sobre el total línea: el tipo venta es parte del contexto y no se agrega | MOCK iteración 1 | — | Líder del proyecto |
 | 0.5 | 2026-12-04 | IND-14 a IND-17 y estructura del informe «SO MOVIL» en Cómo se hace hoy | Viabilidad de PAN-09 | — | Líder del proyecto |
 | 0.6 | 2026-12-28 | IND-18 e IND-19 para la gráfica de PAN-11 | Pedido del Planner | — | Líder del proyecto |
+| 0.7 | 2026-12-31 | Sin jerarquía de producto: RN-165 y RN-166 | Decisión del negocio (ADR 0010) | — | Líder del proyecto |

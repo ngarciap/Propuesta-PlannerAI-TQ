@@ -52,7 +52,8 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
   `/calcular`). La marca exige un mercado. Devuelve el año en curso, el mes de corte, los mercados de la línea, si se puede editar y, por columna, sus 12 meses
   (`cifra`) o qué columnas compara (`cumplimiento`, `variacion`), con la columna contra la que se calculan el % ∆ y el ritmo del primer trimestre.
   `columnas` trae el mercado y `evacuacion` las mismas columnas con la evacuación; el navegador arma la participación con ambas.
-- Las cifras de un nivel agregado son la suma de los mercados (el mercado se repite en cada marca de la base y se toma una vez). Para el
+- Las cifras de un nivel agregado son la suma de los mercados (el mercado se repite en cada marca de la base y se toma una vez por línea). Un
+  mercado en varias líneas suma sus partes; sin línea elegida `linea_del_mercado` llega vacía, no se edita y la pantalla pide la línea (RN-166). Para el
   año+1 el servidor parte del forecast de cada mercado y, por cada plan del navegador de ese año, país y tipo venta, corre el motor de
   PAN-01 (`calcular`) y reemplaza los mercados y las marcas de esa línea. Para los estimados hace lo mismo con el plan del año en curso,
   poniendo antes las cifras del escenario en el lugar del forecast.

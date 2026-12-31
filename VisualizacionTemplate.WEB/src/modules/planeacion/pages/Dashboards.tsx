@@ -28,7 +28,7 @@ export function Dashboards({ contexto, operaciones, bloque, fijados, onQuitar, o
     const [grafico, setGrafico] = useState<EspecificacionGrafico | null>(null);
     const [error, setError] = useState<string | null>(null);
     const marcas = Object.keys(bloque.marcas);
-    const mercados = [...new Set(Object.values(bloque.marcas))];
+    const mercados = [...new Set(Object.values(bloque.marcas).map((m) => m.mercado))];
     const opciones = vista === 'inventario' ? marcas : vista === 'competidores' ? mercados : [];
     const elegida = opciones.includes(entidad) ? entidad : opciones[0];
 

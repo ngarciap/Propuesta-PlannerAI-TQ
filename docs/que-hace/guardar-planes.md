@@ -46,6 +46,10 @@ Lo que se dice de SO Móvil aplica igual a la [Gráfica](grafica.md).
 - Los endpoints exigen el rol Planner y, como el resto de la planeación, solo existen con `BE_USE_MOCK=BACK_MOCK`. La base se usa cuando
   `BE_DB_NAME` está configurado (`core/database.hay_base()`).
 
+- Al arrancar, después de las migraciones, la API completa el `mercado` de las operaciones de marca guardadas sin él, en `PLANES` y en las
+  propuestas de `CONVERSACIONES` (`modules/planeacion/conversion.py`). Repetirlo no cambia nada y no sube la versión. Si la marca no está en
+  un único mercado de la línea, deja el plan o el chat igual y lo registra como error. Un plan o un chat que no cumple el esquema vigente no se muestra.
+
 ## Dudas
 
 - RN-31 pide auditar cada cambio de celda con su valor anterior y nuevo; hoy solo queda quién y cuándo guardó el plan.

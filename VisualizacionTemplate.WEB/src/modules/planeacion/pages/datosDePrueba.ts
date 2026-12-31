@@ -15,7 +15,7 @@ export const CONTEXTOS: Contextos = {
 export const BLOQUE: Bloque = {
     meses: Array.from({ length: 12 }, (_, i) => `2027-${String(i + 1).padStart(2, '0')}`),
     cerrados: Array(12).fill(false),
-    marcas: { 'Marca A': 'M1' },
+    marcas: { 'Marca A': { mercado: 'M1', marca: 'Marca A' } },
     modos: { 'Marca A': Array(12).fill('evacuacion') },
     filas: [
         fila('mercado|M1', 'mercado', 'M1', 'mercado', 1000),
@@ -37,7 +37,7 @@ export const RESPUESTA: RespuestaAsistente = {
     propuesta: {
         titulo: 'Participación 2027 de Marca A en 15,0 %',
         razonamiento: 'Luce alcanzable.',
-        operaciones: [{ tipo: 'fijar_restriccion', variable: 'participacion', entidad: 'Marca A', periodo: 'ano', valor: 0.15, metodo: 'estacionalidad' }],
+        operaciones: [{ tipo: 'fijar_restriccion', variable: 'participacion', mercado: 'M1', entidad: 'Marca A', periodo: 'ano', valor: 0.15, metodo: 'estacionalidad' }],
         simulacion: { valida: true, errores: [], impactos: [{ entidad: 'Marca A', variable: 'evacuacion', antes: [], despues: [], total_antes: 1200, total_despues: 1800 }] },
     },
 };

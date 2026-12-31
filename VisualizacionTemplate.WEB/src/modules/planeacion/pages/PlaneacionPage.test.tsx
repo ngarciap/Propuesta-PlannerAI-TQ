@@ -28,7 +28,7 @@ describe('PlaneacionPage', () => {
         await userEvent.clear(screen.getByTestId('celda-marca-marca-a-participacion-3-input'));
         await userEvent.type(screen.getByTestId('celda-marca-marca-a-participacion-3-input'), '12,5{Enter}');
 
-        const op = { tipo: 'fijar_celdas', variable: 'participacion', entidad: 'Marca A', valores: { 3: 0.125 } };
+        const op = { tipo: 'fijar_celdas', variable: 'participacion', mercado: 'M1', entidad: 'Marca A', valores: { 3: 0.125 } };
         await waitFor(() => expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.anything(), [op]));
         expect(screen.getByTestId('planeacion-cambios')).toHaveTextContent('1 cambio(s)');
 
@@ -44,7 +44,7 @@ describe('PlaneacionPage', () => {
         await userEvent.type(screen.getByTestId('total-marca-marca-a-evacuacion-ano-input'), '2.400{Enter}');
 
         await waitFor(() => expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.anything(), [
-            { tipo: 'fijar_restriccion', variable: 'evacuacion', entidad: 'Marca A', periodo: 'ano', valor: 2400, metodo: 'iguales' },
+            { tipo: 'fijar_restriccion', variable: 'evacuacion', mercado: 'M1', entidad: 'Marca A', periodo: 'ano', valor: 2400, metodo: 'iguales' },
         ]));
     });
 
@@ -68,7 +68,7 @@ describe('PlaneacionPage', () => {
         await userEvent.click(screen.getByTestId('marcas-foco-confirm-button'));
 
         await waitFor(() => expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.anything(), [
-            { tipo: 'redistribuir_marcas', periodo: 'ano', focos: { 'Marca A': 2000 }, total_linea: 5000, metodo: 'peso_historico' },
+            { tipo: 'redistribuir_marcas', periodo: 'ano', focos: [{ mercado: 'M1', marca: 'Marca A', cifra: 2000 }], total_linea: 5000, metodo: 'peso_historico' },
         ]));
     });
 
@@ -141,7 +141,7 @@ describe('PlaneacionPage', () => {
 
     it('CA-01-04 mercado y marca filtran las filas y el total sigue siendo el de toda la línea', async () => {
         vi.mocked(planeacionService.calcular).mockResolvedValue({
-            ...BLOQUE, marcas: { 'Marca A': 'M1', 'Marca B': 'M3' }, modos: { ...BLOQUE.modos, 'Marca B': BLOQUE.modos['Marca A'] },
+            ...BLOQUE, marcas: { ...BLOQUE.marcas, 'Marca B': { mercado: 'M3', marca: 'Marca B' } }, modos: { ...BLOQUE.modos, 'Marca B': BLOQUE.modos['Marca A'] },
             filas: [...BLOQUE.filas, { ...BLOQUE.filas[0], clave: 'mercado|M3', entidad: 'M3' }, { ...BLOQUE.filas[1], clave: 'marca|Marca B|participacion', entidad: 'Marca B' }],
         });
         render(<PlaneacionPage />);
@@ -167,5 +167,72 @@ describe('PlaneacionPage', () => {
         await userEvent.selectOptions(screen.getByTestId('contexto-mercado'), 'M2');
         await waitFor(() => expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.objectContaining({ linea: 'Vitaminas' }), []));
         expect(screen.queryByTestId('planeacion-sin-linea')).not.toBeInTheDocument();
+    });
+
+    describe('una marca en dos mercados', () => {
+        beforeEach(() => {
+            const [mercado, participacion, evacuacion, linea] = BLOQUE.filas;
+            const nombres = { 'Marca A (M1)': 'M1', 'Marca A (M2)': 'M2' };
+            vi.mocked(planeacionService.calcular).mockResolvedValue({
+                ...BLOQUE,
+                marcas: Object.fromEntries(Object.entries(nombres).map(([n, m]) => [n, { mercado: m, marca: 'Marca A' }])),
+                modos: Object.fromEntries(Object.keys(nombres).map((n) => [n, BLOQUE.modos['Marca A']])),
+                filas: [
+                    mercado, { ...mercado, clave: 'mercado|M2', entidad: 'M2' },
+                    ...Object.keys(nombres).flatMap((n) => [participacion, evacuacion].map((f) => ({ ...f, clave: `marca|${n}|${f.variable}`, entidad: n }))),
+                    linea,
+                ],
+            });
+        });
+
+        async function verTodosLosMercados() {
+            render(<PlaneacionPage />);
+            await screen.findByTestId('celda-marca-marca-a-(m1)-evacuacion-1');
+            await userEvent.selectOptions(screen.getByTestId('contexto-mercado'), '');
+        }
+
+        it('RN-165 fija la celda en el mercado de su fila y solo esa queda en amarillo', async () => {
+            await verTodosLosMercados();
+            await userEvent.click(await screen.findByTestId('celda-marca-marca-a-(m2)-evacuacion-3'));
+            await userEvent.clear(screen.getByTestId('celda-marca-marca-a-(m2)-evacuacion-3-input'));
+            await userEvent.type(screen.getByTestId('celda-marca-marca-a-(m2)-evacuacion-3-input'), '50{Enter}');
+
+            await waitFor(() => expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.anything(), [
+                { tipo: 'fijar_celdas', variable: 'evacuacion', mercado: 'M2', entidad: 'Marca A', valores: { 3: 50 } },
+            ]));
+            await waitFor(() => expect(screen.getByTestId('celda-marca-marca-a-(m2)-evacuacion-3')).toHaveClass('bg-pending-soft'));
+            expect(screen.getByTestId('celda-marca-marca-a-(m1)-evacuacion-3')).not.toHaveClass('bg-pending-soft');
+        });
+
+        it('RN-165 el modo de cálculo y las marcas foco llevan su mercado', async () => {
+            await verTodosLosMercados();
+            await userEvent.selectOptions(await screen.findByTestId('modo-marca-a-(m2)'), 'participacion');
+            await waitFor(() => expect(planeacionService.calcular).toHaveBeenLastCalledWith(expect.anything(), [
+                { tipo: 'cambiar_modo', mercado: 'M2', entidad: 'Marca A', deriva: 'participacion', meses: [] },
+            ]));
+
+            await userEvent.click(screen.getByTestId('planeacion-marcas-foco'));
+            await userEvent.type(screen.getByTestId('marcas-foco-marca-a-(m2)'), '240');
+            await userEvent.type(screen.getByTestId('marcas-foco-total'), '4.000');
+            await userEvent.click(screen.getByTestId('marcas-foco-confirm-button'));
+            await waitFor(() => expect(vi.mocked(planeacionService.calcular).mock.lastCall![1]).toContainEqual(
+                expect.objectContaining({ tipo: 'redistribuir_marcas', focos: [{ mercado: 'M2', marca: 'Marca A', cifra: 240 }] })));
+        });
+    });
+
+    it('RN-166 un mercado en dos líneas pide la línea antes de mostrar el plan', async () => {
+        vi.mocked(planeacionService.contextos).mockResolvedValue({
+            ...CONTEXTOS, mercados: [...CONTEXTOS.mercados, { pais: 'Colombia', linea: 'Vitaminas', nombre: 'M1', marcas: ['Marca D'] }],
+            inicial: { ...CONTEXTOS.inicial, marca: null },
+        });
+        render(<PlaneacionPage />);
+        await screen.findByTestId('planeacion-cuadricula');
+        await userEvent.selectOptions(screen.getByTestId('contexto-linea'), '');
+        const mercados = screen.getByTestId('contexto-mercado');
+        expect([...mercados.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['(Todos)', 'M1', 'M2']);
+        await userEvent.selectOptions(mercados, 'M1');
+
+        expect(await screen.findByTestId('planeacion-sin-linea')).toHaveTextContent('M1 está en varias líneas: elija la línea para ver su plan.');
+        expect(screen.queryByTestId('planeacion-cuadricula')).not.toBeInTheDocument();
     });
 });

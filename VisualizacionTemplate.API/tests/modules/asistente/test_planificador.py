@@ -4,7 +4,7 @@ from modules.asistente import herramientas as h
 
 
 def fijar(variable, entidad, valores):
-    return {"tipo": "fijar_celdas", "variable": variable, "entidad": entidad, "valores": valores}
+    return {"tipo": "fijar_celdas", "variable": variable, "mercado": None if variable == "mercado" else "M1", "entidad": entidad, "valores": valores}
 
 
 @pytest.fixture
@@ -95,7 +95,7 @@ def test_rn_53_marcas_foco_por_instruccion(conversar):
                      planificador=[("redistribuir_marcas", {"focos": [{"marca": "Marca A", "cifra": 2000}], "total_linea": 5000})])
 
     op = r.propuesta.operaciones[0]
-    assert (op.focos, op.total_linea, op.metodo, op.periodo) == ({"Marca A": 2000}, 5000, "peso_historico", "ano")
+    assert ([f.model_dump() for f in op.focos], op.total_linea, op.metodo, op.periodo) == ([{"mercado": "M1", "marca": "Marca A", "cifra": 2000}], 5000, "peso_historico", "ano")
 
 
 def test_una_propuesta_contradictoria_no_se_aplica_y_dice_por_que(conversar):

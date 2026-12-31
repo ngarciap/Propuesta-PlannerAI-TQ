@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
-import { ESCENARIOS, type Contextos, type Escenario, type Filtros, type FijarCeldas, type Operacion, type PlanDeContexto } from '../types/planeacion.types';
+import { ESCENARIOS, type Contextos, type Entidad, type Escenario, type Filtros, type FijarCeldas, type Operacion, type PlanDeContexto } from '../types/planeacion.types';
 import { Lista } from './Lista';
 import type { VariableSoMovil } from './TablaSoMovil';
 import { usePublicarContexto } from './useAsistente';
@@ -18,9 +18,10 @@ interface Informe {
 // En el motor manda la última digitada de las dos: fijar una libera la otra en ese mes.
 const LIBERA_A: Partial<Record<VariableSoMovil, VariableSoMovil>> = { evacuacion: 'participacion', participacion: 'evacuacion' };
 
-function mesesDe(operaciones: Operacion[], variable: VariableSoMovil, entidad: string | null, conLiberados: boolean): Set<number> {
+function mesesDe(operaciones: Operacion[], variable: VariableSoMovil, de: Entidad | null, conLiberados: boolean): Set<number> {
     const meses = new Set<number>();
-    const suyas = operaciones.filter((op): op is FijarCeldas => op.tipo === 'fijar_celdas' && op.entidad === entidad);
+    const suyas = operaciones.filter((op): op is FijarCeldas => op.tipo === 'fijar_celdas'
+        && op.entidad === de?.entidad && (op.mercado ?? null) === (de.mercado ?? null));
     for (const op of suyas) {
         for (const [mes, valor] of Object.entries(op.valores)) {
             if (op.variable === variable) {
@@ -104,7 +105,11 @@ export function useInformeEditable<T extends Informe>(
     usePublicarContexto(contextoPlan, {
         mercado: filtros?.mercado ?? null, escenario: filtros?.escenario ?? null, ruta, cargada: consultado === filtros ? seleccion : null,
     });
-    const entidadDe = (variable: VariableSoMovil) => (variable === 'mercado' ? filtros?.mercado : filtros?.marca) ?? null;
+    const entidadDe = (variable: VariableSoMovil): Entidad | null => {
+        if (!filtros?.mercado) return null;
+        if (variable === 'mercado') return { entidad: filtros.mercado };
+        return filtros.marca ? { mercado: filtros.mercado, entidad: filtros.marca } : null;
+    };
     const fijadosDe = (variable: VariableSoMovil, ano = anoPlan) => mesesDe(planDe(ano).operaciones, variable, entidadDe(variable), false);
     const pendientesDe = (variable: VariableSoMovil, ano = anoPlan) => {
         const { operaciones, guardado } = planDe(ano);
@@ -122,7 +127,7 @@ export function useInformeEditable<T extends Informe>(
             const clave = claveDePlan(contexto);
             const operaciones = previos[clave]?.operaciones ?? [];
             if (!vigente() || (valor === null && !mesesDe(operaciones, variable, entidad, false).has(mes))) return;
-            const op: Operacion = { tipo: 'fijar_celdas', variable, entidad, valores: { [mes]: valor } };
+            const op: Operacion = { tipo: 'fijar_celdas', variable, ...entidad, valores: { [mes]: valor } };
             const nuevos = { ...previos, [clave]: { contexto, operaciones: [...operaciones, op] } };
             const nuevo = await consultar(filtros, nuevos);
             if (!nuevo || !vigente()) return;
@@ -153,7 +158,8 @@ export function useInformeEditable<T extends Informe>(
     const cambiar = (campo: keyof Seleccion, valor: string) => confirmar(() => setSeleccion((f) => f && { ...f, ...alElegir(campo, valor) }));
 
     const estadoEdicion = () => {
-        if (!filtros?.mercado || !contextoPlan) return 'Filtre un mercado para planear.';
+        if (!filtros?.mercado || (!contextoPlan && consultado !== filtros)) return 'Filtre un mercado para planear.';
+        if (!contextoPlan) return `${filtros.mercado} está en varias líneas: elija la línea para planear.`;
         const cuantos = (variable: VariableSoMovil) => fijadosDe(variable).size
             + [...fijadosDe(variable, informe!.ano)].filter((mes) => mes > informe!.mes_corte).length;
         const enMercado = `${cuantos('mercado')} mes(es) fijado(s) en ${filtros.mercado}`;

@@ -11,7 +11,7 @@ CTX = {"pais": "Colombia", "linea": "Analgésicos", "tipo_venta": "Comercial", "
 def test_cv_13_01_semaforo_de_viabilidad(datos_plan, propuesta, semaforo):
     base = plan.construir_base(datos_plan, Contexto(**CTX))
 
-    v = h.viabilidad(base, "Marca A", propuesta)
+    v = h.viabilidad(base, "M1", "Marca A", propuesta)
 
     assert v.maximo_historico == pytest.approx(0.18)
     assert v.ganancia_competidores == pytest.approx(0.02)

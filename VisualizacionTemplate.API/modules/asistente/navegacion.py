@@ -103,6 +103,12 @@ def _pide_todo(valor: str | None) -> bool:
     return valor is not None and not DICE_TODO.isdisjoint(palabras(valor))
 
 
+def _linea(mercados: list[MercadoDeLinea], visible: a.SeleccionVisible) -> str | None:
+    """Un mercado en varias líneas se ve sumado, sin línea, salvo que ya se vea en una de ellas."""
+    lineas = {m.linea for m in mercados}
+    return lineas.pop() if len(lineas) == 1 else visible.linea if visible.linea in lineas else None
+
+
 def _producto(p: PedidoNavegar, pedido: _Pedido, mercados: list[MercadoDeLinea]) -> dict[str, str | None]:
     """Línea, mercado y marca dependen entre sí: elegir uno arrastra a los de arriba y limpia los de abajo."""
     filtros: dict[str, str | None] = {}
@@ -115,12 +121,17 @@ def _producto(p: PedidoNavegar, pedido: _Pedido, mercados: list[MercadoDeLinea])
         filtros |= {"mercado": None, "marca": None}
     elif nombre := pedido.resolver("mercado", p.mercado, sorted({m.nombre for m in mercados}), "el mercado"):
         mercados = [m for m in mercados if m.nombre == nombre]
-        filtros = {"linea": mercados[0].linea, "mercado": nombre, "marca": None}
+        filtros = {"linea": _linea(mercados, pedido.visible), "mercado": nombre, "marca": None}
     if _pide_todo(p.marca):
         filtros["marca"] = None
     elif marca := pedido.resolver("marca", p.marca, sorted({x for m in mercados for x in m.marcas}), "la marca"):
-        del_mercado = next(m for m in mercados if marca in m.marcas)
-        filtros = {"linea": del_mercado.linea, "mercado": del_mercado.nombre, "marca": marca}
+        mercados = [m for m in mercados if marca in m.marcas]
+        nombres = sorted({m.nombre for m in mercados})
+        if len(nombres) > 1:
+            if pedido.visible.mercado not in nombres:
+                raise Aviso(f"{marca} está en varios mercados. ¿En cuál? Opciones: {' o '.join(nombres)}.")
+            mercados = [m for m in mercados if m.nombre == pedido.visible.mercado]
+        filtros = {"linea": _linea(mercados, pedido.visible), "mercado": mercados[0].nombre, "marca": marca}
     return filtros
 
 
@@ -134,10 +145,12 @@ def _pantalla_del_control(p: PedidoNavegar) -> str | None:
     return p.pantalla or (GRAFICA if p.forecast is not None else TABLA if p.dashboard else None)
 
 
-def _entidad_a_la_vista(p: PedidoNavegar, filtros: dict, visible: a.SeleccionVisible) -> str | None:
+def _entidad_a_la_vista(p: PedidoNavegar, filtros: dict, visible: a.SeleccionVisible, mercados: list[MercadoDeLinea]) -> str | None:
     """Si la marca o el mercado del dashboard ya se ve, basta elegirlo en su lista: no hace falta cambiar los filtros."""
     campo = {"inventario": "marca", "competidores": "mercado"}.get(p.dashboard)
     if not campo or not filtros.get(campo) or filtros.get("pais", visible.pais) != visible.pais:
+        return None
+    if campo == "marca" and sum(m.linea == filtros["linea"] and filtros["marca"] in m.marcas for m in mercados) > 1:
         return None
     if visible.mercado != filtros["mercado"] and (visible.mercado or visible.linea != filtros["linea"]):
         return None
@@ -147,7 +160,8 @@ def _entidad_a_la_vista(p: PedidoNavegar, filtros: dict, visible: a.SeleccionVis
 def abre_un_plan(destino: a.Navegacion, voz: a.OrigenVoz, contextos: Contextos) -> bool:
     pantalla = PANTALLAS.get(destino.pantalla or voz.pantalla)
     filtros = {**(voz.seleccion or contextos.inicial).model_dump(), **destino.filtros}
-    return bool(pantalla and pantalla.con_filtros and (filtros["linea"] or filtros["mercado"]))
+    lineas = {m.linea for m in contextos.mercados if (m.pais, m.nombre) == (filtros["pais"], filtros["mercado"])}
+    return bool(pantalla and pantalla.con_filtros and (filtros["linea"] or len(lineas) == 1))
 
 
 def navegar(p: PedidoNavegar, voz: a.OrigenVoz, dicho: str, contextos: Contextos, del_usuario: list[str]) -> tuple[a.Navegacion, str]:
@@ -161,8 +175,9 @@ def navegar(p: PedidoNavegar, voz: a.OrigenVoz, dicho: str, contextos: Contextos
     filtros: dict[str, str | int | None] = {}
     if pais := pedido.resolver("pais", p.pais, contextos.paises, "el país"):
         filtros = {"pais": pais} if pais == visible.pais else {"pais": pais, "mercado": None, "marca": None}
-    filtros |= _producto(p, pedido, [m for m in contextos.mercados if m.pais == (pais or visible.pais)])
-    entidad = _entidad_a_la_vista(p, filtros, visible)
+    del_pais = [m for m in contextos.mercados if m.pais == (pais or visible.pais)]
+    filtros |= _producto(p, pedido, del_pais)
+    entidad = _entidad_a_la_vista(p, filtros, visible, del_pais)
     if entidad:
         filtros = {k: v for k, v in filtros.items() if k == "pais"}
     if tipo := pedido.resolver("tipo_venta", p.tipo_venta, contextos.tipos_venta, "el tipo de venta"):

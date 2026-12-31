@@ -27,7 +27,7 @@ describe('lo guardado frente a lo pendiente', () => {
 
 describe('cambios sin guardar de una operación con varios meses', () => {
     const trimestre: Operacion = { tipo: 'fijar_celdas', variable: 'mercado', entidad: 'M1', valores: { 4: 3000, 5: 3000, 6: 3000 } };
-    const marcas: Operacion = { tipo: 'redistribuir_marcas', periodo: 'ano', focos: { 'Marca A': 60000 }, total_linea: 150000, metodo: 'peso_historico' };
+    const marcas: Operacion = { tipo: 'redistribuir_marcas', periodo: 'ano', focos: [{ mercado: 'M1', marca: 'Marca A', cifra: 60000 }], total_linea: 150000, metodo: 'peso_historico' };
     const vacia: Operacion = { tipo: 'fijar_celdas', variable: 'mercado', entidad: 'M1', valores: {} };
     const plan = (operaciones: Operacion[]) => ({ [CLAVE]: { contexto: CONTEXTO, operaciones } });
 

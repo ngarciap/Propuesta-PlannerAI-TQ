@@ -15,7 +15,7 @@ const conTodos = (todos: string, valores: string[]) => [{ value: '', label: todo
 
 function filtrarBloque(bloque: Bloque, { mercado, marca }: Seleccion): Bloque {
     const marcas = Object.fromEntries(Object.entries(bloque.marcas)
-        .filter(([nombre, suMercado]) => (!mercado || suMercado === mercado) && (!marca || nombre === marca)));
+        .filter(([, m]) => (!mercado || m.mercado === mercado) && (!marca || m.marca === marca)));
     const visible = { linea: () => true, mercado: (e: string) => !mercado || e === mercado, marca: (e: string) => e in marcas };
     return { ...bloque, marcas, filas: bloque.filas.filter((f) => visible[f.tipo](f.entidad)) };
 }
@@ -37,7 +37,7 @@ export default function PlaneacionPage() {
         confirmar(() => plan.cambiarFiltro(campo, value));
     };
     const mercados = contextos?.mercados.filter((m) => m.pais === seleccion?.pais && (!seleccion.linea || m.linea === seleccion.linea)) ?? [];
-    const marcas = mercados.find((m) => m.nombre === seleccion?.mercado)?.marcas ?? [];
+    const marcas = [...new Set(mercados.filter((m) => m.nombre === seleccion?.mercado).flatMap((m) => m.marcas))];
 
     const verEnCuadricula = (marca?: string) => {
         const destino = marca ? `marca-${marca.replace(/\s+/g, '-').toLowerCase()}` : 'planeacion-cuadricula';
@@ -55,7 +55,7 @@ export default function PlaneacionPage() {
                         <Select label="Línea" data-testid="contexto-linea" value={seleccion.linea ?? ''} options={conTodos('(Todas)', contextos.lineas)}
                             onChange={cambiar('linea')} />
                         <Select label="Mercado" aria-label="Mercado" data-testid="contexto-mercado" value={seleccion.mercado ?? ''}
-                            options={conTodos('(Todos)', mercados.map((m) => m.nombre))} onChange={cambiar('mercado')} />
+                            options={conTodos('(Todos)', [...new Set(mercados.map((m) => m.nombre))])} onChange={cambiar('mercado')} />
                         <Select label="Marca" aria-label="Marca" data-testid="contexto-marca" value={seleccion.marca ?? ''}
                             options={conTodos('(Todas)', marcas)} onChange={cambiar('marca')} />
                         <Select label="Tipo venta" data-testid="contexto-tipo-venta" value={seleccion.tipo_venta} options={opciones(contextos.tipos_venta)}
@@ -77,7 +77,9 @@ export default function PlaneacionPage() {
             )}
 
             {contextos && seleccion && !contexto && (
-                <p data-testid="planeacion-sin-linea" className="p-4 text-sm text-gray">Elija una línea o un mercado para ver su plan.</p>
+                <p data-testid="planeacion-sin-linea" className="p-4 text-sm text-gray">
+                    {seleccion.mercado ? `${seleccion.mercado} está en varias líneas: elija la línea para ver su plan.` : 'Elija una línea o un mercado para ver su plan.'}
+                </p>
             )}
 
             {bloque && bloqueVisible && contexto && (
@@ -89,7 +91,7 @@ export default function PlaneacionPage() {
                     <Dashboards contexto={contexto} operaciones={plan.operaciones}
                         bloque={Object.keys(bloqueVisible.marcas).length ? bloqueVisible : bloque} fijados={fijados}
                         onQuitar={quitar} onVerEnCuadricula={verEnCuadricula} />
-                    <MarcasFoco abierto={focoAbierto} marcas={Object.keys(bloque.marcas)} onCerrar={() => setFocoAbierto(false)}
+                    <MarcasFoco abierto={focoAbierto} marcas={bloque.marcas} onCerrar={() => setFocoAbierto(false)}
                         onAplicar={(op) => void plan.aplicar([op])} />
                 </>
             )}

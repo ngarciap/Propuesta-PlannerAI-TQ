@@ -169,11 +169,11 @@ def _delegar(conversacion: Conversacion, t: Turno, agente: str, mensaje: str, sa
             _evaluar(t, *resultado.evaluada, salida)
 
 
-def _evaluar(t: Turno, marca: str, participacion: float, salida: Acumulado) -> None:
+def _evaluar(t: Turno, marca: plan.Marca, participacion: float, salida: Acumulado) -> None:
     if participacion > 1:
         return
     salida.acciones.append(a.Accion(agente="analista", herramienta="evaluar_viabilidad",
-                                    parametros={"marca": marca, "participacion_pct": round(participacion * 100, 4)}))
+                                    parametros={"marca": marca.marca, "participacion_pct": round(participacion * 100, 4)}))
     salida.resultados.append(evaluar_participacion(t, marca, participacion))
 
 
@@ -252,7 +252,8 @@ def _abrir_turno(df: pd.DataFrame, solicitud: a.SolicitudMensaje) -> Turno | Non
     if solicitud.contexto is None:
         return None
     base, actual = plan.calcular(df, solicitud.contexto, solicitud.operaciones)
-    marca = solicitud.marca if solicitud.marca in base.marcas else None
+    suyas = {m.marca for m in base.marcas if solicitud.mercado in (None, m.mercado)}
+    marca = solicitud.marca if solicitud.marca in suyas else None
     return Turno(df, solicitud.contexto, solicitud.operaciones, base, actual, solicitud.mercado, solicitud.escenario, tuple(solicitud.planes),
                  solicitud.mensaje, " . ".join([*(h.mensaje for h in solicitud.historial), solicitud.mensaje]), marca)
 

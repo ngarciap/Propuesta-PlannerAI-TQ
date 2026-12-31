@@ -172,7 +172,7 @@ def evacuacion(resultado: s.SoMovil, clave: str) -> list:
 def fijar_marca(variable: str, valores: dict, otra_op=(), ano=2027) -> s.PlanDeContexto:
     return s.PlanDeContexto(
         contexto=s.Contexto(pais="Colombia", linea="L1", tipo_venta="Comercial", ano=ano),
-        operaciones=[*otra_op, s.FijarCeldas(tipo="fijar_celdas", variable=variable, entidad="Marca A", valores=valores)],
+        operaciones=[*otra_op, s.FijarCeldas(tipo="fijar_celdas", variable=variable, mercado="M1", entidad="Marca A", valores=valores)],
     )
 
 

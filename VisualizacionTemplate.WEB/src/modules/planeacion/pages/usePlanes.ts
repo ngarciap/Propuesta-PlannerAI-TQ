@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
 import type { EstadoForecast } from '../services/grafica';
-import type { Contexto, Escenario, Filtros, Operacion, PlanDeContexto, PlanGuardado, Vista } from '../types/planeacion.types';
+import type { Contexto, Contextos, Escenario, Filtros, Operacion, PlanDeContexto, PlanGuardado, Vista } from '../types/planeacion.types';
 
 export type Planes = Record<string, PlanDeContexto>;
 export type Guardados = Record<string, PlanGuardado>;
@@ -54,6 +54,11 @@ export interface EstadoPlanes {
 export const PlanesContext = createContext<EstadoPlanes | null>(null);
 
 export const claveDePlan = (c: Contexto) => `${c.pais}|${c.linea}|${c.tipo_venta}|${c.ano}`;
+
+export function lineaUnica({ mercados }: Contextos, pais: string, mercado: string | null): string | undefined {
+    const suyos = mercados.filter((m) => m.pais === pais && m.nombre === mercado);
+    return suyos.length === 1 ? suyos[0].linea : undefined;
+}
 
 // Una operación está guardada si es el mismo objeto que se cargó o se envió al guardar: así una cifra repetida sigue pendiente.
 export function sinGuardar(operaciones: Operacion[], guardado?: PlanGuardado): Operacion[] {

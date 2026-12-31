@@ -52,6 +52,7 @@ ado: pendiente
 - **RN-149** 🟩 Se guardan hasta cinco chats por Planner. Al crear el sexto se borra, sin aviso y sin poder recuperarlo, el que lleva más tiempo sin mensajes; renombrar no cuenta como mensaje.
 - **RN-150** 🟩 El Planner puede renombrar un chat y eliminarlo, con confirmación. Mientras un chat espera respuesta no se elimina, y durante una conversación por voz no se cambia de chat ni se crea otro.
 - **RN-151** 🟩 Un chat reabierto trabaja sobre el plan que se ve (RN-99) y no guarda ni devuelve cambios del plan. Tras recargar, lo aplicado antes no se puede revertir desde el chat y lo pendiente se simula de nuevo antes de aprobarlo. Si un chat no se puede guardar, el menú lo dice y se intenta otra vez en el siguiente cambio.
+- **RN-167** 🟩 Si la marca está en varios mercados y el Planner no dice cuál ni lo tiene filtrado, el asistente lo pregunta con las opciones, tanto para planear como para navegar. Al pedir un mercado que está en varias líneas no elige una: lo muestra sumado (RN-166).
 
 ## Panel del asistente
 
@@ -141,3 +142,4 @@ ado: pendiente
 | 0.23 | 2026-12-29 | RN-147: la respuesta a una pregunta vuelve al agente que la hizo | Pedido del Planner | — | Líder del proyecto |
 | 0.24 | 2026-12-29 | Chats guardados por Planner, hasta cinco, y «Nueva conversación»: RN-148 a RN-151 y CA-02-22 a CA-02-24 | Pedido del Planner | — | Líder del proyecto |
 | 0.25 | 2026-12-30 | RN-139 admite que evaluar la viabilidad abra su pantalla por escrito; RN-57 remite a PAN-12 | Pedido del Planner | — | Líder del proyecto |
+| 0.26 | 2026-12-31 | RN-167: pregunta el mercado de una marca que está en varios | Decisión del negocio (ADR 0010) | — | Líder del proyecto |

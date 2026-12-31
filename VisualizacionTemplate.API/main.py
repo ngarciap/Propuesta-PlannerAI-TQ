@@ -12,11 +12,13 @@ from slowapi.errors import RateLimitExceeded
 
 from core.config import settings
 from core.limites import MENSAJE_429, limite_general, limiter
-from core.database import hay_base
+from core.database import SessionLocal, hay_base
 from core.migraciones import migrar
 from modules.healthcheck.router import router as healthcheck_router
 from modules.parquet_upload.router import router as parquet_upload_router
+from modules.planeacion.conversion import convertir
 from modules.planeacion.router import router as planeacion_router
+from modules.planeacion.service import leer_base
 from modules.asistente.router import router as asistente_router
 from modules.herramientas.router import router as herramientas_router
 from modules.configuracion.router import router as configuracion_router
@@ -25,11 +27,22 @@ from modules.mer.router import router as mer_router
 logger = logging.getLogger(__name__)
 
 
+def _convertir_guardados() -> None:
+    try:
+        datos = leer_base(settings.BE_PARQUET_DIR)
+    except FileNotFoundError:
+        return
+    with SessionLocal() as db:
+        if convertidos := convertir(db, datos):
+            logger.info("Planes y chats a los que se les completó el mercado: %s", convertidos)
+
+
 @asynccontextmanager
 async def ciclo_de_vida(_app: FastAPI):
     """La falla de la migración no se captura: un proceso con el esquema a medias no debe atender."""
     if hay_base():
         await asyncio.to_thread(migrar)
+        await asyncio.to_thread(_convertir_guardados)
         logger.info("Base de datos en la última migración")
     yield
 

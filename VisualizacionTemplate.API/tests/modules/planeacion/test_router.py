@@ -4,7 +4,7 @@ CONTEXTO = {"pais": "Colombia", "linea": "Analgésicos", "tipo_venta": "Comercia
 def test_el_planner_recalcula_el_plan(cliente, parquet_plan):
     respuesta = cliente.post("/api/Planeacion/calcular", json={
         "contexto": CONTEXTO,
-        "operaciones": [{"tipo": "fijar_celdas", "variable": "participacion", "entidad": "Marca A", "valores": {"1": 0.125}}],
+        "operaciones": [{"tipo": "fijar_celdas", "variable": "participacion", "mercado": "M1", "entidad": "Marca A", "valores": {"1": 0.125}}],
     })
 
     assert respuesta.status_code == 200
@@ -28,7 +28,7 @@ def test_contextos_lista_paises_lineas_tipos_venta_y_anos(cliente, parquet_plan)
 def test_una_contradiccion_responde_422_con_el_motivo(cliente, parquet_plan):
     respuesta = cliente.post("/api/Planeacion/calcular", json={
         "contexto": CONTEXTO,
-        "operaciones": [{"tipo": "redistribuir_marcas", "periodo": "ano", "focos": {"Marca A": 6000}, "total_linea": 5000}],
+        "operaciones": [{"tipo": "redistribuir_marcas", "periodo": "ano", "focos": [{"mercado": "M1", "marca": "Marca A", "cifra": 6000}], "total_linea": 5000}],
     })
 
     assert respuesta.status_code == 422
@@ -48,7 +48,7 @@ def test_una_operacion_desconocida_se_rechaza_en_la_frontera(cliente, parquet_pl
 
 
 def test_simular_y_tablero_responden(cliente, parquet_plan):
-    propuesta = [{"tipo": "registrar_evento", "entidad": "Marca A", "mes": 2, "nombre": "Llenado", "monto": 50}]
+    propuesta = [{"tipo": "registrar_evento", "mercado": "M1", "entidad": "Marca A", "mes": 2, "nombre": "Llenado", "monto": 50}]
 
     simulacion = cliente.post("/api/Planeacion/simular", json={"contexto": CONTEXTO, "propuesta": propuesta})
     tablero = cliente.post("/api/Planeacion/tablero", json={"contexto": CONTEXTO, "vista": "inventario", "entidad": "Marca A"})

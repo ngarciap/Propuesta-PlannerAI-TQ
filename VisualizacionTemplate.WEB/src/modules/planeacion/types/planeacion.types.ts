@@ -28,17 +28,26 @@ export interface Contextos {
     inicial: { pais: string; tipo_venta: string; linea: string; mercado: string; marca: string | null };
 }
 
-export interface FijarCeldas {
+export interface MarcaDeMercado {
+    mercado: string;
+    marca: string;
+}
+
+// `mercado` va solo si la entidad es una marca; los planes guardados lo traen en null cuando es un mercado.
+export interface Entidad {
+    mercado?: string | null;
+    entidad: string;
+}
+
+export interface FijarCeldas extends Entidad {
     tipo: 'fijar_celdas';
     variable: VariableEditable;
-    entidad: string;
     valores: Record<number, number | null>;
 }
 
-export interface FijarRestriccion {
+export interface FijarRestriccion extends Entidad {
     tipo: 'fijar_restriccion';
     variable: VariableEditable;
-    entidad: string;
     periodo: Periodo;
     valor: number;
     metodo: MetodoTiempo;
@@ -47,13 +56,14 @@ export interface FijarRestriccion {
 export interface RedistribuirMarcas {
     tipo: 'redistribuir_marcas';
     periodo: Periodo;
-    focos: Record<string, number>;
+    focos: (MarcaDeMercado & { cifra: number })[];
     total_linea: number;
     metodo: 'peso_historico' | 'forecast';
 }
 
 export interface CambiarModo {
     tipo: 'cambiar_modo';
+    mercado: string;
     entidad: string;
     deriva: 'participacion' | 'evacuacion';
     meses: number[];
@@ -61,6 +71,7 @@ export interface CambiarModo {
 
 export interface RegistrarEvento {
     tipo: 'registrar_evento';
+    mercado: string;
     entidad: string;
     mes: number;
     nombre: string;
@@ -90,7 +101,7 @@ export interface Alerta {
 export interface Bloque {
     meses: string[];
     cerrados: boolean[];
-    marcas: Record<string, string>;
+    marcas: Record<string, MarcaDeMercado>;
     modos: Record<string, ('participacion' | 'evacuacion')[]>;
     filas: Fila[];
     alertas: Alerta[];

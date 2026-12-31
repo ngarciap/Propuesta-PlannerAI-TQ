@@ -38,7 +38,8 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
 - **Fijar una participación** muestra además su viabilidad, que alerta pero no impide aplicarla (RN-57), y un botón para ver la evaluación completa.
 - **«Evalúa la viabilidad»** responde el veredicto y abre la pantalla [Viabilidad](viabilidad.md), también por escrito (RN-157).
 - Trabaja solo sobre lo que se ve. Si el mensaje nombra otro país, línea, tipo de venta o año, lo dice y no cambia nada. Si falta el mercado
-  o la marca y hay varios, los pregunta con sus opciones, aunque el modelo haya supuesto uno.
+  o la marca y hay varios, los pregunta con sus opciones, aunque el modelo haya supuesto uno. También pregunta el mercado de una marca que
+  está en varios, al planear y al navegar (RN-167).
 - «Forecast», «pronóstico» y «sugerido de TI» son lo mismo al mostrarlo, quitarlo, copiarlo o explicarlo (RN-145).
 - Entiende mensajes que continúan la conversación («también el SOM», «y en abril 600», «aplícala») (RN-137).
 - Si un agente pregunta un dato, lo que responda el Planner («mercado», «todas») le vuelve a ese agente; si pide otra cosa, se atiende lo nuevo (RN-147).

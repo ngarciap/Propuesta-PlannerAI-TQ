@@ -5,7 +5,7 @@ Especificación: PAN-12 y MOD-02 (IND-08, IND-13, IND-20 e IND-21) en `especific
 ## Qué hace hoy
 
 - Pantalla del menú, «Planeación > Viabilidad», solo para el rol Planner. Evalúa el plan del año siguiente del mercado y la marca filtrados,
-  incluido lo que está sin guardar. Comparte los filtros con SOMóvil, la Gráfica y la Tabla. Sin marca evalúa el total TQ; sin mercado pide uno.
+  incluido lo que está sin guardar. Comparte los filtros con SOMóvil, la Gráfica y la Tabla. Sin marca evalúa el total TQ; sin mercado pide uno, y pide la línea si el mercado está en varias.
 - **Veredicto:** «Viable», «Viable con reservas» (un componente en rojo o dos en amarillo) o «Poco viable» (dos o más en rojo), con una
   conclusión escrita que cita las cifras que se salen. Lo calculan reglas, no la IA.
 - **Cinco componentes**, cada uno con su resultado. Los cuatro primeros miden el mercado y la evacuación:
@@ -16,7 +16,7 @@ Especificación: PAN-12 y MOD-02 (IND-08, IND-13, IND-20 e IND-21) en `especific
   | Crecimiento | Mínimo y máximo de los crecimientos de los años cerrados | 3 pp por fuera |
   | Mensualización | Mínimo y máximo del peso de cada mes en el año | 0,5 pp por fuera |
   | Contra escenarios | Mínimo y máximo del PPTO y las revisiones ya abiertas, sobre el mismo estimado del año en curso | 3 pp por fuera |
-  | Techo de participación | Máximo histórico de la marca menos lo que ganaron los competidores; solo con marca | 1 pp por encima |
+  | Techo de participación | Máximo histórico de la marca en ese mercado menos lo que ganaron los competidores; solo con marca | 1 pp por encima |
 
   Sin historia suficiente un componente dice «Sin datos», no cuenta para el veredicto y la conclusión lo menciona.
 - **Resumen y datos:** los ritmos van en una fila por trimestre, con el promedio de 5 años y la diferencia en puntos; el crecimiento, los escenarios y el techo, en una línea; la mensualización muestra

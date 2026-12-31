@@ -56,13 +56,13 @@ export function fraseDelMercado({ ano, forecast, tendencias }: EvaluacionViabili
 }
 
 export function conSupuesto(solicitud: SolicitudSoMovil, participacion: number, linea: string, ano: number): PlanDeContexto[] {
-    const { pais, tipo_venta, marca, planes } = solicitud;
+    const { pais, tipo_venta, mercado, marca, planes } = solicitud;
     const esDelPlan = ({ contexto: c }: PlanDeContexto) => c.pais === pais && c.linea === linea && c.tipo_venta === tipo_venta && c.ano === ano;
     const propio = planes.find(esDelPlan) ?? { contexto: { pais, linea, tipo_venta, ano }, operaciones: [] };
     const valores = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 1, participacion]));
     return [
         ...planes.filter((p) => !esDelPlan(p)),
-        { ...propio, operaciones: [...propio.operaciones, { tipo: 'fijar_celdas', variable: 'participacion', entidad: marca!, valores }] },
+        { ...propio, operaciones: [...propio.operaciones, { tipo: 'fijar_celdas', variable: 'participacion', mercado, entidad: marca!, valores }] },
     ];
 }
 

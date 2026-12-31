@@ -118,6 +118,7 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 - **CA-09-15** Digita enero y cambia el mercado → se lee «Si no guarda, lo que hizo en esta pantalla se perderá»; con «Seguir editando» el mercado no cambia y enero sigue en amarillo, y con «Continuar sin guardar» cambia el mercado sin cambios pendientes.
 - **CA-09-16** Digita enero y va a Inicio desde el menú → se lee el mismo aviso; con «Continuar sin guardar» abre Inicio y la cifra de enero se pierde.
 - **CA-09-34** Digita enero y va a la Tabla desde el menú → no hay aviso, tiene los mismos filtros y se lee «Guardar (1)».
+- **CA-09-35** Línea «(Todas)» y un mercado que está en dos líneas → se ve la suma, las celdas no se editan y se lee que elija la línea; al elegirla se ve su parte y se edita.
 
 ## Ritmos históricos
 
@@ -153,3 +154,4 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.16 | 2026-12-28 | Digitar con el teclado como en Excel: RN-132 y CA-09-29 a CA-09-33 | Pedido del Planner | — | Líder del proyecto |
 | 0.17 | 2026-12-28 | «Planeación Tabla» pasa a llamarse «Planeación Tabular» | Pedido del Planner | — | Líder del proyecto |
 | 0.18 | 2026-12-28 | Filtros compartidos también con la Tabla (RN-121) y paso a ella sin guardar (RN-101); CA-09-16 ajustado y CA-09-34 | Pedido del Planner | — | Líder del proyecto |
+| 0.19 | 2026-12-31 | Mercado en varias líneas (RN-166): CA-09-35 | Decisión del negocio (ADR 0010) | — | Líder del proyecto |

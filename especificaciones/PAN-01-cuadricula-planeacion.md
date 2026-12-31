@@ -38,6 +38,7 @@ ado: pendiente
 
 - **CA-01-04** Elige filtros en SO Móvil y abre la Tabla → tiene los mismos y solo muestra las filas de ese mercado y esa marca; «Total línea» sigue siendo el de toda la línea.
 - **CA-01-05** Elige «(Todas)» en Línea → se lee que elija una línea o un mercado; al elegir un mercado aparece el plan de su línea.
+- **CA-01-06** Marca A está en dos mercados de la línea; digita su participación en Antigripales y guarda → la Tabla la muestra una vez por mercado, la cifra queda solo en Antigripales y sigue ahí al volver a abrir.
 
 ## Guardar y deshacer
 
@@ -69,3 +70,4 @@ ado: pendiente
 | 0.2 | 2026-12-05 | Sección Guardar y deshacer (RN-92 a RN-95) y CA-01-01 | Pedido del Planner | — | Líder del proyecto |
 | 0.3 | 2026-12-05 | «Deshacer» vuelve a lo guardado de una vez (RN-94); aviso al cambiar de filtro o pantalla (RN-101); CA-01-02 y CA-01-03 | Pedido del Planner | — | Líder del proyecto |
 | 0.4 | 2026-12-28 | Sección Filtros: los mismos de la Gráfica y SO Móvil (RN-121), con mercado y marca nuevos; CA-01-04 y CA-01-05 | Pedido del Planner | — | Líder del proyecto |
+| 0.5 | 2026-12-31 | Una marca en varios mercados tiene un bloque por mercado (RN-165): CA-01-06 | Decisión del negocio (ADR 0010) | — | Líder del proyecto |

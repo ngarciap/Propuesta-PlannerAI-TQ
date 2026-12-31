@@ -2,7 +2,7 @@ import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '../../../components/Common/Icon';
 import { formatear, interpretar } from '../services/formato';
 import type {
-    Bloque, EstadoCelda, Fila, MetodoTiempo, Operacion, Periodo, VariableEditable, VariableFila,
+    Bloque, Entidad, EstadoCelda, Fila, MarcaDeMercado, MetodoTiempo, Operacion, Periodo, VariableEditable, VariableFila,
 } from '../types/planeacion.types';
 
 const NOMBRES: Record<VariableFila, string> = {
@@ -149,21 +149,24 @@ interface CuadriculaProps {
 
 export const PENDIENTE = 'bg-pending-soft';
 
+const claveDeCelda = (variable: VariableFila, { mercado, entidad }: Entidad, mes: number | string) => `${variable}|${mercado ?? ''}|${entidad}|${mes}`;
+
 export function Cuadricula({ bloque, cargando, pendientes, guardado, onAplicar, onMarcasFoco }: CuadriculaProps) {
     const [metodo, setMetodo] = useState<MetodoTiempo>('estacionalidad');
     const sinGuardar = useMemo(() => new Set(pendientes.flatMap((op) => (op.tipo === 'fijar_celdas'
-        ? Object.keys(op.valores).map((mes) => `${op.variable}|${op.entidad}|${mes}`) : []))), [pendientes]);
+        ? Object.keys(op.valores).map((mes) => claveDeCelda(op.variable, op, mes)) : []))), [pendientes]);
+    const entidadDe = (f: Fila) => (f.tipo === 'marca' ? { mercado: bloque.marcas[f.entidad].mercado, entidad: bloque.marcas[f.entidad].marca } : { entidad: f.entidad });
     const alertas = new Map(bloque.alertas.map((a) => [`${a.marca}|${a.mes}`, a]));
     const editable = (f: Fila) => f.tipo !== 'linea' && EDITABLES.includes(f.variable);
 
     const fijarMes = (f: Fila, mes: number, valor: number | null) =>
-        onAplicar([{ tipo: 'fijar_celdas', variable: f.variable as VariableEditable, entidad: f.entidad, valores: { [mes]: valor } }]);
+        onAplicar([{ tipo: 'fijar_celdas', variable: f.variable as VariableEditable, ...entidadDe(f), valores: { [mes]: valor } }]);
     const fijarPeriodo = (f: Fila, periodo: Periodo, valor: number | null) => {
         if (valor === null) return;
-        onAplicar([{ tipo: 'fijar_restriccion', variable: f.variable as VariableEditable, entidad: f.entidad, periodo, valor, metodo }]);
+        onAplicar([{ tipo: 'fijar_restriccion', variable: f.variable as VariableEditable, ...entidadDe(f), periodo, valor, metodo }]);
     };
-    const cambiarModo = (marca: string, deriva: 'participacion' | 'evacuacion') =>
-        onAplicar([{ tipo: 'cambiar_modo', entidad: marca, deriva, meses: [] }]);
+    const cambiarModo = ({ mercado, marca }: MarcaDeMercado, deriva: 'participacion' | 'evacuacion') =>
+        onAplicar([{ tipo: 'cambiar_modo', mercado, entidad: marca, deriva, meses: [] }]);
 
     const filaDeDatos = (f: Fila) => {
         const id = f.clave.replace(/[|\s]+/g, '-').toLowerCase();
@@ -174,7 +177,7 @@ export function Cuadricula({ bloque, cargando, pendientes, guardado, onAplicar, 
                 </th>
                 {f.valores.map((v, i) => {
                     const alerta = f.variable === 'dias_inventario' ? alertas.get(`${f.entidad}|${i + 1}`) : undefined;
-                    const pendiente = sinGuardar.has(`${f.variable}|${f.entidad}|${i + 1}`);
+                    const pendiente = sinGuardar.has(claveDeCelda(f.variable, entidadDe(f), i + 1));
                     return (
                         <Celda
                             key={i}
@@ -259,12 +262,12 @@ export function Cuadricula({ bloque, cargando, pendientes, guardado, onAplicar, 
                             return [
                                 <tr key={`${marca}-titulo`} data-testid={`marca-${id}`} className="border-t-2 border-gray-soft bg-secondary-pale">
                                     <td colSpan={columnas} className="px-3 py-1.5 text-sm">
-                                        <span className="font-bold text-secondary-fore">{marca}</span>
-                                        <span className="ml-2 text-gray">{bloque.marcas[marca]}</span>
+                                        <span className="font-bold text-secondary-fore">{bloque.marcas[marca].marca}</span>
+                                        <span className="ml-2 text-gray">{bloque.marcas[marca].mercado}</span>
                                         <label className="ml-4 text-gray-fore">
                                             Si cambia el mercado, mantener
                                             <select data-testid={`modo-${id}`} value={deriva}
-                                                onChange={(e) => cambiarModo(marca, e.target.value as 'participacion' | 'evacuacion')}
+                                                onChange={(e) => cambiarModo(bloque.marcas[marca], e.target.value as 'participacion' | 'evacuacion')}
                                                 className="ml-2 rounded border border-gray-soft px-1 py-0.5 text-sm">
                                                 <option value="evacuacion">la participación</option>
                                                 <option value="participacion">la evacuación</option>

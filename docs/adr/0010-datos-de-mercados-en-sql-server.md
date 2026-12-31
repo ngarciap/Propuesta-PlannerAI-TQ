@@ -30,6 +30,6 @@ Opción 3, con lectura a memoria y recarga cuando cambia `FECHA_CARGUE`. Modelo,
 ## Consecuencias
 
 - El cargue debe informar las combinaciones nuevas, porque el esquema no las rechaza.
-- El motor debe identificar la marca por mercado + marca; hoy omite sin aviso el segundo mercado de una marca.
+- El motor identifica la marca por mercado + marca, y las operaciones guardadas llevan ambos.
 - Cada proceso de la API guarda su propia copia en memoria.
 - La aplicación necesita SQL Server para planear; hoy funciona sin él si no se guarda.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { planeacionService } from '../services/PlaneacionService';
 import type { Bloque, Contexto, Contextos, Operacion } from '../types/planeacion.types';
 import { usePublicarContexto } from './useAsistente';
-import { alElegir, claveDePlan as clave, errorPorMesCerrado, sinGuardar, usePlanes, type Seleccion } from './usePlanes';
+import { alElegir, claveDePlan as clave, errorPorMesCerrado, lineaUnica, sinGuardar, usePlanes, type Seleccion } from './usePlanes';
 
 const SIN_OPERACIONES: Operacion[] = [];
 
@@ -12,7 +12,7 @@ export function usePlaneacion() {
     const contexto = useMemo<Contexto | null>(() => {
         if (!contextos || !seleccion || ano === null) return null;
         const { pais, tipo_venta, mercado } = seleccion;
-        const linea = seleccion.linea ?? contextos.mercados.find((m) => m.pais === pais && m.nombre === mercado)?.linea;
+        const linea = seleccion.linea ?? lineaUnica(contextos, pais, mercado);
         return linea ? { pais, linea, tipo_venta, ano } : null;
     }, [contextos, seleccion, ano]);
     const [bloque, setBloque] = useState<Bloque | null>(null);

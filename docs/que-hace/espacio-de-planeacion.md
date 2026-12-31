@@ -8,7 +8,7 @@ Especificación: PAN-01, PAN-03 y MOD-01, MOD-02 en `especificaciones/`. Decisi�
   Planner (`ERPTQ.Propuesta-PlannerAI-TQ.Planner`).
 - **Filtros.** País, línea, mercado, marca y tipo venta son los mismos de la [Gráfica](grafica.md) y [SO Móvil](so-movil.md); el año (en curso o
   siguiente) solo se elige aquí. Mercado y marca filtran las filas y las listas de los dashboards, no el total línea ni «Marcas foco». Con
-  «(Todas)» las líneas se usa la del mercado elegido; sin mercado, pide elegir uno de los dos.
+  «(Todas)» las líneas se usa la del mercado elegido; sin mercado, pide elegir uno de los dos, y si el mercado está en varias líneas pide la línea.
 - **Cuadrícula.** Muestra por mes y por total (T1 a T4, resto de año y año) el mercado de cada mercado de la línea; la participación,
   evacuación, cobertura, colocación, inventario y días de inventario de cada marca TQ; y el total línea. El Planner escribe en una
   celda mensual (la fija; vacía la libera) o en un total (crea una restricción que se reparte por estacionalidad histórica, forma del
@@ -31,6 +31,9 @@ Especificación: PAN-01, PAN-03 y MOD-01, MOD-02 en `especificaciones/`. Decisi�
   restricción reparte solo el residual entre los meses abiertos y no fijados; si otra operación posterior tomó todos sus meses, deja de
   aplicarse. Las contradicciones (cifra menor que lo ya fijado, marcas foco sobre el total línea, participaciones TQ de un mercado por
   encima de 100 %) se rechazan con 422 y el mensaje para el Planner.
+- Línea, mercado y marca no forman una jerarquía (RN-165). El motor identifica cada marca por mercado y marca, y toda operación sobre una marca
+  lleva ambos: sin `mercado` responde 400, y con uno que no es suyo, 422. Una marca en varios mercados sale una vez por cada uno, con el
+  mercado en su nombre, y con sus propias cifras, inventario y alertas.
 - Participación y cobertura se agregan como razón de sumas; inventario y días toman la foto del último mes del periodo; el total línea no
   muestra inventario (RN-77 abierta).
 - `POST /api/Planeacion/simular` calcula el antes y el después de una propuesta sin cambiar nada; `POST /api/Planeacion/tablero` entrega la

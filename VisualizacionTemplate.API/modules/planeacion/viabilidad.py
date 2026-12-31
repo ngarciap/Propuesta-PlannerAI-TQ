@@ -31,12 +31,12 @@ def puntos(valor: float) -> str:
     return f"{_con_signo(valor)} pp"
 
 
-def viabilidad(base: plan.Base, marca: str, propuesta: float) -> s.Viabilidad:
+def viabilidad(base: plan.Base, mercado: str, marca: str, propuesta: float) -> s.Viabilidad:
     datos = base.datos.dropna(subset=["mercado_real"])
     cuota = datos.assign(cuota=datos["evacuacion_real"] / datos["mercado_real"])
+    cuota = cuota[cuota["mercado"] == mercado]
     maximo = float(cuota.loc[cuota["marca"] == marca, "cuota"].max())
-    mercado = base.mercado_de[base.marcas.index(marca)]
-    competidores = cuota[(cuota["mercado"] == mercado) & ~cuota["es_tq"]]
+    competidores = cuota[~cuota["es_tq"]]
     periodos = sorted(competidores["periodo"].unique())[-plan.VENTANA_ESTACIONALIDAD:]
     ganancia = 0.0
     if periodos:
@@ -173,7 +173,7 @@ def _componente_techo(v: s.Viabilidad, marca: str) -> s.Componente:
 
 def _contra_forecast(base: plan.Base, res: plan.Resultado, mercado: str, marca: str | None) -> tuple[list[s.BrechaForecast], list[float | None]]:
     i = base.mercados.index(mercado)
-    propias = [b for b, m in enumerate(base.marcas) if (m == marca if marca else base.mercado_de[b] == mercado)]
+    propias = [b for b, m in enumerate(base.marcas) if m.mercado == mercado and marca in (None, m.marca)]
     del_plan = (res.merc[i], res.evac[propias].sum(axis=0), res.coloc[propias].sum(axis=0))
     forecast = (base.merc_fcst[i], base.evac_fcst[propias].sum(axis=0), base.coloc_fcst[propias].sum(axis=0))
 
@@ -232,7 +232,7 @@ def _conclusion(veredicto: s.Veredicto | None, sujeto: str, componentes: list[s.
 def _con_supuesto(sol: s.SolicitudViabilidad, contexto: s.Contexto) -> list[s.PlanDeContexto]:
     if sol.participacion is None or sol.marca is None:
         return sol.planes
-    supuesto = s.FijarCeldas(tipo="fijar_celdas", variable="participacion", entidad=sol.marca,
+    supuesto = s.FijarCeldas(tipo="fijar_celdas", variable="participacion", mercado=sol.mercado, entidad=sol.marca,
                              valores={m: sol.participacion for m in range(1, plan.N_MESES + 1)})
     propias = next((p.operaciones for p in sol.planes if p.contexto == contexto), [])
     return [*(p for p in sol.planes if p.contexto != contexto), s.PlanDeContexto(contexto=contexto, operaciones=[*propias, supuesto])]
@@ -243,6 +243,8 @@ def evaluar(df: pd.DataFrame, sol: s.SolicitudViabilidad) -> s.EvaluacionViabili
     comunes = dict(ano=f.ano, mes_corte=f.corte, linea_del_mercado=f.linea_del_mercado, mercados=f.mercados, marcas=f.marcas)
     if sol.mercado is None:
         return s.EvaluacionViabilidad(**comunes, conclusion=SIN_MERCADO)
+    if f.linea_del_mercado is None:
+        return s.EvaluacionViabilidad(**comunes, conclusion=f"{sol.mercado} está en varias líneas: elija la línea para evaluar la viabilidad de su plan.")
     contexto = s.Contexto(pais=sol.pais, linea=f.linea_del_mercado, tipo_venta=sol.tipo_venta, ano=f.ano + 1)
     planes = _con_supuesto(sol, contexto)
     informe = plan.so_movil(df, sol.model_copy(update={"planes": planes}))
@@ -256,7 +258,7 @@ def evaluar(df: pd.DataFrame, sol: s.SolicitudViabilidad) -> s.EvaluacionViabili
     techo = None
     participacion = float(plan._dividir(de_evacuacion["nueva_1"].sum(), del_mercado["nueva_1"].sum()))
     if sol.marca is not None and np.isfinite(participacion):
-        techo = viabilidad(base, sol.marca, participacion)
+        techo = viabilidad(base, sol.mercado, sol.marca, participacion)
         componentes.append(_componente_techo(techo, sol.marca))
     forecast, forecast_mensual = _contra_forecast(base, res, sol.mercado, sol.marca)
     veredicto = _veredicto(componentes)

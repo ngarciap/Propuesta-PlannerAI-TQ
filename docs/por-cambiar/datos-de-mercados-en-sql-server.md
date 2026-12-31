@@ -1,6 +1,6 @@
 # Propuesta · Los datos de mercados pasan del Parquet a SQL Server
 
-- **Estado:** en curso; plan aprobado por el usuario. Etapas 0 y 1 implementadas el 2026-12-31; 2, 3 y 4 pendientes.
+- **Estado:** en curso; plan aprobado por el usuario. Etapas 0, 1 y 2 implementadas el 2026-12-31; 3 y 4 pendientes.
 - **Fecha:** 2026-12-31
 - **Tipo:** cambio de almacenamiento. Decisión de arquitectura en [ADR 0010](../adr/0010-datos-de-mercados-en-sql-server.md).
 
@@ -100,10 +100,10 @@ erDiagram
 - **Restricciones:** `PERIODO` con formato `AAAA-MM`; mercado, evacuación y colocación no negativos; `MERCADO` obligatorio.
 - **Una marca sin su mercado se reporta en el cargue**, no se impide con una llave foránea: es una de las sorpresas esperables.
 
-## Hallazgo: el motor sí supone una jerarquía
+## Hallazgo: el motor suponía una jerarquía (corregido en la etapa 2)
 
-Las tablas flexibles no bastan. Hoy el motor busca cada marca solo por su nombre y toma **el primer mercado que encuentra**
-(`mercado_de` y `_matriz` en `modules/planeacion/service.py`), como lo define `MOD-01`: «una marca pertenece a un único mercado».
+Las tablas flexibles no bastaban. El motor buscaba cada marca solo por su nombre y tomaba **el primer mercado que encuentra**
+(`mercado_de` y `_matriz` en `modules/planeacion/service.py`), como lo definía `MOD-01`: «una marca pertenece a un único mercado».
 
 Lo comprobé con datos sintéticos, agregando «Marca A» también en «Antigripales» (Colombia, Analgésicos, Comercial, 2027):
 
@@ -112,8 +112,8 @@ Lo comprobé con datos sintéticos, agregando «Marca A» también en «Antigrip
 | Sin la segunda ubicación | 258.196 |
 | Con 55.212 adicionales de «Marca A» en el segundo mercado | 258.196 |
 
-**La cifra se pierde sin ningún aviso.** Por eso la propuesta incluye que el motor identifique la marca por mercado + marca. Alcanza también a
-las operaciones guardadas en `PLANES`, a la cuadrícula y al asistente, que hoy nombran solo la marca.
+**La cifra se perdía sin ningún aviso.** Por eso la propuesta incluyó que el motor identifique la marca por mercado + marca. Alcanza también a
+las operaciones guardadas en `PLANES`, a la cuadrícula y al asistente, que nombraban solo la marca.
 
 ## Rendimiento
 
@@ -143,8 +143,8 @@ Cada una se aprueba y se entrega por separado.
 |---|---|---|
 | 0 | Cerrar `GET /api/ParquetUpload/datos-crudos`, que entrega la base completa a cualquier usuario autenticado. Ninguna pantalla lo usa | El endpoint ya no existe. **Hecha** |
 | 1 | Migración con las tablas y cargue desde el generador sintético | Lo leído de SQL Server es igual a la base plana, celda por celda. **Hecha** |
-| 2 | El motor identifica la marca por mercado + marca, con conversión de los planes guardados, y suma un mercado que está en dos líneas | Pasan los casos de «Marca A» en dos mercados y de un mercado en dos líneas, y ninguna cifra actual cambia |
-| 3 | La API lee de SQL Server con memoria intermedia; se retiran el Parquet, su cargue y la sección «Base plana» del MER | Mismas cifras en todas las pantallas y recálculo dentro de la meta del PRD (2 s) |
+| 2 | El motor identifica la marca por mercado + marca, con conversión de los planes guardados, y suma un mercado que está en dos líneas | Pasan los casos de «Marca A» en dos mercados y de un mercado en dos líneas, y ninguna cifra actual cambia. **Hecha**: 2.209 vistas comparadas antes y después, sin diferencias |
+| 3 | La API lee de SQL Server con memoria intermedia; se retiran el Parquet, su cargue, la conversión de planes guardados y la sección «Base plana» del MER | Mismas cifras en todas las pantallas y recálculo dentro de la meta del PRD (2 s) |
 | 4 | Medición en Azure con el volumen real | Tiempos aceptados por el negocio |
 
 La etapa 2 va antes de la 3 para que ningún dato real llegue a un motor que lo pueda omitir.
@@ -159,7 +159,7 @@ La etapa 2 va antes de la 3 para que ningún dato real llegue a un motor que lo 
 ## Decisiones del negocio (2026-12-31)
 
 1. **Marca en dos mercados:** se planea por separado en cada uno.
-2. **Mercado en dos líneas:** al ver «(Todos)», las dos partes se suman. Hoy el motor lo cuenta una sola vez: lo corrige la etapa 2.
+2. **Mercado en dos líneas:** al ver «(Todos)», las dos partes se suman. Lo implementó la etapa 2.
 3. **Marca de TQ:** lo es en todos los países, así que `ES_TQ` queda en `DIM_MARCA`.
 
 ## Fuera de alcance

@@ -24,7 +24,7 @@ describe('planeacionService', () => {
     });
 
     it('envía el contexto y las operaciones a calcular, simular y tablero', async () => {
-        const op = { tipo: 'registrar_evento' as const, entidad: 'Marca A', mes: 2, nombre: 'Llenado', monto: 50 };
+        const op = { tipo: 'registrar_evento' as const, mercado: 'M1', entidad: 'Marca A', mes: 2, nombre: 'Llenado', monto: 50 };
 
         await planeacionService.calcular(CONTEXTO, [op]);
         await planeacionService.simular(CONTEXTO, [], [op]);

@@ -54,7 +54,7 @@ def mes(g: s.Grafica, f: s.FilaGrafica, periodo: str) -> float | None:
 
 
 def fijar(variable: str, entidad: str, valor: float) -> s.FijarCeldas:
-    return s.FijarCeldas(tipo="fijar_celdas", variable=variable, entidad=entidad, valores={1: valor})
+    return s.FijarCeldas(tipo="fijar_celdas", variable=variable, mercado=None if variable == "mercado" else "M1", entidad=entidad, valores={1: valor})
 
 
 def test_ca_11_01_ejes_de_siete_anos_y_treinta_meses_hasta_diciembre(datos):
@@ -187,7 +187,7 @@ def test_ca_11_16_los_estimados_digitados_mueven_el_escenario_y_el_promedio_del_
     celdas = {"tipo": "fijar_celdas", "valores": {11: 8000}}
     plan = s.PlanDeContexto(contexto=ctx, operaciones=[
         s.FijarCeldas(**celdas, variable="mercado", entidad="M1"),
-        s.FijarCeldas(tipo="fijar_celdas", variable="evacuacion", entidad="Marca B", valores={11: 4000}),
+        s.FijarCeldas(tipo="fijar_celdas", variable="evacuacion", mercado="M1", entidad="Marca B", valores={11: 4000}),
     ])
     antes, g = graficar(datos), graficar(datos, planes=[plan])
     en_curso = antes.anos.index(2026)

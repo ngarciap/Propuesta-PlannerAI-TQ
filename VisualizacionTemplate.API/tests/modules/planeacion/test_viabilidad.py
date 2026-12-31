@@ -22,7 +22,7 @@ def componente(e, clave):
 
 
 def fijar(variable, entidad, valores):
-    return s.FijarCeldas(tipo="fijar_celdas", variable=variable, entidad=entidad, valores=valores)
+    return s.FijarCeldas(tipo="fijar_celdas", variable=variable, mercado=None if variable == "mercado" else "M1", entidad=entidad, valores=valores)
 
 
 @pytest.mark.parametrize("crecimiento, semaforo", [(0.05, "verde"), (0.07, "amarillo"), (0.09, "rojo"), (0.0, "amarillo"), (-0.02, "rojo")])

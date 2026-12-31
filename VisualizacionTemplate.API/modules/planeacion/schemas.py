@@ -16,18 +16,26 @@ class Contexto(BaseModel):
     ano: Annotated[int, Field(ge=2000, le=2100)]
 
 
-class FijarCeldas(BaseModel):
-    tipo: Literal["fijar_celdas"]
+class _DeEntidad(BaseModel):
     variable: Variable
     entidad: Nombre
+    mercado: Optional[Nombre] = Field(None, description="el de la marca; va solo si la entidad es una marca")
+
+    @model_validator(mode="after")
+    def mercado_solo_en_las_marcas(self):
+        if (self.variable == "mercado") != (self.mercado is None):
+            raise ValueError("Una marca se envía con su mercado, y un mercado sin él")
+        return self
+
+
+class FijarCeldas(_DeEntidad):
+    tipo: Literal["fijar_celdas"]
     valores: dict[Mes, Optional[Cifra]] = Field(min_length=1, description="null libera la celda")
     justificacion: Optional[Annotated[str, Field(max_length=300)]] = None
 
 
-class FijarRestriccion(BaseModel):
+class FijarRestriccion(_DeEntidad):
     tipo: Literal["fijar_restriccion"]
-    variable: Variable
-    entidad: Nombre
     periodo: Periodo
     valor: Cifra
     metodo: Literal["estacionalidad", "forecast", "iguales", "curva"] = "estacionalidad"
@@ -40,16 +48,29 @@ class FijarRestriccion(BaseModel):
         return self
 
 
+class Foco(BaseModel):
+    mercado: Nombre
+    marca: Nombre
+    cifra: Cifra
+
+
 class RedistribuirMarcas(BaseModel):
     tipo: Literal["redistribuir_marcas"]
     periodo: Periodo
-    focos: dict[Nombre, Cifra] = Field(min_length=1, max_length=50)
+    focos: list[Foco] = Field(min_length=1, max_length=50)
     total_linea: Cifra
     metodo: Literal["peso_historico", "forecast"] = "peso_historico"
+
+    @model_validator(mode="after")
+    def focos_unicos(self):
+        if len({(f.mercado, f.marca) for f in self.focos}) != len(self.focos):
+            raise ValueError("Cada marca foco se envía una sola vez")
+        return self
 
 
 class CambiarModo(BaseModel):
     tipo: Literal["cambiar_modo"]
+    mercado: Nombre
     entidad: Nombre
     deriva: Literal["participacion", "evacuacion"]
     meses: list[Mes] = Field(default_factory=list, max_length=12, description="vacío = todos los meses abiertos")
@@ -57,6 +78,7 @@ class CambiarModo(BaseModel):
 
 class RegistrarEvento(BaseModel):
     tipo: Literal["registrar_evento"]
+    mercado: Nombre
     entidad: Nombre
     mes: Mes
     nombre: Nombre
@@ -102,10 +124,16 @@ class Alerta(BaseModel):
     maximo: float
 
 
+class MarcaDelBloque(BaseModel):
+    mercado: str
+    marca: str
+
+
 class Bloque(BaseModel):
     meses: list[str]
     cerrados: list[bool]
-    marcas: dict[str, str]
+    marcas: dict[str, MarcaDelBloque] = Field(
+        description="por su nombre en el bloque, el mismo de filas, modos y alertas: lleva el mercado si la marca está en varios")
     modos: dict[str, list[str]]
     filas: list[Fila]
     alertas: list[Alerta]
@@ -218,7 +246,7 @@ class SoMovil(BaseModel):
     mes_corte: int
     escenario: Escenario
     revision_visible: int = Field(ge=1, le=4)
-    linea_del_mercado: Optional[str]
+    linea_del_mercado: Optional[str] = Field(description="null = sin mercado, o el mercado está en varias líneas y hay que elegir una")
     mercados: list[str]
     marcas: list[str] = Field(description="marcas TQ del mercado elegido; vacío sin mercado")
     editable: bool
@@ -239,7 +267,7 @@ class Grafica(BaseModel):
     ano: int
     mes_corte: int
     escenario: Escenario
-    linea_del_mercado: Optional[str]
+    linea_del_mercado: Optional[str] = Field(description="null = sin mercado, o el mercado está en varias líneas y hay que elegir una")
     mercados: list[str]
     marcas: list[str]
     anos: list[int]
@@ -309,7 +337,7 @@ class ContraTendencia(BaseModel):
 class EvaluacionViabilidad(BaseModel):
     ano: int
     mes_corte: int
-    linea_del_mercado: Optional[str]
+    linea_del_mercado: Optional[str] = Field(description="null = sin mercado, o el mercado está en varias líneas y hay que elegir una")
     mercados: list[str]
     marcas: list[str]
     veredicto: Optional[Veredicto] = None

@@ -8,12 +8,15 @@ from modules.planeacion import service
 CTX = s.Contexto(pais="Colombia", linea="Analgésicos", tipo_venta="Comercial", ano=2027)
 
 
+MERCADO_DE = {"Marca A": "M1", "Marca B": "M1", "Marca C": "M2"}
+
+
 def fijar(variable, entidad, valores):
-    return s.FijarCeldas(tipo="fijar_celdas", variable=variable, entidad=entidad, valores=valores)
+    return s.FijarCeldas(tipo="fijar_celdas", variable=variable, mercado=MERCADO_DE.get(entidad), entidad=entidad, valores=valores)
 
 
 def restriccion(variable, entidad, periodo, valor, metodo="estacionalidad", curva=None):
-    return s.FijarRestriccion(tipo="fijar_restriccion", variable=variable, entidad=entidad, periodo=periodo,
+    return s.FijarRestriccion(tipo="fijar_restriccion", variable=variable, mercado=MERCADO_DE.get(entidad), entidad=entidad, periodo=periodo,
                               valor=valor, metodo=metodo, curva=curva)
 
 
@@ -74,7 +77,7 @@ def test_cv_05_01_colocacion_es_evacuacion_por_cobertura(datos_plan):
 
 def test_cv_05_02_el_llenado_de_piscina_suma_a_colocacion_inventario_y_cobertura(datos_plan):
     sin_evento = [fijar("participacion", "Marca A", {3: 0.10}), fijar("cobertura", "Marca A", {3: 1.10})]
-    evento = s.RegistrarEvento(tipo="registrar_evento", entidad="Marca A", mes=3, nombre="Llenado", monto=50)
+    evento = s.RegistrarEvento(tipo="registrar_evento", mercado="M1", entidad="Marca A", mes=3, nombre="Llenado", monto=50)
 
     antes, despues = bloque(datos_plan, sin_evento), bloque(datos_plan, [*sin_evento, evento])
 
@@ -94,7 +97,7 @@ def test_cv_06_01_y_cv_07_01_inventario_y_dias_proyectados(datos_plan):
 
 
 def test_rn_75_inventario_de_trimestre_y_ano_es_la_foto_del_ultimo_mes(datos_plan):
-    b = bloque(datos_plan, [s.RegistrarEvento(tipo="registrar_evento", entidad="Marca A", mes=2, nombre="Llenado", monto=30)])
+    b = bloque(datos_plan, [s.RegistrarEvento(tipo="registrar_evento", mercado="M1", entidad="Marca A", mes=2, nombre="Llenado", monto=30)])
 
     inventario = fila(b, "marca|Marca A|inventario")
     assert inventario.totales["T1"] == inventario.valores[2]
@@ -108,7 +111,7 @@ def test_rn_77_el_total_linea_no_trae_inventario(datos_plan):
 def test_cv_09_01_la_cobertura_por_defecto_es_la_historica_de_seis_meses(datos_plan):
     base = service.construir_base(datos_plan, CTX)
 
-    assert base.cob_hist[base.marcas.index("Marca A")] == pytest.approx(1.0)
+    assert base.cob_hist[base.nombres.index("Marca A")] == pytest.approx(1.0)
 
 
 def test_cv_10_01_la_estacionalidad_sale_de_los_ultimos_12_meses(datos_plan):
@@ -152,7 +155,7 @@ def test_rn_09_resto_de_ano_reparte_solo_en_meses_abiertos(datos_plan):
 
 @pytest.mark.parametrize("op", [
     fijar("participacion", "Marca A", {1: 0.2}),
-    s.RegistrarEvento(tipo="registrar_evento", entidad="Marca A", mes=1, nombre="Llenado", monto=50),
+    s.RegistrarEvento(tipo="registrar_evento", mercado="M1", entidad="Marca A", mes=1, nombre="Llenado", monto=50),
 ])
 def test_rn_09_un_mes_cerrado_no_se_edita(datos_plan, op):
     simulacion = service.simular(datos_plan, CTX.model_copy(update={"ano": 2026}), [], [op])
@@ -163,7 +166,7 @@ def test_rn_09_un_mes_cerrado_no_se_edita(datos_plan, op):
 def test_rn_131_el_real_manda_sobre_lo_que_ya_estaba_digitado_en_el_mes(datos_plan):
     ctx = CTX.model_copy(update={"ano": 2026})
     digitado = [fijar("mercado", "M1", {1: 9999}), fijar("evacuacion", "Marca A", {1: 1}), fijar("cobertura", "Marca A", {1: 5}),
-                s.RegistrarEvento(tipo="registrar_evento", entidad="Marca A", mes=1, nombre="Llenado", monto=50)]
+                s.RegistrarEvento(tipo="registrar_evento", mercado="M1", entidad="Marca A", mes=1, nombre="Llenado", monto=50)]
 
     assert bloque(datos_plan, digitado, ctx=ctx) == bloque(datos_plan, [], ctx=ctx)
 
@@ -176,7 +179,7 @@ def test_rn_10_la_curva_personalizada_define_el_reparto(datos_plan):
 
 
 def test_rn_11_las_marcas_foco_dejan_el_residual_a_las_demas(datos_plan):
-    op = s.RedistribuirMarcas(tipo="redistribuir_marcas", periodo="ano", focos={"Marca A": 2000}, total_linea=5000)
+    op = s.RedistribuirMarcas(tipo="redistribuir_marcas", periodo="ano", focos=[{"mercado": "M1", "marca": "Marca A", "cifra": 2000}], total_linea=5000)
 
     b = bloque(datos_plan, [op])
 
@@ -187,7 +190,7 @@ def test_rn_11_las_marcas_foco_dejan_el_residual_a_las_demas(datos_plan):
 
 
 def test_rn_12_marcas_foco_que_superan_el_total_linea_se_rechazan(datos_plan):
-    op = s.RedistribuirMarcas(tipo="redistribuir_marcas", periodo="ano", focos={"Marca A": 6000}, total_linea=5000)
+    op = s.RedistribuirMarcas(tipo="redistribuir_marcas", periodo="ano", focos=[{"mercado": "M1", "marca": "Marca A", "cifra": 6000}], total_linea=5000)
 
     with pytest.raises(service.ContradiccionError, match="superan el total línea"):
         bloque(datos_plan, [op])
@@ -212,7 +215,7 @@ def test_rn_13_la_participacion_agregada_cuadra_con_la_curva_del_mercado(datos_p
 
 def test_rn_02_cambiar_el_modo_conserva_la_cifra_y_cambia_que_se_mantiene(datos_plan):
     ops = [fijar("participacion", "Marca A", {1: 0.12}),
-           s.CambiarModo(tipo="cambiar_modo", entidad="Marca A", deriva="participacion", meses=[1])]
+           s.CambiarModo(tipo="cambiar_modo", mercado="M1", entidad="Marca A", deriva="participacion", meses=[1])]
 
     antes = fila(bloque(datos_plan, ops), "marca|Marca A|evacuacion").valores[0]
     despues = bloque(datos_plan, [*ops, fijar("mercado", "M1", {1: 2000})])
@@ -224,7 +227,7 @@ def test_rn_02_cambiar_el_modo_conserva_la_cifra_y_cambia_que_se_mantiene(datos_
 
 def test_una_restriccion_superada_por_otra_operacion_no_se_aplica(datos_plan):
     ops = [restriccion("participacion", "Marca A", "ano", 0.2),
-           s.RedistribuirMarcas(tipo="redistribuir_marcas", periodo="ano", focos={"Marca A": 2000}, total_linea=5000)]
+           s.RedistribuirMarcas(tipo="redistribuir_marcas", periodo="ano", focos=[{"mercado": "M1", "marca": "Marca A", "cifra": 2000}], total_linea=5000)]
 
     assert fila(bloque(datos_plan, ops), "marca|Marca A|evacuacion").totales["ano"] == pytest.approx(2000)
 
@@ -237,7 +240,7 @@ def test_liberar_una_celda_vuelve_al_valor_calculado(datos_plan):
 
 
 def test_rn_17_alerta_cuando_los_dias_salen_del_rango_historico(datos_plan):
-    b = bloque(datos_plan, [s.RegistrarEvento(tipo="registrar_evento", entidad="Marca A", mes=1, nombre="Llenado", monto=500)])
+    b = bloque(datos_plan, [s.RegistrarEvento(tipo="registrar_evento", mercado="M1", entidad="Marca A", mes=1, nombre="Llenado", monto=500)])
 
     assert any(a.marca == "Marca A" and a.mes == 1 for a in b.alertas)
 
@@ -277,7 +280,7 @@ def test_la_simulacion_lista_el_antes_y_el_despues_sin_cambiar_el_plan(datos_pla
 
 
 def test_una_simulacion_contradictoria_vuelve_invalida(datos_plan):
-    op = s.RedistribuirMarcas(tipo="redistribuir_marcas", periodo="ano", focos={"Marca A": 6000}, total_linea=5000)
+    op = s.RedistribuirMarcas(tipo="redistribuir_marcas", periodo="ano", focos=[{"mercado": "M1", "marca": "Marca A", "cifra": 6000}], total_linea=5000)
 
     simulacion = service.simular(datos_plan, CTX, [], [op])
 
@@ -287,7 +290,7 @@ def test_una_simulacion_contradictoria_vuelve_invalida(datos_plan):
 
 def test_el_puente_de_colocacion_cuadra_del_forecast_al_plan(datos_plan):
     ops = [fijar("mercado", "M1", {1: 1500}), fijar("participacion", "Marca B", {2: 0.25}), fijar("cobertura", "Marca A", {3: 1.3}),
-           s.RegistrarEvento(tipo="registrar_evento", entidad="Marca C", mes=4, nombre="Llenado", monto=40)]
+           s.RegistrarEvento(tipo="registrar_evento", mercado="M2", entidad="Marca C", mes=4, nombre="Llenado", monto=40)]
     grafico = service.tablero(datos_plan, CTX, ops, "puente_colocacion", None)
 
     inicio, *efectos, fin = grafico.series[0].valores

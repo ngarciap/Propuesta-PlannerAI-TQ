@@ -78,6 +78,24 @@ describe('SoMovilPage', () => {
         expect(screen.queryByTestId('somovil-nueva_1-m1-input')).not.toBeInTheDocument();
     });
 
+    it('RN-166 un mercado en varias líneas pide la línea para planear', async () => {
+        vi.mocked(planeacionService.soMovil).mockImplementation((s) => Promise.resolve({ ...informe(s), linea_del_mercado: null, editable: false }));
+        render(<SoMovilPage />);
+
+        expect(await screen.findByTestId('somovil-estado-edicion')).toHaveTextContent('Dolor y fiebre está en varias líneas: elija la línea para planear.');
+    });
+
+    it('RN-166 mientras llega la respuesta no dice que el mercado está en varias líneas', async () => {
+        render(<SoMovilPage />);
+        await userEvent.selectOptions(await screen.findByTestId('somovil-mercado'), '');
+        await waitFor(() => expect(ultimaSolicitud()).toMatchObject({ mercado: null }));
+        vi.mocked(planeacionService.soMovil).mockReturnValue(new Promise(() => {}));
+        await userEvent.selectOptions(screen.getByTestId('somovil-mercado'), 'Antigripales');
+
+        expect(ultimaSolicitud()).toMatchObject({ mercado: 'Antigripales' });
+        expect(screen.getByTestId('somovil-estado-edicion')).not.toHaveTextContent('varias líneas');
+    });
+
     it('CA-09-03 digitar un mes del año siguiente lo fija en el plan de mercado de PAN-01', async () => {
         await filtrarMercado();
         await digitarEnero('999');
@@ -195,7 +213,7 @@ describe('SoMovilPage', () => {
             await digitar(`${PARTICIPACION}-m1`, '15,5');
 
             await waitFor(() => expect(operaciones()).toEqual([
-                { tipo: 'fijar_celdas', variable: 'participacion', entidad: 'Marca A', valores: { 1: 0.155 } },
+                { tipo: 'fijar_celdas', variable: 'participacion', mercado: 'Dolor y fiebre', entidad: 'Marca A', valores: { 1: 0.155 } },
             ]));
             await waitFor(() => expect(screen.getByTestId(`${PARTICIPACION}-m1`)).toHaveClass('bg-pending-soft'));
             expect(screen.getByTestId('somovil-nueva_1-m1')).not.toHaveClass('bg-pending-soft');

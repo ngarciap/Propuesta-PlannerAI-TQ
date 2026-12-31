@@ -14,7 +14,7 @@ PROPUESTA = {
     "id": 1, "contexto": CONTEXTO, "estado": "aplicada", "version": 0, "compacta": True,
     "propuesta": {
         "titulo": "Marzo en 1.200", "razonamiento": "", "simulacion": {"valida": True, "errores": [], "impactos": []},
-        "operaciones": [{"tipo": "fijar_celdas", "variable": "mercado", "entidad": "Dolor y fiebre", "valores": {"3": 1200.0}, "justificacion": None}],
+        "operaciones": [{"tipo": "fijar_celdas", "variable": "mercado", "mercado": None, "entidad": "Dolor y fiebre", "valores": {"3": 1200.0}, "justificacion": None}],
     },
 }
 

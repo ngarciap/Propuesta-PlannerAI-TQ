@@ -20,7 +20,7 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
   año siguiente ambos coinciden hasta que se digita.
 - **Recuadro del cursor:** lista solo las series con cifra en ese mes o año; si es más alto que la gráfica, se extiende sobre la tabla.
 - **Unidades:** mercado en miles de la unidad de la fuente con un decimal; participación en puntos, sin %.
-- **Edición:** en la tabla, de enero a diciembre del año siguiente: el mercado con un mercado filtrado, y la participación
+- **Edición:** en la tabla, de enero a diciembre del año siguiente: el mercado con un mercado filtrado (y su línea, si está en varias), y la participación
   objetivo con una marca. La evacuación no aparece en esta pantalla: es el resultado del plan y se ve en SO Móvil. Si la evacuación de un mes se digitó en SO
   Móvil, cambiar el mercado de ese mes la mantiene y mueve la participación; digitar la participación la reemplaza. Es el mismo plan de [SO Móvil](so-movil.md) y [Planeación Tabular](espacio-de-planeacion.md), con el mismo
   amarillo, «Guardar», «Deshacer» y aviso ([Guardar y deshacer](guardar-planes.md)). En las cifras la coma es decimal; sin coma, el
