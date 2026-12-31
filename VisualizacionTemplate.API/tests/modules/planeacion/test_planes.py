@@ -1,7 +1,9 @@
 import pytest
+from sqlalchemy import update
 
 from core.database import get_db
 from main import app
+from modules.cargue.models import DimPais
 
 CONTEXTO = {"pais": "Colombia", "linea": "Analgésicos", "tipo_venta": "Comercial", "ano": 2027}
 OPERACION = {"tipo": "fijar_celdas", "variable": "mercado", "entidad": "Dolor y fiebre", "valores": {"1": 99999.0}}
@@ -83,3 +85,22 @@ class TestContraSqlServer:
         self.guardar(plan())
 
         assert self.guardar(plan(version=0)).status_code == 409
+
+    def test_rn_172_un_plan_con_un_nombre_que_no_esta_en_los_datos_no_se_guarda(self):
+        validos = [plan(ano=2098), plan(ano=2099)]
+        antes = self.cliente.get("/api/Planeacion/planes").json()["data"]
+        for malo in ({"pais": "Narnia"}, {"linea": "No existe"}, {"tipo_venta": "No existe"}):
+            respuesta = self.guardar(validos[0], plan(**malo), validos[1])
+
+            assert respuesta.status_code == 400
+            assert "no está en los datos de mercados" in respuesta.json()["message"]
+        assert self.cliente.get("/api/Planeacion/planes").json()["data"] == antes
+
+    def test_rn_172_si_un_cargue_corrige_el_nombre_el_plan_lo_sigue(self, sesion_bd):
+        self.guardar(plan(ano=2098))
+
+        sesion_bd.execute(update(DimPais).where(DimPais.nombre == "Colombia").values(nombre="COLOMBIA"))
+        sesion_bd.expire_all()
+
+        planes = self.cliente.get("/api/Planeacion/planes").json()["data"]
+        assert [p["contexto"]["pais"] for p in planes if p["contexto"]["ano"] == 2098] == ["COLOMBIA"]

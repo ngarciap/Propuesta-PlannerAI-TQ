@@ -72,7 +72,8 @@ def guardar_planes(db: Session, planes: list[s.PlanGuardado]) -> list[s.PlanGuar
         fila = db.scalars(
             select(Plan)
             .where(Plan.pais == c.pais, Plan.linea == c.linea, Plan.tipo_venta == c.tipo_venta, Plan.ano == c.ano)
-            .with_for_update()
+            .with_for_update(),
+            execution_options={"autoflush": False},
         ).one_or_none()
         if (fila.version if fila else 0) != plan.version:
             db.rollback()
@@ -89,6 +90,8 @@ def guardar_planes(db: Session, planes: list[s.PlanGuardado]) -> list[s.PlanGuar
         db.commit()
     except IntegrityError as e:
         db.rollback()
+        if "FK_PLANES_" in str(e.orig):
+            raise ContextoInvalido("El país, la línea o el tipo de venta de un plan no está en los datos de mercados.") from e
         raise PlanDesactualizado("Otro usuario guardó el mismo plan al mismo tiempo: recargue la página para ver lo guardado.") from e
     return [_plan_guardado(fila) for fila in filas]
 

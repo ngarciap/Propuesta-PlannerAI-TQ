@@ -43,6 +43,10 @@ Lo que se dice de SO Móvil aplica igual a la [Gráfica](grafica.md).
   distinta de la guardada responde 409; el mismo plan dos veces en una solicitud, 400. Sin base configurada, ambos responden 503.
 - Tabla `PLANES`: una fila por país · línea · tipo venta · año (única), `OPERACIONES` en JSON, `VERSION` y las columnas de auditoría
   (quién y cuándo creó y actualizó). Revisión `20261205_d0c62ed755fb_crear_planes`.
+- `PAIS`, `LINEA` y `TIPO_VENTA` son llaves foráneas al `NOMBRE` de `DIM_PAIS`, `DIM_LINEA` y `DIM_TIPO_VENTA`: guardar un plan con un nombre que no está responde
+  400 y no guarda ninguno de los enviados. Si un cargue corrige las mayúsculas de un nombre, el plan lo sigue. Revisión
+  `20261231_4e1e59a7dd32_relacionar_planes_con_dimensiones`, que agrega a las dimensiones los nombres de los planes que ya existían. Los mercados y
+  marcas de `OPERACIONES` no tienen llave.
 - Los endpoints exigen el rol Planner. La base se usa cuando
   `BE_DB_NAME` está configurado (`core/database.hay_base()`).
 

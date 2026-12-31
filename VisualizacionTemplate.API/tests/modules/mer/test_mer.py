@@ -44,6 +44,7 @@ def test_ca_13_01_lee_las_tablas_reales_de_sql_server(cliente_bd):
     assert planes["OPERACIONES"]["tipo"] == "nvarchar(max)"
     assert planes["creadoEn"]["obligatoria"] is False
     assert isinstance(tablas["PLANES"]["filas"], int)
+    assert [planes[c]["referencia"] for c in ("PAIS", "LINEA", "TIPO_VENTA")] == ["DIM_PAIS.NOMBRE", "DIM_LINEA.NOMBRE", "DIM_TIPO_VENTA.NOMBRE"]
     marca = {c["nombre"]: c["referencia"] for c in tablas["FACT_MARCA"]["columnas"]}
     assert (marca["LINEA_ID"], marca["MERCADO_ID"], marca["MARCA_ID"]) == ("DIM_LINEA.ID", "DIM_MERCADO.ID", "DIM_MARCA.ID")
 

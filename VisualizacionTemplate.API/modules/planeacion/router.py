@@ -83,7 +83,7 @@ def planes(db: Session = Depends(_sesion)):
 @router.put("/planes", response_model=ApiResponse[list[s.PlanGuardado]])
 def guardar_planes(solicitud: s.SolicitudGuardarPlanes, db: Session = Depends(_sesion)):
     try:
-        guardados = service.guardar_planes(db, solicitud.planes)
+        guardados = _ejecutar(service.guardar_planes, db, solicitud.planes)
     except service.PlanDesactualizado as e:
         raise HTTPException(status_code=409, detail=str(e))
     return ApiResponse.ok(data=guardados, message="Planes guardados.")

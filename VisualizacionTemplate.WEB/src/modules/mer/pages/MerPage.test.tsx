@@ -12,7 +12,7 @@ const ESQUEMA: Esquema = {
     tablas: [{
         nombre: 'DETALLE', filas: 1200,
         columnas: [columna('ID', { es_pk: true, obligatoria: true }), columna('PLAN_ID', { referencia: 'PLANES.ID', obligatoria: true }), columna('NOTA')],
-    }],
+    }, { nombre: 'PLANES', filas: 1, columnas: [columna('ID', { es_pk: true })] }],
 };
 
 describe('MerPage', () => {
@@ -29,6 +29,32 @@ describe('MerPage', () => {
         expect(foranea).toHaveTextContent('→ PLANES.ID');
         expect(within(foranea).getByLabelText('Obligatoria')).toBeInTheDocument();
         expect(within(tabla.getByTestId('mer-columna-NOTA')).queryByRole('img')).not.toBeInTheDocument();
+    });
+
+    it('CA-13-04 RN-163 dibuja una flecha por llave foránea y nombra las tablas sin relaciones', async () => {
+        const dimension = (nombre: string) => ({ nombre, filas: 1, columnas: [columna('ID', { es_pk: true }), columna('NOMBRE')] });
+        vi.spyOn(merService, 'obtenerEsquema').mockResolvedValue({ tablas: [
+            dimension('DIM_PAIS'), dimension('SUELTA'),
+            { nombre: 'FACT', filas: 1, columnas: [columna('PAIS_ID', { referencia: 'DIM_PAIS.ID' }), columna('PADRE_ID', { referencia: 'FACT.PAIS_ID' })] },
+            { nombre: 'PLANES', filas: 1, columnas: [columna('PAIS', { referencia: 'DIM_PAIS.NOMBRE' }), columna('ANO')] },
+        ] });
+        render(<MerPage />);
+
+        const diagrama = within(await screen.findByTestId('mer-diagrama'));
+        expect(diagrama.getAllByTestId(/^mer-relacion-/).map((r) => r.querySelector('title')?.textContent)).toEqual([
+            'FACT.PAIS_ID → DIM_PAIS.ID', 'FACT.PADRE_ID → FACT.PAIS_ID', 'PLANES.PAIS → DIM_PAIS.NOMBRE',
+        ]);
+        expect(diagrama.getByRole('img').innerHTML).not.toContain('NaN');
+        expect(diagrama.queryByText('ANO')).not.toBeInTheDocument();
+        expect(diagrama.getByTestId('mer-sin-relaciones')).toHaveTextContent('Sin relaciones: SUELTA.');
+    });
+
+    it('RN-163 sin llaves foráneas no dibuja el diagrama', async () => {
+        vi.spyOn(merService, 'obtenerEsquema').mockResolvedValue({ tablas: [{ nombre: 'SUELTA', filas: 0, columnas: [columna('ID')] }] });
+        render(<MerPage />);
+
+        expect(await screen.findByTestId('mer-sin-relaciones')).toHaveTextContent('SUELTA');
+        expect(screen.queryByRole('img', { name: /Diagrama/ })).not.toBeInTheDocument();
     });
 
     it('CA-13-02 sin SQL Server lo avisa', async () => {

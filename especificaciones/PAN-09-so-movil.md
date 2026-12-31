@@ -25,6 +25,7 @@ ado: pendiente
 - **RN-86** 🟩 Se digitan los meses estimados del año en curso (RN-126) y el año siguiente; los meses con real son de lectura.
 - **RN-130** 🟩 El estimado digitado es uno solo y se ve en todos los escenarios. Un mes estimado sin cifra digitada muestra la del escenario elegido, y al borrar la cifra vuelve a ella.
 - **RN-131** 🟩 El real manda: cuando llega el real de un mes, reemplaza lo digitado. La cifra digitada queda guardada y solo reaparece si el corte retrocede — porque los estimados se van repisando con el dato real.
+- **RN-172** 🟩 Un plan solo se guarda si su país, su línea y su tipo de venta están en los datos de mercados — porque un plan suelto no se podría calcular.
 - **RN-132** 🟩 En SO Móvil y la Gráfica se digita con el teclado como en Excel: Enter confirma y abre el mes siguiente (Shift+Enter, el anterior), las flechas pasan a la celda vecina y Ctrl+C y Ctrl+V copian la cifra de una celda a otra, tal como se ve — porque el Planner digita muchos meses seguidos.
 
 ## Filtros
@@ -88,6 +89,7 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 - Cifra negativa o que no es un número → la celda queda en rojo y no se guarda; no deja rastro.
 - El mes recibió su real con la pantalla abierta → se lee que está cerrado, la cifra se descarta y la celda muestra el real.
 - El motor rechaza la cifra → se muestra su motivo y el plan queda como estaba; no deja rastro.
+- El país, la línea o el tipo de venta no está en los datos de mercados (RN-172) → se lee el motivo y no se guarda ninguno de los planes enviados.
 - Otro Planner guardó el mismo plan antes → se lee que el plan cambió y que debe recargar; no se guarda nada y lo digitado sigue en amarillo (RN-95).
 **Captura:** `planeacion-somovil-proyeccion`
 
@@ -155,3 +157,4 @@ Columnas visibles, en el orden del libro: año−5 a año−1 (real); PPTO del a
 | 0.17 | 2026-12-28 | «Planeación Tabla» pasa a llamarse «Planeación Tabular» | Pedido del Planner | — | Líder del proyecto |
 | 0.18 | 2026-12-28 | Filtros compartidos también con la Tabla (RN-121) y paso a ella sin guardar (RN-101); CA-09-16 ajustado y CA-09-34 | Pedido del Planner | — | Líder del proyecto |
 | 0.19 | 2026-12-31 | Mercado en varias líneas (RN-166): CA-09-35 | Decisión del negocio (ADR 0010) | — | Líder del proyecto |
+| 0.20 | 2026-12-31 | RN-172: el plan se relaciona con los datos de mercados | Pedido del usuario | — | Líder del proyecto |

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../../../components/Common/Icon';
 import { merService } from '../services/merService';
+import { Diagrama } from './Diagrama';
 import type { Columna, Esquema, Tabla } from '../types/mer.types';
 
 function FilaColumna({ columna }: { columna: Columna }) {
@@ -59,7 +60,7 @@ export default function MerPage() {
             <div className="flex flex-wrap items-end justify-between gap-3 border-b border-gray-soft pb-4">
                 <div>
                     <h1 className="text-3xl font-extrabold text-gray-fore tracking-tight">MER de la App</h1>
-                    <p className="text-gray mt-1">Tablas y columnas leídas de los datos que usa la aplicación en este ambiente.</p>
+                    <p className="text-gray mt-1">Tablas, columnas y relaciones leídas de los datos que usa la aplicación en este ambiente.</p>
                 </div>
                 <button type="button" data-testid="mer-recargar" onClick={recargar} disabled={cargando}
                     className="flex items-center gap-1 rounded-md bg-primary px-3 py-1 text-sm text-white disabled:opacity-40">
@@ -69,6 +70,7 @@ export default function MerPage() {
             {error && <p role="alert" data-testid="mer-error" className="rounded-lg bg-error-soft px-4 py-2 text-sm text-error-fore">{error}</p>}
             {esquema && (
                 <>
+                    {esquema.tablas && <Diagrama tablas={esquema.tablas} />}
                     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray">
                         <span><Icon name="key" size={14} aria-hidden className="align-middle text-warning" /> Llave primaria</span>
                         <span><Icon name="link" size={14} aria-hidden className="align-middle text-primary" /> Llave foránea</span>
