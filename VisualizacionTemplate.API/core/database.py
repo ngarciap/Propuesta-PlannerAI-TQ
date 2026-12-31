@@ -32,7 +32,7 @@ def cadena_conexion(base: Optional[str] = None) -> str:
 
 
 def hay_base() -> bool:
-    """En FASE MOCK los cálculos leen el Parquet, pero los planes guardados viven en SQL Server si hay una base configurada."""
+    """Basta BE_DB_NAME: con BACK_MOCK y sin ella la API arranca, pero sin datos de planeación."""
     return settings.BE_USE_MOCK != "BACK_MOCK" or bool(settings.BE_DB_NAME)
 
 

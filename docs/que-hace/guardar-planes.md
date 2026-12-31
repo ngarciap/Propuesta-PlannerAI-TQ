@@ -43,12 +43,13 @@ Lo que se dice de SO Móvil aplica igual a la [Gráfica](grafica.md).
   distinta de la guardada responde 409; el mismo plan dos veces en una solicitud, 400. Sin base configurada, ambos responden 503.
 - Tabla `PLANES`: una fila por país · línea · tipo venta · año (única), `OPERACIONES` en JSON, `VERSION` y las columnas de auditoría
   (quién y cuándo creó y actualizó). Revisión `20261205_d0c62ed755fb_crear_planes`.
-- Los endpoints exigen el rol Planner y, como el resto de la planeación, solo existen con `BE_USE_MOCK=BACK_MOCK`. La base se usa cuando
+- Los endpoints exigen el rol Planner. La base se usa cuando
   `BE_DB_NAME` está configurado (`core/database.hay_base()`).
 
 - Al arrancar, después de las migraciones, la API completa el `mercado` de las operaciones de marca guardadas sin él, en `PLANES` y en las
   propuestas de `CONVERSACIONES` (`modules/planeacion/conversion.py`). Repetirlo no cambia nada y no sube la versión. Si la marca no está en
-  un único mercado de la línea, deja el plan o el chat igual y lo registra como error. Un plan o un chat que no cumple el esquema vigente no se muestra.
+  un único mercado de la línea, deja el plan o el chat igual y lo registra como error. Sin datos de mercados cargados no convierte nada:
+  después del primer cargue hay que reiniciar la API. Un plan o un chat que no cumple el esquema vigente no se muestra.
 
 ## Dudas
 

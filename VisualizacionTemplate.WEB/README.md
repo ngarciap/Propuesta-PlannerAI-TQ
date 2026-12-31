@@ -248,8 +248,7 @@ src/
 │   ├── repository/     # BaseRepository<T> — capa HTTP genérica (CRUD)
 │   └── service/        # BaseService<T> — orquestación de lógica de negocio
 ├── modules/            # Módulos de negocio (ver patrón abajo)
-│   ├── healthcheck/    # types/ services/ pages/
-│   └── parquet_upload/ # types/ services/
+│   └── healthcheck/    # types/ services/ pages/
 ├── pages/              # AccessDenied, AuthCallback, LoggedOut
 ├── shared/             # services/api.helper.ts, constants, hooks, types
 ├── App.tsx             # Definición de rutas

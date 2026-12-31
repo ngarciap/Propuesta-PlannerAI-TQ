@@ -13,7 +13,6 @@ const ESQUEMA: Esquema = {
         nombre: 'DETALLE', filas: 1200,
         columnas: [columna('ID', { es_pk: true, obligatoria: true }), columna('PLAN_ID', { referencia: 'PLANES.ID', obligatoria: true }), columna('NOTA')],
     }],
-    base_plana: { nombre: 'base_plana.parquet', filas: 10, columnas: [columna('mercado_real', { tipo: 'double' })] },
 };
 
 describe('MerPage', () => {
@@ -30,26 +29,23 @@ describe('MerPage', () => {
         expect(foranea).toHaveTextContent('→ PLANES.ID');
         expect(within(foranea).getByLabelText('Obligatoria')).toBeInTheDocument();
         expect(within(tabla.getByTestId('mer-columna-NOTA')).queryByRole('img')).not.toBeInTheDocument();
-        expect(screen.getByTestId('mer-base-plana')).toHaveTextContent('mercado_realdouble');
     });
 
-    it('CA-13-02 sin SQL Server lo avisa y muestra la base plana', async () => {
-        vi.spyOn(merService, 'obtenerEsquema').mockResolvedValue({ ...ESQUEMA, tablas: null });
+    it('CA-13-02 sin SQL Server lo avisa', async () => {
+        vi.spyOn(merService, 'obtenerEsquema').mockResolvedValue({ tablas: null });
         render(<MerPage />);
 
         expect(await screen.findByTestId('mer-sin-sql')).toBeInTheDocument();
-        expect(screen.getByTestId('mer-tabla-base_plana.parquet')).toBeInTheDocument();
     });
 
     it('tras un error, Recargar vuelve a consultar', async () => {
-        vi.spyOn(merService, 'obtenerEsquema').mockRejectedValueOnce(new Error('Sin conexión')).mockResolvedValue({ ...ESQUEMA, base_plana: null });
+        vi.spyOn(merService, 'obtenerEsquema').mockRejectedValueOnce(new Error('Sin conexión')).mockResolvedValue(ESQUEMA);
         render(<MerPage />);
 
         expect(await screen.findByRole('alert')).toHaveTextContent('Sin conexión');
         await userEvent.click(screen.getByTestId('mer-recargar'));
 
         expect(await screen.findByTestId('mer-tabla-DETALLE')).toBeInTheDocument();
-        expect(screen.getByTestId('mer-sin-base-plana')).toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 });

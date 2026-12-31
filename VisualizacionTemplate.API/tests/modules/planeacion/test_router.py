@@ -1,7 +1,7 @@
 CONTEXTO = {"pais": "Colombia", "linea": "Analgésicos", "tipo_venta": "Comercial", "ano": 2027}
 
 
-def test_el_planner_recalcula_el_plan(cliente, parquet_plan):
+def test_el_planner_recalcula_el_plan(cliente, con_datos):
     respuesta = cliente.post("/api/Planeacion/calcular", json={
         "contexto": CONTEXTO,
         "operaciones": [{"tipo": "fijar_celdas", "variable": "participacion", "mercado": "M1", "entidad": "Marca A", "valores": {"1": 0.125}}],
@@ -12,7 +12,7 @@ def test_el_planner_recalcula_el_plan(cliente, parquet_plan):
     assert filas["marca|Marca A|evacuacion"]["valores"][0] == 125
 
 
-def test_contextos_lista_paises_lineas_tipos_venta_y_anos(cliente, parquet_plan):
+def test_contextos_lista_paises_lineas_tipos_venta_y_anos(cliente, con_datos):
     datos = cliente.get("/api/Planeacion/contextos").json()["data"]
 
     assert datos == {
@@ -25,7 +25,7 @@ def test_contextos_lista_paises_lineas_tipos_venta_y_anos(cliente, parquet_plan)
     }
 
 
-def test_una_contradiccion_responde_422_con_el_motivo(cliente, parquet_plan):
+def test_una_contradiccion_responde_422_con_el_motivo(cliente, con_datos):
     respuesta = cliente.post("/api/Planeacion/calcular", json={
         "contexto": CONTEXTO,
         "operaciones": [{"tipo": "redistribuir_marcas", "periodo": "ano", "focos": [{"mercado": "M1", "marca": "Marca A", "cifra": 6000}], "total_linea": 5000}],
@@ -35,19 +35,19 @@ def test_una_contradiccion_responde_422_con_el_motivo(cliente, parquet_plan):
     assert "superan el total línea" in respuesta.json()["message"]
 
 
-def test_un_contexto_sin_datos_responde_400(cliente, parquet_plan):
+def test_un_contexto_sin_datos_responde_400(cliente, con_datos):
     respuesta = cliente.post("/api/Planeacion/calcular", json={"contexto": {**CONTEXTO, "pais": "Perú"}})
 
     assert respuesta.status_code == 400
 
 
-def test_una_operacion_desconocida_se_rechaza_en_la_frontera(cliente, parquet_plan):
+def test_una_operacion_desconocida_se_rechaza_en_la_frontera(cliente, con_datos):
     respuesta = cliente.post("/api/Planeacion/calcular", json={"contexto": CONTEXTO, "operaciones": [{"tipo": "borrar_todo"}]})
 
     assert respuesta.status_code == 400
 
 
-def test_simular_y_tablero_responden(cliente, parquet_plan):
+def test_simular_y_tablero_responden(cliente, con_datos):
     propuesta = [{"tipo": "registrar_evento", "mercado": "M1", "entidad": "Marca A", "mes": 2, "nombre": "Llenado", "monto": 50}]
 
     simulacion = cliente.post("/api/Planeacion/simular", json={"contexto": CONTEXTO, "propuesta": propuesta})
@@ -57,18 +57,17 @@ def test_simular_y_tablero_responden(cliente, parquet_plan):
     assert tablero.json()["data"]["vista"] == "inventario"
 
 
-def test_sin_rol_planner_responde_403(cliente_admin, parquet_plan):
+def test_sin_rol_planner_responde_403(cliente_admin, con_datos):
     assert cliente_admin.post("/api/Planeacion/calcular", json={"contexto": CONTEXTO}).status_code == 403
 
 
-def test_sin_datos_cargados_responde_404(cliente, monkeypatch, tmp_path):
-    from core.config import settings
-    monkeypatch.setattr(settings, "BE_PARQUET_DIR", str(tmp_path))
+def test_sin_base_configurada_responde_503(cliente):
+    respuesta = cliente.get("/api/Planeacion/contextos")
 
-    assert cliente.get("/api/Planeacion/contextos").status_code == 404
+    assert respuesta.status_code == 503 and "No hay una base de datos configurada" in respuesta.json()["message"]
 
 
-def test_la_viabilidad_responde_con_veredicto_y_rechaza_una_participacion_imposible(cliente, parquet_plan):
+def test_la_viabilidad_responde_con_veredicto_y_rechaza_una_participacion_imposible(cliente, con_datos):
     filtros = {"pais": "Colombia", "tipo_venta": "Comercial", "linea": "Analgésicos", "mercado": "M1", "marca": "Marca A"}
 
     bien = cliente.post("/api/Planeacion/viabilidad", json=filtros)
@@ -82,5 +81,5 @@ def test_la_viabilidad_responde_con_veredicto_y_rechaza_una_participacion_imposi
     assert (imposible.status_code, contradiccion.status_code) == (400, 422)
 
 
-def test_la_viabilidad_exige_el_rol_planner(cliente_admin, parquet_plan):
+def test_la_viabilidad_exige_el_rol_planner(cliente_admin, con_datos):
     assert cliente_admin.post("/api/Planeacion/viabilidad", json={"pais": "Colombia", "tipo_venta": "Comercial"}).status_code == 403

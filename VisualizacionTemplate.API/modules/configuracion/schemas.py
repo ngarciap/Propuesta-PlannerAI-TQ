@@ -9,7 +9,6 @@ class Corte(BaseModel):
     ultimo_real: str
     disponibles: list[str]
     version: int
-    se_puede_guardar: bool
     actualizado_por: str | None = None
     actualizado_en: datetime | None = None
 

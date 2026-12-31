@@ -1,14 +1,10 @@
 import argparse
 import sys
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-RAIZ = Path(__file__).resolve().parents[1]
-API = next((p for p in sorted(RAIZ.glob("*.API")) if p.is_dir()), RAIZ / "API")
-DESTINO = API / "data" / "parquet" / "data" / "base_plana.parquet"
-MODELO = "parquet"
+MODELO = "sql"
 SEMILLA = 2026
 SERVIDORES_LOCALES = ("localhost", "127.0.0.1")
 ULTIMO_MES = "2026-10"
@@ -129,11 +125,6 @@ def generar(semilla: int = SEMILLA, meses_historia: int = 70) -> pd.DataFrame:
     return pd.DataFrame(filas, columns=COLUMNAS)
 
 
-def reiniciar(conexion) -> None:
-    for tabla in ("PLANES", "CORTE_REALES", "CONVERSACIONES"):
-        conexion.cursor().execute(f"DELETE FROM {tabla}")
-
-
 def cargar_en_sql(datos: pd.DataFrame) -> None:
     from entorno_demo import importar_api
 
@@ -154,21 +145,23 @@ def cargar_en_sql(datos: pd.DataFrame) -> None:
           f"cifras de marca sin mercado: {resumen.marcas_sin_mercado}.")
 
 
+def reiniciar(conexion) -> None:
+    for tabla in ("PLANES", "CORTE_REALES", "CONVERSACIONES"):
+        conexion.cursor().execute(f"DELETE FROM {tabla}")
+    cargar_en_sql(generar())
+
+
+def filas(semilla: int) -> list[tuple[str, pd.DataFrame]]:
+    # El cargue de la API asigna los identificadores: no quedan tablas por sembrar una a una.
+    cargar_en_sql(generar(semilla))
+    return []
+
+
 def main(argumentos: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Deja los datos sintéticos de demostración donde los lee el API en BACK_MOCK")
-    parser.add_argument("--destino", type=Path, default=DESTINO, help="Archivo Parquet de salida")
+    parser = argparse.ArgumentParser(description="Reemplaza los datos de mercados del SQL Server local por los sintéticos de demostración")
     parser.add_argument("--semilla", type=int, default=SEMILLA)
-    parser.add_argument("--sql", action="store_true", help="Reemplaza los datos de mercados del SQL Server local en lugar de escribir el Parquet")
-    opciones = parser.parse_args(argumentos)
-
-    datos = generar(opciones.semilla)
-    if opciones.sql:
-        cargar_en_sql(datos)
-        return 0
-    opciones.destino.parent.mkdir(parents=True, exist_ok=True)
-    datos.to_parquet(opciones.destino, index=False, engine="pyarrow")
-    print(f"{len(datos)} filas sintéticas en {opciones.destino}")
+    cargar_en_sql(generar(parser.parse_args(argumentos).semilla))
     return 0
 
 

@@ -98,7 +98,7 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
   local) y `BE_LLM_TIMEOUT` (`.env.example`). Hoy usa una cuenta propia, solo con datos sintéticos.
 - En el navegador, `AsistenteProvider` (dentro de `PlanesProvider`) guarda el contexto activo, los chats con sus propuestas y los gráficos
   fijados. `pages/useChats.ts` los carga al abrir la aplicación y guarda cada cambio, en orden; `components/Layout/ListaChats.tsx` es la lista del menú. Las pantallas publican su contexto con `usePublicarContexto`; Planeación y SO Móvil se recalculan cuando cambia el plan.
-- El endpoint exige el rol Planner y solo existe con `BE_USE_MOCK=BACK_MOCK`.
+- El endpoint exige el rol Planner.
 - `pages/useConversacion.tsx`, montado en `App.tsx` por encima de las pantallas, lleva la conversación por voz y aplica la navegación;
   `components/Layout/BotonAsistente.tsx` y `BarraVoz.tsx` son el botón y la barra.
 - Pruebas: `tests/modules/asistente/` con un proveedor falso por agente, `PanelAsistente.test.tsx`, `useConversacion.test.tsx`, `useChats.test.tsx`, `test_conversaciones.py`, `tests/e2e/chats.spec.ts`, `so-movil.spec.ts` y `navegacion-voz.spec.ts` con

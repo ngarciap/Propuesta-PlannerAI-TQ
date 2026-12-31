@@ -5,7 +5,7 @@ Este proyecto es el backend de referencia para módulos de visualización BI del
 ## Requisitos previos
 
 - Python 3.12, la misma versión en local, App Service y on-prem
-- SQL Server con ODBC Driver 18 (solo en modo `BACK_DB` — FASE DESA)
+- SQL Server con ODBC Driver 18
 
 ## Configuración del Proyecto
 
@@ -45,7 +45,7 @@ comandos: usa los certificados que confía Windows en vez de los propios de `uv`
 3. **Configurar las variables de entorno**:
    Crea el archivo `.env.local` en la raíz de `<Proyecto>.API/` (ignorado por git):
    ```ini
-   # Fuente de datos: BACK_MOCK (sin BD, FASE MOCK) o BACK_DB (SQL Server, FASE DESA)
+   # Con BE_DB_NAME y sus credenciales la API usa SQL Server; sin ellas arranca, pero no hay planeación
    BE_USE_MOCK=BACK_MOCK
 
    # Desactiva la validación JWT en local
@@ -56,10 +56,6 @@ comandos: usa los certificados que confía Windows en vez de los propios de `uv`
 
    # Origen del frontend permitido por CORS
    BE_CORS_ORIGIN=http://localhost:4200
-
-   # Directorio para almacenar los Parquet de bases planas (FASE MOCK)
-   # En servidor Linux usar ruta absoluta: /data/parquet
-   BE_PARQUET_DIR=./data/parquet
    ```
    > El archivo `.env` contiene placeholders `#{...}#` que Azure DevOps inyecta en pipeline.
    > `.env.local` los sobreescribe localmente — **nunca commitear valores reales**.
@@ -97,13 +93,12 @@ ejecuta `pip install -r requirements.txt` sobre Python 3.12 (Bullseye). Puntos c
    WEBSITES_PORT = 8001
    ```
 
-2. **Driver ODBC (solo `BACK_DB`)**: `core/database.py` usa
+2. **Driver ODBC**: `core/database.py` usa
    `DRIVER={ODBC Driver 18 for SQL Server}`. La imagen de App Service Linux **no
    trae el driver por defecto** — el `pip install pyodbc` funciona (hay wheel), pero
    en tiempo de ejecución fallará la conexión con
    `Can't open lib 'ODBC Driver 18 for SQL Server'`. Instala `msodbcsql18`
-   vía startup script, o cambia a `pymssql` (no requiere driver del SO). En modo
-   `BACK_MOCK` no aplica: no se crea el engine.
+   vía startup script, o cambia a `pymssql` (no requiere driver del SO).
 
 3. **Variables de entorno**: se configuran en el **Variable Group** de Azure DevOps,
    que reemplaza los placeholders `#{...}#` de `.env` durante el pipeline.
@@ -113,7 +108,7 @@ ejecuta `pip install -r requirements.txt` sobre Python 3.12 (Bullseye). Puntos c
    compilados para ella (pandas 3, numpy 2.5) y con otra versión el App Service no
    logra instalarlos al arrancar.
 
-5. **Permisos de la cuenta de la base**: con `BACK_DB`, el API aplica las migraciones
+5. **Permisos de la cuenta de la base**: el API aplica las migraciones
    de Alembic al arrancar con `BE_DB_USER`, así que esa cuenta necesita lectura,
    escritura y **DDL** sobre la base (`database/migrations/README.md`). Si la política
    del ambiente no lo permite, hay que acordar con DevOps migrar desde el pipeline con
@@ -121,8 +116,10 @@ ejecuta `pip install -r requirements.txt` sobre Python 3.12 (Bullseye). Puntos c
 
 ## Modos de Datos (`BE_USE_MOCK`)
 
-- `BACK_MOCK` **(FASE MOCK)**: El backend sirve datos desde archivos **Parquet** generados a partir de bases planas (Excel/CSV) subidas por el frontend. No requiere base de datos. Los Parquet se almacenan en `BE_PARQUET_DIR`.
-- `BACK_DB` **(FASE DESA)**: Conecta a SQL Server Azure mediante SQLAlchemy + pyodbc. Los cálculos se ejecutan server-side y el frontend solo recibe KPIs computados.
+- `BACK_MOCK`: la API usa SQL Server si `BE_DB_NAME` está configurado. Sin él arranca, pero la planeación responde 503.
+- `BACK_DB`: la base es obligatoria.
+
+Las cifras salen siempre de SQL Server y se calculan en memoria (`docs/adr/0010`).
 
 ## Módulos y endpoints incluidos
 
@@ -131,7 +128,7 @@ ejecuta `pip install -r requirements.txt` sobre Python 3.12 (Bullseye). Puntos c
 | `GET` | `/health` | No | Solo `{"status": "healthy"}`: no revela el modo ni la autenticación |
 | `GET` | `/api/HealthCheck/ping` | No | Ping público: valida conectividad básica y estado de la BD |
 | `GET` | `/api/HealthCheck/pingauth` | Administrador | Ping autenticado: el JWT, el modo de datos, si la autenticación está desactivada y, si la BD falla, `dbError` con el SQLSTATE y su causa típica |
-| `POST` | `/api/ParquetUpload/cargar-base` | Administrador | Sube base plana (`.xlsx` o `.csv`) y la convierte a Parquet (FASE MOCK) |
+| `POST` | `/api/Cargue` | Administrador | Reemplaza los datos de mercados con un `.xlsx` o `.csv` (`docs/que-hace/datos-de-mercados.md`) |
 
 > Cuando `BE_AUTH_DISABLED=true`, los endpoints autenticados aceptan un usuario
 > de desarrollo simulado sin requerir token real.
@@ -143,7 +140,7 @@ entorno del proceso ganan a los dos. Los placeholders `#{...}#` sin reemplazar s
 
 | Variable | Default | Propósito |
 |---|---|---|
-| `BE_USE_MOCK` | `BACK_MOCK` | `BACK_MOCK` (Parquet, sin BD) o `BACK_DB` (SQL Server) |
+| `BE_USE_MOCK` | `BACK_MOCK` | `BACK_MOCK`: la base es opcional y se usa si hay `BE_DB_NAME`. `BACK_DB`: la base es obligatoria |
 | `BE_AUTH_DISABLED` | `false` | Solo `true` explícito desactiva la validación JWT (solo desarrollo, en `.env.local`) |
 | `BE_AUTH_DISABLED_ROLES` | vacía | Roles del usuario simulado, separados por coma; vacía, todos los de `auth/roles.py` |
 | `BE_JWKS_URI` | — | Endpoint JWKS del IdentityServer (validación RS256) |
@@ -158,7 +155,6 @@ entorno del proceso ganan a los dos. Los placeholders `#{...}#` sin reemplazar s
 | `BE_DOCS_PUBLICOS` | `false` | `true` publica Swagger, ReDoc y `openapi.json` (desarrollo y pruebas, nunca producción) |
 | `BE_LIMITE_GENERAL` / `BE_LIMITE_ESCRITURA` | `300/minute` / `20/minute` | Peticiones por IP: a todo endpoint y a los de carga o proceso pesado (`@limiter.limit`) |
 | `BE_MAX_ARCHIVO_MB` | `20` | Tamaño máximo de un archivo cargado; por encima responde 413 sin leerlo entero |
-| `BE_PARQUET_DIR` | `./data/parquet` | Directorio de Parquet (FASE MOCK). En Linux usar ruta absoluta |
 
 ## Estructura del Código y Guías
 

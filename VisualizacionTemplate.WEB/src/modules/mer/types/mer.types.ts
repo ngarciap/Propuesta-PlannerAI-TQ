@@ -14,5 +14,4 @@ export interface Tabla {
 
 export interface Esquema {
     tablas: Tabla[] | null;
-    base_plana: Tabla | null;
 }

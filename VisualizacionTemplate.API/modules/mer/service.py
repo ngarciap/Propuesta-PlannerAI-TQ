@@ -1,6 +1,3 @@
-import os
-
-import pyarrow.parquet as pq
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import Dialect, Inspector
 from sqlalchemy.orm import Session
@@ -41,16 +38,5 @@ def _tablas_sql(db: Session) -> list[Tabla]:
     return [leer_tabla(inspector, nombre, filas.get(nombre)) for nombre in sorted(inspector.get_table_names())]
 
 
-def _base_plana(ruta: str) -> Tabla | None:
-    if not os.path.exists(ruta):
-        return None
-    metadatos = pq.read_metadata(ruta)
-    return Tabla(nombre=os.path.basename(ruta), filas=metadatos.num_rows,
-                 columnas=[Columna(nombre=c.name, tipo=str(c.type)) for c in metadatos.schema.to_arrow_schema()])
-
-
-def obtener_esquema(db: Session | None, ruta_base_plana: str | None) -> Esquema:
-    return Esquema(
-        tablas=_tablas_sql(db) if db is not None else None,
-        base_plana=_base_plana(ruta_base_plana) if ruta_base_plana else None,
-    )
+def obtener_esquema(db: Session | None) -> Esquema:
+    return Esquema(tablas=_tablas_sql(db) if db is not None else None)

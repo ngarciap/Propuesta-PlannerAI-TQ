@@ -4,7 +4,6 @@ import pytest
 
 from auth import roles
 from auth.jwt_bearer import get_current_user
-from core.config import settings
 from core.database import get_db
 from main import app
 
@@ -21,11 +20,6 @@ PROPUESTA = {
 
 def chat(titulo="Chat", textos=("hola",), propuestas=()):
     return {"titulo": titulo, "mensajes": [{"autor": "planner", "texto": t} for t in textos], "propuestas": list(propuestas)}
-
-
-@pytest.fixture(autouse=True)
-def en_mock(monkeypatch):
-    monkeypatch.setattr(settings, "BE_USE_MOCK", "BACK_MOCK")
 
 
 def test_sin_base_configurada_responde_503(cliente):

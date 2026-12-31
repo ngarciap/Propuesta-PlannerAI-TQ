@@ -2,7 +2,6 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from core.config import settings
 from modules.planeacion import schemas as s
 from modules.planeacion import service
 
@@ -166,12 +165,8 @@ def test_coincide_con_so_movil_en_el_plan(datos):
     assert [som * m for som, m in zip(fila(g, "obj_escenario").mensual[-12:], fila(g, "escenario").mensual[-12:])] == pytest.approx(evacuacion)
 
 
-def test_endpoint_responde_y_rechaza_filtros_invalidos(cliente, monkeypatch, tmp_path):
-    destino = tmp_path / "data" / "base_plana.parquet"
-    destino.parent.mkdir(parents=True)
-    _datos().to_parquet(destino, index=False)
-    monkeypatch.setattr(settings, "BE_PARQUET_DIR", str(tmp_path))
-    monkeypatch.setattr(settings, "BE_USE_MOCK", "BACK_MOCK")
+def test_endpoint_responde_y_rechaza_filtros_invalidos(cliente, con_datos):
+    con_datos(_datos())
     cuerpo = {"pais": "Colombia", "tipo_venta": "Comercial"}
 
     ok = cliente.post("/api/Planeacion/grafica", json=cuerpo)

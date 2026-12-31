@@ -68,14 +68,13 @@ Especificación: PAN-09 y MOD-01 (IND-01 a IND-03, IND-14 a IND-17) en `especifi
 - El plan es el mismo de la cuadrícula: un proveedor de React (`PlanesProvider`, alrededor del layout) lo guarda por contexto, de modo
   que lo guardado aquí aparece en `/planeacion` y viceversa; lo no guardado se descarta al salir de la pantalla, salvo hacia la Gráfica. Lo guardado se carga
   al abrir la aplicación.
-- El endpoint exige el rol Planner y solo existe con `BE_USE_MOCK=BACK_MOCK`. Un mercado que no es de la línea, o una marca
+- El endpoint exige el rol Planner. Un mercado que no es de la línea, o una marca
   que no es del mercado, responde 400.
 
 ## Datos
 
 Usa las columnas `mercado_real`, `mercado_fcst`, `mercado_ppto` y `mercado_rev1` a `mercado_rev4`, y las mismas con el
-prefijo `evacuacion_`, de la base plana de `scripts/datos_demo.py`. Una base generada antes de existir las de evacuación hay que
-volver a generarla con ese script.
+prefijo `evacuacion_`, de los [datos de mercados](datos-de-mercados.md).
 
 ## Dudas
 

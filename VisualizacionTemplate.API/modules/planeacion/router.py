@@ -1,33 +1,30 @@
+from typing import Annotated
+
+import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from auth import roles
 from auth.jwt_bearer import exige_rol
-from core.config import settings
 from core.database import get_db
 from core.response import ApiResponse
-from modules.configuracion.service import leer_base
-from modules.parquet_upload.router import solo_en_mock
+from modules.configuracion.dependencias import datos_de_planeacion
 from modules.planeacion import schemas as s
 from modules.planeacion import service, viabilidad
 
 
 router = APIRouter(
     prefix="/Planeacion", tags=["Planeacion"],
-    dependencies=[Depends(solo_en_mock), Depends(exige_rol(roles.PLANNER))],
+    dependencies=[Depends(exige_rol(roles.PLANNER))],
 )
 
 
-def _datos(db: Session | None):
-    try:
-        return leer_base(settings.BE_PARQUET_DIR, db)
-    except FileNotFoundError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+Datos = Annotated[pd.DataFrame, Depends(datos_de_planeacion)]
 
 
-def _ejecutar(db: Session | None, funcion, *args):
+def _ejecutar(funcion, *args):
     try:
-        return funcion(_datos(db), *args)
+        return funcion(*args)
     except service.ContextoInvalido as e:
         raise HTTPException(status_code=400, detail=str(e))
     except service.ContradiccionError as e:
@@ -35,41 +32,41 @@ def _ejecutar(db: Session | None, funcion, *args):
 
 
 @router.get("/contextos", response_model=ApiResponse[s.Contextos])
-def contextos(db: Session | None = Depends(get_db)):
-    return ApiResponse.ok(data=service.contextos(_datos(db)))
+def contextos(datos: Datos):
+    return ApiResponse.ok(data=service.contextos(datos))
 
 
 @router.post("/calcular", response_model=ApiResponse[s.Bloque])
-def calcular(solicitud: s.SolicitudCalculo, db: Session | None = Depends(get_db)):
-    base, resultado = _ejecutar(db, service.calcular, solicitud.contexto, solicitud.operaciones)
+def calcular(solicitud: s.SolicitudCalculo, datos: Datos):
+    base, resultado = _ejecutar(service.calcular, datos, solicitud.contexto, solicitud.operaciones)
     return ApiResponse.ok(data=service.armar_bloque(base, resultado), message="Plan recalculado.")
 
 
 @router.post("/simular", response_model=ApiResponse[s.Simulacion])
-def simular(solicitud: s.SolicitudSimulacion, db: Session | None = Depends(get_db)):
-    simulacion = _ejecutar(db, service.simular, solicitud.contexto, solicitud.operaciones, solicitud.propuesta)
+def simular(solicitud: s.SolicitudSimulacion, datos: Datos):
+    simulacion = _ejecutar(service.simular, datos, solicitud.contexto, solicitud.operaciones, solicitud.propuesta)
     return ApiResponse.ok(data=simulacion, message="Propuesta simulada.")
 
 
 @router.post("/tablero", response_model=ApiResponse[s.EspecificacionGrafico])
-def tablero(solicitud: s.SolicitudTablero, db: Session | None = Depends(get_db)):
-    grafico = _ejecutar(db, service.tablero, solicitud.contexto, solicitud.operaciones, solicitud.vista, solicitud.entidad)
+def tablero(solicitud: s.SolicitudTablero, datos: Datos):
+    grafico = _ejecutar(service.tablero, datos, solicitud.contexto, solicitud.operaciones, solicitud.vista, solicitud.entidad)
     return ApiResponse.ok(data=grafico)
 
 
 @router.post("/so-movil", response_model=ApiResponse[s.SoMovil])
-def so_movil(solicitud: s.SolicitudSoMovil, db: Session | None = Depends(get_db)):
-    return ApiResponse.ok(data=_ejecutar(db, service.so_movil, solicitud))
+def so_movil(solicitud: s.SolicitudSoMovil, datos: Datos):
+    return ApiResponse.ok(data=_ejecutar(service.so_movil, datos, solicitud))
 
 
 @router.post("/grafica", response_model=ApiResponse[s.Grafica])
-def grafica(solicitud: s.SolicitudSoMovil, db: Session | None = Depends(get_db)):
-    return ApiResponse.ok(data=_ejecutar(db, service.grafica, solicitud))
+def grafica(solicitud: s.SolicitudSoMovil, datos: Datos):
+    return ApiResponse.ok(data=_ejecutar(service.grafica, datos, solicitud))
 
 
 @router.post("/viabilidad", response_model=ApiResponse[s.EvaluacionViabilidad])
-def evaluar_viabilidad(solicitud: s.SolicitudViabilidad, db: Session | None = Depends(get_db)):
-    return ApiResponse.ok(data=_ejecutar(db, viabilidad.evaluar, solicitud))
+def evaluar_viabilidad(solicitud: s.SolicitudViabilidad, datos: Datos):
+    return ApiResponse.ok(data=_ejecutar(viabilidad.evaluar, datos, solicitud))
 
 
 def _sesion(db: Session | None = Depends(get_db)) -> Session:

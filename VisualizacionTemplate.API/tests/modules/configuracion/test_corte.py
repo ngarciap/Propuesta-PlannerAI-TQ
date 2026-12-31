@@ -3,8 +3,9 @@ from sqlalchemy import delete
 
 from auth import roles
 from auth.jwt_bearer import get_current_user
-from core.config import settings
 from main import app
+from modules.cargue.service import cargar
+from modules.configuracion.dependencias import sesion
 from modules.configuracion.models import CorteReales
 from modules.configuracion.service import planes_que_dejarian_de_calcularse
 from modules.planeacion import schemas as p
@@ -51,13 +52,11 @@ def test_aplicar_el_corte_no_borra_el_real_de_la_base(datos):
     assert plan.ultimo_periodo_real(datos) == "2026-10"
 
 
-def test_ca_07_03_en_automatico_el_real_que_llega_reemplaza_su_estimado(parquet_plan, datos):
-    ruta = plan.ruta_base(str(parquet_plan))
+def test_ca_07_03_en_automatico_el_real_que_llega_reemplaza_su_estimado(datos):
     noviembre = datos["periodo"] == "2026-11"
     datos.loc[noviembre, ["mercado_real", "evacuacion_real"]] = [1234.0, 100.0]
-    datos.to_parquet(ruta, index=False)
 
-    base, _ = plan.calcular(plan.leer_base(str(parquet_plan)), p.Contexto(**CONTEXTO), [])
+    base, _ = plan.calcular(datos, p.Contexto(**CONTEXTO), [])
 
     assert base.ultimo_real == "2026-11"
     assert base.merc[0][10] == 1234.0
@@ -85,33 +84,27 @@ def test_un_plan_que_ya_fallaba_no_impide_cambiar_el_corte(datos):
     assert planes_que_dejarian_de_calcularse(abierta, datos, [guardado(total("T3", 2500))]) == []
 
 
-def test_ca_07_01_sin_configurar_el_corte_es_automatico(cliente_admin, parquet_plan):
-    datos = cliente_admin.get(RUTA).json()["data"]
-
-    assert (datos["periodo"], datos["vigente"], datos["ultimo_real"]) == (None, "2026-10", "2026-10")
-    assert datos["disponibles"] == [f"2026-{m:02d}" for m in range(1, 11)]
-    assert datos["se_puede_guardar"] is False
-
-
-def test_ca_07_05_el_planner_no_consulta_ni_cambia_el_corte(cliente, parquet_plan):
+def test_ca_07_05_el_planner_no_consulta_ni_cambia_el_corte(cliente):
     assert cliente.get(RUTA).status_code == 403
     assert cliente.put(RUTA, json={"periodo": "2026-08", "version": 0}).status_code == 403
 
 
-def test_sin_base_configurada_guardar_responde_503(cliente_admin, parquet_plan):
+def test_sin_base_configurada_responde_503(cliente_admin):
+    assert cliente_admin.get(RUTA).status_code == 503
     assert cliente_admin.put(RUTA, json={"periodo": "2026-08", "version": 0}).status_code == 503
 
 
-def test_un_periodo_mal_escrito_se_rechaza_en_la_frontera(cliente_admin, parquet_plan):
+def test_un_periodo_mal_escrito_se_rechaza_en_la_frontera(cliente_admin):
+    app.dependency_overrides[sesion] = lambda: None
+
     assert cliente_admin.put(RUTA, json={"periodo": "2026-13", "version": 0}).status_code == 400
 
 
 @pytest.mark.integracion
 class TestContraSqlServer:
     @pytest.fixture(autouse=True)
-    def preparar(self, cliente_bd, sesion_bd, parquet_plan, datos, monkeypatch):
-        datos.to_parquet(plan.ruta_base(str(parquet_plan)), index=False)
-        monkeypatch.setattr(settings, "BE_USE_MOCK", "BACK_MOCK")
+    def preparar(self, cliente_bd, sesion_bd, datos):
+        cargar(sesion_bd, datos, "PRUEBA")
         app.dependency_overrides[get_current_user] = lambda: {"username": "ana", "roles": [roles.ADMINISTRADOR, roles.PLANNER]}
         sesion_bd.execute(delete(CorteReales))
         sesion_bd.execute(delete(Plan))
@@ -122,6 +115,12 @@ class TestContraSqlServer:
 
     def cerrados(self):
         return sum(self.cliente.post("/api/Planeacion/calcular", json={"contexto": CONTEXTO, "operaciones": []}).json()["data"]["cerrados"])
+
+    def test_ca_07_01_sin_configurar_el_corte_es_automatico(self):
+        datos = self.cliente.get(RUTA).json()["data"]
+
+        assert (datos["periodo"], datos["vigente"], datos["ultimo_real"]) == (None, "2026-10", "2026-10")
+        assert datos["disponibles"] == [f"2026-{m:02d}" for m in range(1, 11)]
 
     def test_ca_07_02_el_corte_guardado_rige_los_calculos_y_vuelve_a_automatico(self):
         assert self.guardar("2026-08").json()["data"]["vigente"] == "2026-08"

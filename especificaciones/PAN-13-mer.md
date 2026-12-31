@@ -22,13 +22,13 @@ ado: pendiente
 
 ## Modelo de datos
 
-**Qué ve:** las tablas de SQL Server y la base plana, cada una en una tarjeta con su número de columnas y filas; por columna, el nombre, el tipo, si es llave primaria, si es obligatoria y, si es llave foránea, a qué columna apunta.
+**Qué ve:** las tablas de SQL Server, cada una en una tarjeta con su número de columnas y filas; por columna, el nombre, el tipo, si es llave primaria, si es obligatoria y, si es llave foránea, a qué columna apunta.
 **Qué puede hacer:** recargar para volver a leer la estructura.
 **Captura:** `mer-modelo`
 
-**Insumo:** la base de pruebas migrada y la base plana sintética.
-- **CA-13-01** Abre «Configuración > MER de la App» → ve `PLANES` con `ID` como llave primaria y `PAIS` como `nvarchar(80)`, y la base plana con `mercado_real`.
-- **CA-13-02** Sin SQL Server configurado → se lee que no hay base de datos configurada y se ve la base plana.
+**Insumo:** la base de pruebas migrada.
+- **CA-13-01** Abre «Configuración > MER de la App» → ve `PLANES` con `ID` como llave primaria y `PAIS` como `nvarchar(80)`.
+- **CA-13-02** Sin SQL Server configurado → se lee que no hay base de datos configurada.
 - **CA-13-03** Un Planner → no ve la opción en el menú y el servidor rechaza su consulta.
 
 ## Lo que no hace
@@ -41,3 +41,4 @@ ado: pendiente
 | Versión | Fecha | Cambio | Justificación | PR o ADO | Aprobó |
 |---|---|---|---|---|---|
 | 0.1 | 2026-12-31 | Versión inicial | Pedido del usuario | — | Líder del proyecto |
+| 0.2 | 2026-12-31 | Sale la base plana: los datos de mercados están en SQL Server | ADR 0010 | — | Líder del proyecto |

@@ -79,7 +79,7 @@ cd scripts && python -m pytest   # pruebas de los scripts de esta carpeta
 # Work Items de ADO desde la especificación → temp/workitems-ado/ (skill workitems-ado; opcional según ado.modo)
 python scripts/workitems_ado.py [--actuales temp/workitems-ado/actuales.json]
 
-# Datos sintéticos de demostración → base plana de BACK_MOCK del desarrollador (reemplaza la que haya)
+# Datos sintéticos de demostración → SQL Server local del desarrollador (reemplaza los que haya)
 python scripts/datos_demo.py
 # Base de pruebas SQL Server <BE_DB_NAME>_pruebas, creada y migrada (imprime su nombre)
 python scripts/entorno_demo.py --base
@@ -97,7 +97,7 @@ python scripts/informe_pruebas.py [--integracion] [--e2e]
 - **Frontend base**: extender siempre `BaseRepository` y `BaseService` de `src/core/`.
 - **Datos**: `insumos/` son archivos de entrada, READ-ONLY absoluto.
 - **Datos de demostración**: pruebas, E2E, `CV` de muestra, capturas y videos usan solo datos sintéticos con semilla fija. Nunca la base plana real, `insumos/` ni una copia de la base de Dev. Los datos reales no se versionan: `validar_especificaciones.py` lo revisa.
-  - `scripts/datos_demo.py` es el único generador, y cada proyecto lo reescribe con las columnas y jerarquías de su `MOD`. Con `MODELO = "parquet"` (FASE MOCK), `generar()` arma la base plana de `BACK_MOCK`. Desde DESA, `MODELO = "sql"`: `TABLAS` lista las tablas que siembra, en orden de carga; `filas(semilla)` entrega `(tabla, DataFrame)`, por partes si son muchas; y `reiniciar(conexion)`, si hay procesos que escriben, deshace lo que escribieron sin volver a sembrar.
+  - `scripts/datos_demo.py` es el único generador, y cada proyecto lo reescribe con las columnas y jerarquías de su `MOD`. Con `MODELO = "parquet"` (FASE MOCK), `generar()` arma la base plana de `BACK_MOCK`. Desde DESA, `MODELO = "sql"`: `TABLAS` lista las tablas que siembra, en orden de carga; `filas(semilla)` entrega `(tabla, DataFrame)`, por partes si son muchas; y `reiniciar(conexion)`, si hay procesos que escriben, deshace lo que escribieron sin volver a sembrar. En este proyecto (`MODELO = "sql"`) no hay `TABLAS`: los datos entran por `modules/cargue`, que asigna los identificadores, y `reiniciar` los repone en cada corrida.
   - `scripts/entorno_demo.py` no se edita: deja los datos donde los lee el API y le da su entorno. En `sql` crea la base de pruebas `<BE_DB_NAME>_pruebas` en el servidor del `.env.local`, la migra y la siembra una vez (después la reutiliza y llama a `reiniciar`; `--resembrar` la carga de nuevo). En `parquet`, si `datos_demo.py` define `reiniciar` y hay una base configurada, también prepara esa base de pruebas, llama a `reiniciar` y se la da al API, para los procesos que escriben en SQL Server desde el MOCK (`docs/adr/0002`). La usan el E2E, `app-por-rol.mjs`, `informe_pruebas.py --integracion` y `pytest -m integracion`; nunca DESA.
   - Los archivos de entrada sintéticos de un proceso (el CSV o Excel que se carga) van en `<Proyecto>.WEB/tests/e2e/datos/` y se cargan por el flujo real.
 - **Roles**: los mismos nombres en `src/auth/roles.ts` y `auth/roles.py`. Una pantalla restringida lleva sus roles en la ruta (`RequireRol`), en el menú (`roles`) y en sus endpoints (`exige_rol`). Con la autenticación desactivada, `VITE_AUTH_DISABLED_ROLES` y `BE_AUTH_DISABLED_ROLES` simulan un rol.
@@ -107,7 +107,7 @@ python scripts/informe_pruebas.py [--integracion] [--e2e]
 - **API responses**: usar `ApiResponse` de `core/response.py` — `{success, data, message, errors}`.
 - **Diseño**: tokens CSS de Tailwind v4, componentes de `src/components/Common/`, nunca CSS inline.
 - **data-testid**: obligatorio en todos los elementos interactivos del frontend.
-- **Parquet FASE MOCK**: archivo en `{BE_PARQUET_DIR}/data/base_plana.parquet` (patrón base de plantilla). En servidor Linux: `/data/parquet/data/` — permisos 755, nunca en `insumos/`. Adaptar ruta en `service.py` si el proyecto requiere múltiples archivos o subdirectorios por módulo.
+- **Datos de mercados**: viven en SQL Server y la API los calcula en memoria (`docs/adr/0010`). No hay Parquet: donde un skill de la plantilla lo mencione, este proyecto usa `modules/cargue`.
 - **Servidor Linux**: usar `os.path.join()` y `os.makedirs()` en Python — nunca rutas hardcodeadas con `\` ni `C:\`.
 - **Stack tecnológico**: Frontend → React 19 + TypeScript + Tailwind CSS v4; Backend → Python + FastAPI + SQLAlchemy 2.0+ + Pydantic 2.0+. No usar tecnologías fuera de este stack.
 

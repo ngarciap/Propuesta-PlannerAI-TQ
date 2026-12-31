@@ -3,35 +3,14 @@ from sqlalchemy import create_engine, inspect, text
 
 from auth import roles
 from auth.jwt_bearer import get_current_user
-from core.config import settings
 from main import app
 from modules.mer.service import leer_tabla, obtener_esquema
 
 RUTA = "/api/Mer/esquema"
 
 
-def test_ca_13_02_sin_sql_server_entrega_la_base_plana(cliente_admin, parquet_plan):
-    datos = cliente_admin.get(RUTA).json()["data"]
-
-    assert datos["tablas"] is None
-    assert datos["base_plana"]["nombre"] == "base_plana.parquet"
-    assert datos["base_plana"]["filas"] == 36 * 4
-    columnas = {c["nombre"]: c["tipo"] for c in datos["base_plana"]["columnas"]}
-    assert columnas["mercado_real"] == "double"
-    assert columnas["es_tq"] == "bool"
-
-
-def test_sin_archivo_no_hay_base_plana(cliente_admin, monkeypatch, tmp_path):
-    monkeypatch.setattr(settings, "BE_USE_MOCK", "BACK_MOCK")
-    monkeypatch.setattr(settings, "BE_PARQUET_DIR", str(tmp_path))
-
-    assert cliente_admin.get(RUTA).json()["data"] == {"tablas": None, "base_plana": None}
-
-
-def test_fuera_del_mock_no_se_publica_la_base_plana(cliente_admin, parquet_plan, monkeypatch):
-    monkeypatch.setattr(settings, "BE_USE_MOCK", "BACK_DB")
-
-    assert cliente_admin.get(RUTA).json()["data"]["base_plana"] is None
+def test_ca_13_02_sin_sql_server_no_hay_tablas(cliente_admin):
+    assert cliente_admin.get(RUTA).json()["data"] == {"tablas": None}
 
 
 def test_ca_13_03_el_planner_recibe_403(cliente):
@@ -73,6 +52,6 @@ def test_ca_13_01_lee_las_tablas_reales_de_sql_server(cliente_bd):
 def test_las_filas_salen_del_catalogo(sesion_bd):
     esperadas = sesion_bd.scalar(text("SELECT COUNT(*) FROM alembic_version"))
 
-    tabla = next(t for t in obtener_esquema(sesion_bd, None).tablas if t.nombre == "alembic_version")
+    tabla = next(t for t in obtener_esquema(sesion_bd).tablas if t.nombre == "alembic_version")
 
     assert tabla.filas == esperadas

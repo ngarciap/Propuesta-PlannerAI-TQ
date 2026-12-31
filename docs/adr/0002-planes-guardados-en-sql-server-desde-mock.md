@@ -1,6 +1,6 @@
 # ADR 0002 · Los planes se guardan en SQL Server desde la fase MOCK
 
-- **Estado:** aceptada
+- **Estado:** aceptada; [ADR 0010](0010-datos-de-mercados-en-sql-server.md) reemplaza la lectura del Parquet y que la planeación solo exista en `BACK_MOCK`
 - **Fecha:** 2026-12-05
 - **Aprobó:** Líder del proyecto
 - **Reemplaza:** la consecuencia de [ADR 0001](0001-motor-de-calculo-en-python-desde-mock.md) «el registro de operaciones se pierde al

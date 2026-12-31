@@ -1,6 +1,6 @@
 # ADR 0001 · El motor de cálculo vive en Python desde la fase MOCK
 
-- **Estado:** aceptada
+- **Estado:** aceptada; [ADR 0010](0010-datos-de-mercados-en-sql-server.md) reemplaza la lectura del Parquet
 - **Fecha:** 2026-12-04
 - **Aprobó:** Líder del proyecto
 

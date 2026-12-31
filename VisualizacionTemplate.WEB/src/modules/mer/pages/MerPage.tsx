@@ -80,12 +80,6 @@ export default function MerPage() {
                             ? <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">{esquema.tablas.map((t) => <TarjetaTabla key={t.nombre} tabla={t} />)}</div>
                             : <p data-testid="mer-sin-sql" className="rounded-lg bg-pending-soft px-4 py-2 text-sm text-gray-fore">No hay una base de datos SQL Server configurada en este ambiente.</p>}
                     </section>
-                    <section data-testid="mer-base-plana" className="space-y-3">
-                        <h2 className="text-lg font-bold text-primary">Base plana</h2>
-                        {esquema.base_plana
-                            ? <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3"><TarjetaTabla tabla={esquema.base_plana} /></div>
-                            : <p data-testid="mer-sin-base-plana" className="text-sm text-gray">Este ambiente no tiene base plana cargada.</p>}
-                    </section>
                 </>
             )}
         </div>

@@ -1,31 +1,33 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 const RAIZ = resolve(import.meta.dirname, '../../..');
 const API = resolve(RAIZ, readdirSync(RAIZ).find((n) => n.endsWith('.API')) ?? '');
 const PYTHON = [resolve(API, '.venv/Scripts/python.exe'), resolve(API, '.venv/bin/python')].find(existsSync) ?? 'python';
+const ARCHIVO = resolve(RAIZ, 'temp/e2e/base.csv');
 
-// Agrega a la base sintética del E2E: Marca A también en Antigripales y Protección solar también en Vitaminas, solo en Ecuador · Institucional.
-const SEMBRAR = `
-import os, sys
+// Escribe el archivo que se carga: la base sintética del E2E con Marca A también en Antigripales y Protección solar también en Vitaminas, solo en Ecuador · Institucional.
+const ESCRIBIR_ARCHIVO = `
+import sys
 import pandas as pd
-ruta = os.path.join(sys.argv[1], "data", "base_plana.parquet")
-df = pd.read_parquet(ruta)
+from core.database import SessionLocal
+from modules.cargue.service import LLAVE_MARCA, leer
+df = leer(SessionLocal())
 aqui = (df["pais"] == "Ecuador") & (df["tipo_venta"] == "Institucional")
 nuevas = [df[aqui & (df["marca"] == "Marca C")].assign(marca="Marca A"), df[aqui & (df["mercado"] == "Protección solar")].assign(linea="Vitaminas")]
-df = pd.concat([df, *nuevas]).drop_duplicates(["periodo", "pais", "tipo_venta", "linea", "mercado", "marca"])
-df.to_parquet(ruta + ".nuevo", index=False)
-os.replace(ruta + ".nuevo", ruta)
+pd.concat([df, *nuevas]).drop_duplicates(LLAVE_MARCA).to_csv(sys.argv[1], index=False)
 `;
 
 test.describe('Datos sin jerarquía de producto', () => {
-    test.beforeAll(() => {
-        const { BE_PARQUET_DIR } = JSON.parse(process.env.E2E_ENTORNO_API ?? '{}') as Record<string, string>;
-        const r = spawnSync(PYTHON, ['-c', SEMBRAR, BE_PARQUET_DIR], { encoding: 'utf8' });
+    test.beforeAll(async ({ request }) => {
+        const entorno = JSON.parse(process.env.E2E_ENTORNO_API!) as Record<string, string>;
+        const r = spawnSync(PYTHON, ['-c', ESCRIBIR_ARCHIVO, ARCHIVO], { encoding: 'utf8', cwd: API, env: { ...process.env, ...entorno } });
         expect(r.stderr).toBe('');
         expect(r.status).toBe(0);
+        const cargue = await request.post('/api/Cargue', { multipart: { archivo: { name: 'base.csv', mimeType: 'text/csv', buffer: readFileSync(ARCHIVO) } } });
+        expect(cargue.status()).toBe(200);
     });
 
     test('CA-01-06 el Planner planea una marca en uno de sus dos mercados, guarda y al volver el otro no cambió', async ({ page }) => {

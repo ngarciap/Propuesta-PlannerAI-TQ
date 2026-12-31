@@ -1,6 +1,7 @@
 import pytest
 
-from core.config import settings
+from main import app
+from modules.configuracion.dependencias import sesion
 from modules.healthcheck.service import HealthCheckService
 
 
@@ -19,10 +20,10 @@ def test_metodo_no_permitido_conserva_el_encabezado_allow(cliente):
     assert cliente.post("/api/HealthCheck/ping").headers["allow"] == "GET"
 
 
-def test_error_de_validacion_responde_400_con_el_campo(cliente_admin, monkeypatch):
-    monkeypatch.setattr(settings, "BE_USE_MOCK", "BACK_MOCK")
+def test_error_de_validacion_responde_400_con_el_campo(cliente_admin):
+    app.dependency_overrides[sesion] = lambda: None
 
-    respuesta = cliente_admin.post("/api/ParquetUpload/cargar-base")
+    respuesta = cliente_admin.post("/api/Cargue")
 
     assert respuesta.status_code == 400
     assert respuesta.json() == {"data": None, "message": "body -> archivo: Field required", "success": False}

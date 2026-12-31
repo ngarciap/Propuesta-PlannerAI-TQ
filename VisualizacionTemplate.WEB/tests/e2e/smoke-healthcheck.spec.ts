@@ -19,7 +19,7 @@ test.describe('HealthCheck', { tag: '@smoke' }, () => {
 
         await expect(page.getByTestId('healthcheck-status-public-success')).toBeVisible();
         await expect(page.getByTestId('healthcheck-status-auth-success')).toBeVisible();
-        await expect(page.getByTestId('healthcheck-auth-details')).toContainText('BACK_MOCK');
-        await expect(page.getByTestId('healthcheck-public-details')).not.toContainText('BACK_MOCK');
+        await expect(page.getByTestId('healthcheck-auth-details')).toContainText('BACK_DB');
+        await expect(page.getByTestId('healthcheck-public-details')).not.toContainText('BACK_DB');
     });
 });

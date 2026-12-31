@@ -90,12 +90,11 @@ export default function ConfiguracionPage() {
                     )}
                     <div className="flex flex-wrap items-center gap-3">
                         <button type="button" data-testid="configuracion-corte-guardar" onClick={() => void guardar(corte)}
-                            disabled={guardando || !corte.se_puede_guardar || seleccion === (corte.periodo ?? AUTOMATICO)}
+                            disabled={guardando || seleccion === (corte.periodo ?? AUTOMATICO)}
                             className="flex items-center gap-1 rounded-md bg-primary px-3 py-1 text-white disabled:opacity-40">
                             <Icon name="save" size={16} /> {guardando ? 'Guardando…' : 'Guardar'}
                         </button>
                         {guardado && <span role="status" data-testid="configuracion-corte-guardado" className="text-success">Corte guardado.</span>}
-                        {!corte.se_puede_guardar && <span className="text-gray">Guardar no está disponible: no hay una base de datos configurada.</span>}
                         {corte.actualizado_en && (
                             <span data-testid="configuracion-corte-autor" className="text-gray">
                                 Último cambio: {corte.actualizado_por}, {new Date(corte.actualizado_en).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}

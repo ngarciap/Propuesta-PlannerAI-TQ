@@ -90,10 +90,11 @@ Python 3.12 en todos los ambientes. Las versiones exactas están en `requirement
 │   │   ├── schemas.py              # Esquema Pydantic de respuesta
 │   │   ├── service.py              # Lógica de chequeo de conectividad
 │   │   └── router.py               # Endpoints GET /ping y GET /pingauth
-│   └── parquet_upload/             # Flat file upload (MOCK PHASE)
-│       ├── schemas.py              # UploadResponse
-│       ├── service.py              # Excel/CSV → Parquet conversion
-│       └── router.py               # POST /cargar-base (path: {BE_PARQUET_DIR}/data/base_plana.parquet)
+│   └── cargue/                     # Datos de mercados en SQL Server
+│       ├── models.py               # Dimensiones, hechos y FECHA_CARGUE
+│       ├── service.py              # Validar, cargar y leer
+│       ├── memoria.py              # Copia en memoria, se recarga con cada cargue
+│       └── router.py               # POST /Cargue
 │   # Cada módulo nuevo de visualización BI sigue la misma estructura: schemas / service / router
 ├── tests/                          # pytest: conftest.py con las fixtures, una carpeta por módulo
 ├── pytest.ini
@@ -134,13 +135,12 @@ depende de `exige_rol(...)` (`auth/jwt_bearer.py`) en lugar de `get_current_user
 
 ## Persistencia y Datos
 
-### Sistema Híbrido DB/Mock
-Controlado por la variable de entorno `BE_USE_MOCK`:
+### SQL Server y memoria
+Los datos de mercados, los planes, el corte y los chats viven en SQL Server. La API lee los datos de mercados una vez, los calcula en memoria con
+pandas y los vuelve a leer cuando hay un cargue nuevo (`docs/adr/0010`, `docs/que-hace/datos-de-mercados.md`).
 
-1. **`BACK_MOCK`** (FASE MOCK): El backend expone bases planas como Parquet usando `pandas` + `pyarrow`. El frontend sube Excel/CSV → el backend convierte y almacena en `BE_PARQUET_DIR` → el frontend recupera filas crudas y calcula los KPIs en el browser. No requiere base de datos real.
-2. **`BACK_DB`** (FASE DESA): Conexión real a SQL Server Azure usando SQLAlchemy + `pyodbc`. El backend computa los KPIs server-side desde el datamart (Fact + Dim) y el frontend solo renderiza los resultados.
-
-> **SQLAlchemy** se usa únicamente en FASE DESA para leer el datamart analítico. En FASE MOCK, `database.py` importa pero no abre ninguna conexión.
+`BE_USE_MOCK=BACK_MOCK` permite arrancar sin base: sin `BE_DB_NAME` no se abre conexión ni se migra, y la planeación responde 503. Con `BACK_DB`
+la base es obligatoria.
 
 ---
 
@@ -200,12 +200,11 @@ BE_CORS_ORIGIN=http://localhost:4200
 
 Variables clave:
 - `BE_PORT`: Puerto de la API (por defecto 8001).
-- `BE_USE_MOCK`: `BACK_MOCK` para FASE MOCK (Parquet en disco; con `BE_DB_NAME` configurado también abre la base y migra, para guardar los planes: ADR 0002 del proyecto), `BACK_DB` para FASE DESA (SQL Server Azure).
+- `BE_USE_MOCK`: `BACK_MOCK` usa SQL Server solo si hay `BE_DB_NAME`; `BACK_DB` lo exige.
 - `BE_AUTH_DISABLED`: `true` omite validación JWT (solo desarrollo). `false` en todos los demás entornos.
 - `BE_CORS_ORIGIN`: Origen del frontend permitido por CORS (por defecto `http://localhost:4200`).
-- `BE_PARQUET_DIR`: Directorio raíz donde se almacenan los Parquet de bases planas. En desarrollo: `./data/parquet`. En servidor Linux: `/data/parquet` (permisos 755).
 
-Para conectar a SQL Server real (modo `BACK_DB`), agregar también:
+Para conectar a SQL Server, agregar también:
 
 ```ini
 BE_DB_HOST=<servidor>
@@ -221,13 +220,9 @@ BE_DB_TRUST_CERT=false
 
 Los módulos de tableros/dashboards siguen un flujo de 3 fases progresivas. No saltarse fases.
 
-**FASE MOCK** — Prototipo con datos reales (Parquet) o datos IA:
+**FASE MOCK** — en este proyecto el motor de cálculo ya vive en la API (ADR 0001) y lee de SQL Server (ADR 0010):
 - Los archivos Excel de entrada están en `insumos/` en la raíz del proyecto (**READ-ONLY — nunca modificar**).
-- El frontend sube el Excel/CSV al endpoint `POST /api/ParquetUpload/cargar-base`.
-- El módulo `parquet_upload` lo convierte a Parquet con `pandas` + `pyarrow` y lo guarda en `{BE_PARQUET_DIR}/data/base_plana.parquet`.
-- El motor de cálculo del API lee ese Parquet (ADR 0001); la base completa no se puede descargar.
-- Directorio Parquet en servidor Linux: `/data/parquet/data/` (permisos 755). **Nunca dentro de `insumos/`**.
-- Rutas de archivo siempre via `os.path.join()` y `os.makedirs()` — **nunca rutas hardcodeadas con `\` ni `C:\`**.
+- El Administrador carga el Excel o CSV con `POST /api/Cargue`; los sintéticos, `scripts/datos_demo.py`.
 
 **FASE DESA** — Backend FastAPI + SQL Server Azure:
 - Los cálculos migran del browser al backend (ver skill `viz-backend-query`).
@@ -256,11 +251,7 @@ driver ODBC), nunca el texto del error, que va al log. **No tienen almacenamient
 
 ## Cambios Recientes (2026-06-04)
 
-- **`mock_service.py`**: Eliminado. El patrón de FASE MOCK en proyectos BI es Parquet en disco, no CRUD en memoria.
-- **`parquet_upload`**: New generic MOCK PHASE module. Receives Excel/CSV, converts to Parquet and exposes raw rows. Reusable for any dashboard by passing the module name as a route parameter.
 - **HealthCheck**: Simplificado a ping stateless (sin almacenamiento). Devuelve estado de conectividad en tiempo real.
-- **`BE_PARQUET_DIR`**: Nueva variable de entorno que centraliza la ruta raíz de los Parquet.
-- **SQLAlchemy**: Clarificado que se usa únicamente en FASE DESA (lectura de datamart SQL Server).
 - **Documentación**: Actualizada para reflejar arquitectura de 3 fases BI sin dependencias de MockService.
 
 **Última actualización**: 2026-06-04

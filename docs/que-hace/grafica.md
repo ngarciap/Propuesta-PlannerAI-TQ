@@ -48,11 +48,11 @@ Especificación: PAN-11 y MOD-01 (IND-01 a IND-03, IND-18 e IND-19) en `especifi
   `grafica.ts` y `TablaGrafica.tsx`; la prueba E2E de CA-11-01 la revisa.
 - Los colores son los tokens `--color-grafica-*` de `src/index.css`.
 - El [asistente](asistente.md) recibe el mercado filtrado y el escenario, como en SO Móvil.
-- El endpoint exige el rol Planner y solo existe con `BE_USE_MOCK=BACK_MOCK`.
+- El endpoint exige el rol Planner.
 
 ## Datos
 
-Usa la base plana de `scripts/datos_demo.py`, con ocho competidores por mercado. Una base con menos competidores se ve con menos líneas.
+Los datos sintéticos de `scripts/datos_demo.py` traen ocho competidores por mercado. Una base con menos competidores se ve con menos líneas.
 
 ## Dudas
 

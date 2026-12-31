@@ -48,7 +48,7 @@ Las versiones exactas están en `<Proyecto>.API/requirements.txt` y `<Proyecto>.
 │   └── tests/e2e/                    # Playwright
 ├── especificaciones/                 # Especificación funcional: MOD, PAN, reglas e integraciones
 ├── scripts/validar_especificaciones.py  # Valida la especificación y genera especificaciones.json
-├── scripts/datos_demo.py             # Generador de datos sintéticos del proyecto (base plana del MOCK y tablas de DESA)
+├── scripts/datos_demo.py             # Generador de datos sintéticos del proyecto (los carga en SQL Server)
 ├── scripts/entorno_demo.py           # Deja esos datos para E2E, capturas y videos; crea la base de pruebas SQL Server
 ├── scripts/informe_pruebas.py        # Informe HTML de pruebas del cambio
 ├── scripts/workitems_ado.py          # Work Items de ADO desde la especificación (opcional)
@@ -80,14 +80,14 @@ pip install -r requirements-dev.txt
 Los comandos de Python de `AGENTS.md` y de los skills suponen activado este `.venv`.
 
 Crea `<Proyecto>.API/.env.local` (ignorado por git) con `BE_USE_MOCK=BACK_MOCK`, `BE_AUTH_DISABLED=true` y `BE_DOCS_PUBLICOS=true`:
-la API arranca sin base de datos, sin pedir token y con Swagger. Contra un SQL Server local con certificado autofirmado, agrega
+la API arranca sin pedir token y con Swagger. Para planear hace falta SQL Server (abajo), con `BE_DB_NAME`, `BE_DB_USER` y `BE_DB_PASS`. Contra un SQL Server local con certificado autofirmado, agrega
 `BE_DB_TRUST_CERT=true`: por defecto la conexión valida el certificado. Luego:
 
 ```bash
 uvicorn main:app --port 8001 --reload
 ```
 
-**SQL Server local (para `BACK_DB` y `scripts/entorno_demo.py`).** `docker-compose.yml` levanta SQL Server 2022 en
+**SQL Server local.** `docker-compose.yml` levanta SQL Server 2022 en
 `127.0.0.1:1433` con la contraseña `BE_DB_PASS` del `.env.local` del API. En Apple Silicon corre con Colima (`vz` + Rosetta):
 
 ```bash
@@ -96,7 +96,8 @@ docker compose --env-file <Proyecto>.API/.env.local up -d --wait
 docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "CREATE DATABASE PlannerAI"'
 ```
 
-La base `PlannerAI` debe coincidir con `BE_DB_NAME`. Con `BE_USE_MOCK=BACK_DB` la API le aplica las migraciones al arrancar.
+La base `PlannerAI` debe coincidir con `BE_DB_NAME`. La API le aplica las migraciones al arrancar. Los datos sintéticos se cargan con
+`python scripts/datos_demo.py`.
 
 * Swagger: [http://localhost:8001/api/docs](http://localhost:8001/api/docs)
 * Salud: [http://localhost:8001/health](http://localhost:8001/health)

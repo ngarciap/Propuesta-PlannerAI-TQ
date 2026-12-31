@@ -1,4 +1,4 @@
-"""Completa el mercado en las operaciones guardadas antes de que fuera obligatorio. Se retira en la etapa 3 (docs/adr/0010)."""
+"""Completa el mercado en las operaciones guardadas antes de que fuera obligatorio. Se retira cuando haya corrido en todos los ambientes (docs/adr/0010)."""
 import json
 import logging
 

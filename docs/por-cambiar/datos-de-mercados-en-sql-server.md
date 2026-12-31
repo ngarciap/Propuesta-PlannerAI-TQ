@@ -1,6 +1,6 @@
 # Propuesta · Los datos de mercados pasan del Parquet a SQL Server
 
-- **Estado:** en curso; plan aprobado por el usuario. Etapas 0, 1 y 2 implementadas el 2026-12-31; 3 y 4 pendientes.
+- **Estado:** en curso; plan aprobado por el usuario. Etapas 0 a 3 implementadas el 2026-12-31; 4 pendiente.
 - **Fecha:** 2026-12-31
 - **Tipo:** cambio de almacenamiento. Decisión de arquitectura en [ADR 0010](../adr/0010-datos-de-mercados-en-sql-server.md).
 
@@ -144,7 +144,7 @@ Cada una se aprueba y se entrega por separado.
 | 0 | Cerrar `GET /api/ParquetUpload/datos-crudos`, que entrega la base completa a cualquier usuario autenticado. Ninguna pantalla lo usa | El endpoint ya no existe. **Hecha** |
 | 1 | Migración con las tablas y cargue desde el generador sintético | Lo leído de SQL Server es igual a la base plana, celda por celda. **Hecha** |
 | 2 | El motor identifica la marca por mercado + marca, con conversión de los planes guardados, y suma un mercado que está en dos líneas | Pasan los casos de «Marca A» en dos mercados y de un mercado en dos líneas, y ninguna cifra actual cambia. **Hecha**: 2.209 vistas comparadas antes y después, sin diferencias |
-| 3 | La API lee de SQL Server con memoria intermedia; se retiran el Parquet, su cargue, la conversión de planes guardados y la sección «Base plana» del MER | Mismas cifras en todas las pantallas y recálculo dentro de la meta del PRD (2 s) |
+| 3 | La API lee de SQL Server con memoria intermedia; se retiran el Parquet y la sección «Base plana» del MER, y `POST /api/Cargue` reemplaza su cargue. La conversión de planes guardados se conserva hasta que haya corrido en todos los ambientes | Mismas cifras en todas las pantallas y recálculo dentro de la meta del PRD (2 s). **Hecha**: 2.209 vistas sin diferencias |
 | 4 | Medición en Azure con el volumen real | Tiempos aceptados por el negocio |
 
 La etapa 2 va antes de la 3 para que ningún dato real llegue a un motor que lo pueda omitir.

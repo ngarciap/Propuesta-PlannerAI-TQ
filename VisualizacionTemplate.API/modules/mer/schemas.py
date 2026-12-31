@@ -17,4 +17,3 @@ class Tabla(BaseModel):
 
 class Esquema(BaseModel):
     tablas: list[Tabla] | None
-    base_plana: Tabla | None

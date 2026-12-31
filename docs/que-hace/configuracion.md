@@ -18,8 +18,8 @@ Especificación: PAN-07 en `especificaciones/`. Decisión de arquitectura: [ADR 
 
 ## Cómo funciona
 
-- `GET` y `PUT /api/Configuracion/corte` (`modules/configuracion/`). Solo existen con `BE_USE_MOCK=BACK_MOCK`. Sin base configurada la
-  consulta responde el corte automático y guardar responde 503.
+- `GET` y `PUT /api/Configuracion/corte` (`modules/configuracion/`). Sin base configurada
+  responden 503 y sin datos cargados, 404; la pantalla muestra el motivo.
 - Tabla `CORTE_REALES`: una sola fila con `PERIODO` (vacío es automático), `VERSION` y auditoría. Revisión
   `20261228_ed4a8130c829_crear_corte_reales`.
 - `modules/configuracion/service.leer_base` es la lectura que usan los routers de planeación y del asistente: vacía las columnas de real
@@ -27,7 +27,7 @@ Especificación: PAN-07 en `especificaciones/`. Decisión de arquitectura: [ADR 
 
 ## Datos
 
-Los meses que vuelven a ser estimados toman el forecast de la base. `scripts/datos_demo.py` lo trae para todo el año en curso; una base
+Los meses que vuelven a ser estimados toman el forecast cargado. `scripts/datos_demo.py` lo trae para todo el año en curso; una base
 generada antes hay que volver a generarla, o esos meses quedan vacíos.
 
 ## Dudas

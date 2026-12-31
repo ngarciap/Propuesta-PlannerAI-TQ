@@ -37,8 +37,7 @@ Especificación: PAN-12 y MOD-02 (IND-08, IND-13, IND-20 e IND-21) en `especific
 
 ## Cómo funciona
 
-- `POST /api/Planeacion/viabilidad` recibe los filtros de SOMóvil, los planes y, si hay, la participación supuesta. Exige el rol Planner y solo
-  existe con `BE_USE_MOCK=BACK_MOCK`.
+- `POST /api/Planeacion/viabilidad` recibe los filtros de SOMóvil, los planes y, si hay, la participación supuesta. Exige el rol Planner.
 - `modules/planeacion/viabilidad.py` parte de las columnas del informe de SOMóvil y del motor del plan. Los márgenes están en `MARGENES` y `CERCA_DEL_PROMEDIO`.
 - La herramienta `evaluar_viabilidad` del Analista usa la misma función, así que el chat y la pantalla dicen lo mismo. La respuesta trae
   `veredicto`, `evaluacion` (a dónde ir) y `navegacion` cuando la pantalla se abre sola.

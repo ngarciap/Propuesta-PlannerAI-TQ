@@ -24,7 +24,7 @@ Especificación: PAN-01, PAN-03 y MOD-01, MOD-02 en `especificaciones/`. Decisi�
 
 - El navegador guarda, por contexto, la lista de operaciones del Planner, compartida con [SO Móvil](so-movil.md) y la [Gráfica](grafica.md), y cargada de lo
   guardado en SQL Server ([Guardar y deshacer](guardar-planes.md)). Cada cambio envía el contexto y la lista completa a
-  `POST /api/Planeacion/calcular`; el servidor reconstruye el plan sobre la base plana y devuelve el bloque calculado. El cálculo no
+  `POST /api/Planeacion/calcular`; el servidor reconstruye el plan sobre los [datos de mercados](datos-de-mercados.md) y devuelve el bloque calculado. El cálculo no
   tiene estado en el servidor.
 - El motor (`modules/planeacion/service.py`) aplica, en este orden: mercado (fijados y restricciones), participación o evacuación según
   el modo de cada celda (fijados, restricciones y marcas foco en el orden en que se dieron), cobertura, eventos e inventario. Una
@@ -41,11 +41,11 @@ Especificación: PAN-01, PAN-03 y MOD-01, MOD-02 en `especificaciones/`. Decisi�
 - El filtro de mercado y marca se aplica en el navegador sobre el bloque de la línea. `GET /api/Planeacion/contextos` entrega qué mercados tiene
   cada país y línea, y qué marcas TQ cada mercado.
 - La pantalla publica su contexto y el mercado filtrado al asistente y se recalcula cuando el plan cambia desde el chat.
-- Todos los endpoints exigen el rol Planner y solo existen con `BE_USE_MOCK=BACK_MOCK`.
+- Todos los endpoints exigen el rol Planner.
 
 ## Datos
 
-`scripts/datos_demo.py` genera la base plana sintética (2 países, 3 líneas, 4 mercados, 6 marcas TQ y 32 competidores, 2 tipos venta;
+`scripts/datos_demo.py` genera los datos sintéticos (2 países, 3 líneas, 4 mercados, 6 marcas TQ y 32 competidores, 2 tipos venta;
 reales de 2021-01 a 2026-10 y forecast hasta 2027-12, más el total de Oracle EPM simulado y, para el mercado, el PPTO de 2026 y 2027
 y cuatro revisiones de 2026 y 2027).
 

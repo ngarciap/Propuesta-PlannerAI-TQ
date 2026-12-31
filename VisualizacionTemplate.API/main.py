@@ -15,10 +15,11 @@ from core.limites import MENSAJE_429, limite_general, limiter
 from core.database import SessionLocal, hay_base
 from core.migraciones import migrar
 from modules.healthcheck.router import router as healthcheck_router
-from modules.parquet_upload.router import router as parquet_upload_router
+from modules.cargue.memoria import SinDatos
+from modules.cargue.router import router as cargue_router
+from modules.configuracion.service import leer_base
 from modules.planeacion.conversion import convertir
 from modules.planeacion.router import router as planeacion_router
-from modules.planeacion.service import leer_base
 from modules.asistente.router import router as asistente_router
 from modules.herramientas.router import router as herramientas_router
 from modules.configuracion.router import router as configuracion_router
@@ -28,11 +29,12 @@ logger = logging.getLogger(__name__)
 
 
 def _convertir_guardados() -> None:
-    try:
-        datos = leer_base(settings.BE_PARQUET_DIR)
-    except FileNotFoundError:
-        return
     with SessionLocal() as db:
+        try:
+            datos = leer_base(db)
+        except SinDatos as e:
+            logger.warning("%s No se revisaron los planes ni los chats guardados.", e)
+            return
         if convertidos := convertir(db, datos):
             logger.info("Planes y chats a los que se les completó el mercado: %s", convertidos)
 
@@ -137,7 +139,7 @@ async def limite_excedido(request: Request, exc: RateLimitExceeded):
     )
 
 app.include_router(healthcheck_router, prefix="/api")
-app.include_router(parquet_upload_router, prefix="/api")
+app.include_router(cargue_router, prefix="/api")
 app.include_router(planeacion_router, prefix="/api")
 app.include_router(asistente_router, prefix="/api")
 app.include_router(herramientas_router, prefix="/api")

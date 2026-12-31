@@ -2,7 +2,6 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from core.config import settings
 from modules.planeacion import schemas as s
 from modules.planeacion import service
 
@@ -123,12 +122,8 @@ def test_un_mercado_de_otra_linea_es_contexto_invalido(datos):
         service.so_movil(datos, solicitud(linea="L1", mercado="M2"))
 
 
-def test_el_endpoint_responde_el_informe(cliente, monkeypatch, tmp_path):
-    destino = tmp_path / "data" / "base_plana.parquet"
-    destino.parent.mkdir(parents=True)
-    _datos().to_parquet(destino, index=False)
-    monkeypatch.setattr(settings, "BE_PARQUET_DIR", str(tmp_path))
-    monkeypatch.setattr(settings, "BE_USE_MOCK", "BACK_MOCK")
+def test_el_endpoint_responde_el_informe(cliente, con_datos):
+    con_datos(_datos())
 
     ok = cliente.post("/api/Planeacion/so-movil", json={"pais": "Colombia", "tipo_venta": "Comercial", "mercado": "M1"})
     invalido = cliente.post("/api/Planeacion/so-movil", json={"pais": "Colombia", "tipo_venta": "Comercial", "mercado": "M9"})

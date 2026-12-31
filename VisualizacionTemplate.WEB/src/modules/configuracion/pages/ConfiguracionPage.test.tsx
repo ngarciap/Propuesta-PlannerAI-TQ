@@ -7,7 +7,7 @@ import ConfiguracionPage from './ConfiguracionPage';
 
 const CORTE: Corte = {
     periodo: null, vigente: '2026-10', ultimo_real: '2026-10', disponibles: ['2026-08', '2026-09', '2026-10'],
-    version: 0, se_puede_guardar: true, actualizado_por: null, actualizado_en: null,
+    version: 0, actualizado_por: null, actualizado_en: null,
 };
 
 const abrir = async (corte: Partial<Corte> = {}) => {
@@ -59,9 +59,11 @@ describe('ConfiguracionPage', () => {
         expect(screen.getByTestId('configuracion-corte-estimado')).toHaveTextContent('Ninguno');
     });
 
-    it('sin base de datos no deja guardar', async () => {
-        await userEvent.selectOptions(await abrir({ se_puede_guardar: false }), '2026-08');
+    it('sin base de datos o sin datos cargados muestra el motivo y no deja guardar', async () => {
+        vi.spyOn(configuracionService, 'obtenerCorte').mockRejectedValue(new Error('No hay datos de mercados cargados en este ambiente.'));
+        render(<ConfiguracionPage />);
 
-        expect(screen.getByTestId('configuracion-corte-guardar')).toBeDisabled();
+        expect(await screen.findByRole('alert')).toHaveTextContent('No hay datos de mercados cargados');
+        expect(screen.queryByTestId('configuracion-corte-guardar')).not.toBeInTheDocument();
     });
 });

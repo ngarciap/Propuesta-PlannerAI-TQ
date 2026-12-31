@@ -53,14 +53,6 @@ def test_la_evacuacion_no_supera_el_mercado():
     assert (total <= mercado).all()
 
 
-def test_escribe_el_parquet_que_lee_el_api(tmp_path):
-    destino = tmp_path / "data" / "base_plana.parquet"
-
-    assert main(["--destino", str(destino)]) == 0
-
-    pd.testing.assert_frame_equal(pd.read_parquet(destino), generar())
-
-
 def test_ppto_y_revisiones_solo_en_sus_anos():
     datos = generar()
     ano = int(ULTIMO_MES[:4])
@@ -91,4 +83,4 @@ def test_los_datos_sinteticos_no_se_cargan_fuera_del_sql_server_local(monkeypatc
     monkeypatch.setattr(entorno_demo, "importar_api", lambda: (type("S", (), {"BE_DB_HOST": servidor, "BE_DB_NAME": base}), None))
 
     with pytest.raises(SystemExit, match="SQL Server local"):
-        main(["--sql"])
+        main([])

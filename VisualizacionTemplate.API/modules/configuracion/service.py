@@ -2,6 +2,7 @@ import pandas as pd
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from modules.cargue.memoria import datos_vigentes
 from modules.configuracion import schemas as s
 from modules.configuracion.models import CorteReales
 from modules.planeacion import service as plan
@@ -18,18 +19,18 @@ class CorteEnConflicto(ValueError):
     pass
 
 
-def leer_base(parquet_dir: str, db: Session | None) -> pd.DataFrame:
-    fila = db.get(CorteReales, ID_CORTE) if db is not None else None
-    return plan.leer_base(parquet_dir, fila.periodo if fila else None)
+def leer_base(db: Session) -> pd.DataFrame:
+    fila = db.get(CorteReales, ID_CORTE)
+    return datos_vigentes(db, fila.periodo if fila else None)
 
 
-def _corte(completa: pd.DataFrame, fila: CorteReales | None, se_puede_guardar: bool) -> s.Corte:
+def _corte(completa: pd.DataFrame, fila: CorteReales | None) -> s.Corte:
     ultimo_real = plan.ultimo_periodo_real(completa)
     periodo = fila.periodo if fila else None
     vigente = min(periodo or ultimo_real, ultimo_real)
     return s.Corte(
         periodo=periodo, vigente=vigente, ultimo_real=ultimo_real, disponibles=_disponibles(ultimo_real),
-        version=fila.version if fila else 0, se_puede_guardar=se_puede_guardar,
+        version=fila.version if fila else 0,
         actualizado_por=fila.actualizadoPor if fila else None, actualizado_en=fila.actualizadoEn if fila else None,
     )
 
@@ -38,9 +39,8 @@ def _disponibles(ultimo_real: str) -> list[str]:
     return [f"{ultimo_real[:4]}-{m:02d}" for m in range(1, int(ultimo_real[5:]) + 1)]
 
 
-def obtener_corte(parquet_dir: str, db: Session | None) -> s.Corte:
-    fila = db.get(CorteReales, ID_CORTE) if db is not None else None
-    return _corte(plan.leer_base(parquet_dir), fila, db is not None)
+def obtener_corte(db: Session) -> s.Corte:
+    return _corte(datos_vigentes(db), db.get(CorteReales, ID_CORTE))
 
 
 def _motivo_de_falla(datos: pd.DataFrame, guardado: PlanGuardado) -> str | None:
@@ -63,8 +63,8 @@ def planes_que_dejarian_de_calcularse(actual: pd.DataFrame, nueva: pd.DataFrame,
     return fallas
 
 
-def guardar_corte(parquet_dir: str, db: Session, solicitud: s.SolicitudCorte) -> s.Corte:
-    completa = plan.leer_base(parquet_dir)
+def guardar_corte(db: Session, solicitud: s.SolicitudCorte) -> s.Corte:
+    completa = datos_vigentes(db)
     if solicitud.periodo is not None and solicitud.periodo not in _disponibles(plan.ultimo_periodo_real(completa)):
         raise CorteInvalido("El corte debe ser un mes del año en curso que ya tenga el real cargado.")
     fila = db.get(CorteReales, ID_CORTE, with_for_update=True)
@@ -72,8 +72,7 @@ def guardar_corte(parquet_dir: str, db: Session, solicitud: s.SolicitudCorte) ->
         db.rollback()
         raise CorteEnConflicto("Otro usuario cambió el corte: recargue la página para ver el vigente.")
     fallas = planes_que_dejarian_de_calcularse(
-        plan.leer_base(parquet_dir, fila.periodo if fila else None), plan.leer_base(parquet_dir, solicitud.periodo),
-        plan.planes_guardados(db),
+        datos_vigentes(db, fila.periodo if fila else None), datos_vigentes(db, solicitud.periodo), plan.planes_guardados(db),
     )
     if fallas:
         db.rollback()
@@ -91,4 +90,4 @@ def guardar_corte(parquet_dir: str, db: Session, solicitud: s.SolicitudCorte) ->
     except IntegrityError as e:
         db.rollback()
         raise CorteEnConflicto("Otro usuario cambió el corte al mismo tiempo: recargue la página para ver el vigente.") from e
-    return _corte(completa, fila, True)
+    return _corte(completa, fila)

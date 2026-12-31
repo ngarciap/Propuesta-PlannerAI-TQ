@@ -1,8 +1,6 @@
 import logging
-import os
 from collections import Counter
 from dataclasses import dataclass, field
-from functools import lru_cache
 from typing import NamedTuple
 
 import numpy as np
@@ -95,16 +93,6 @@ def guardar_planes(db: Session, planes: list[s.PlanGuardado]) -> list[s.PlanGuar
     return [_plan_guardado(fila) for fila in filas]
 
 
-def ruta_base(parquet_dir: str) -> str:
-    return os.path.join(parquet_dir, "data", "base_plana.parquet")
-
-
-@lru_cache(maxsize=4)
-def _leer(ruta: str, _modificado: float, corte: str | None) -> pd.DataFrame:
-    df = pd.read_parquet(ruta, engine="pyarrow")
-    return df if corte is None else aplicar_corte(df, corte)
-
-
 def aplicar_corte(df: pd.DataFrame, corte: str) -> pd.DataFrame:
     df = df.copy()
     df.loc[df["periodo"] > corte, COLUMNAS_REALES] = np.nan
@@ -117,13 +105,6 @@ def ultimo_periodo_real(df: pd.DataFrame) -> str:
 
 def ano_en_curso(df: pd.DataFrame) -> int:
     return int(ultimo_periodo_real(df)[:4])
-
-
-def leer_base(parquet_dir: str, corte: str | None = None) -> pd.DataFrame:
-    ruta = ruta_base(parquet_dir)
-    if not os.path.exists(ruta):
-        raise FileNotFoundError("No hay datos cargados: ejecute scripts/datos_demo.py.")
-    return _leer(ruta, os.path.getmtime(ruta), corte)
 
 
 def _dividir(num, den):

@@ -12,7 +12,7 @@ def proveedor(monkeypatch, cliente_falso):
     monkeypatch.setattr(llm, "crear_cliente", lambda _: falso)
 
 
-def test_el_planner_conversa_con_el_asistente_y_su_respuesta_sirve_de_historial(cliente, parquet_plan, proveedor):
+def test_el_planner_conversa_con_el_asistente_y_su_respuesta_sirve_de_historial(cliente, con_datos, proveedor):
     respuesta = cliente.post("/api/Asistente/mensaje", json={"contexto": CONTEXTO, "mensaje": "fija la participación de Marca A en 15 %"})
 
     assert respuesta.status_code == 200
@@ -29,11 +29,11 @@ def test_el_planner_conversa_con_el_asistente_y_su_respuesta_sirve_de_historial(
     {"historial": [{"mensaje": "hola", "acciones": [{"agente": "otro", "herramienta": "x"}]}]},
     {"historial": [{"mensaje": "hola", "acciones": [{"agente": "analista", "herramienta": "x", "parametros": {"a": "x" * 10_001}}]}]},
 ])
-def test_una_solicitud_fuera_de_los_limites_se_rechaza(cliente, parquet_plan, cambio):
+def test_una_solicitud_fuera_de_los_limites_se_rechaza(cliente, con_datos, cambio):
     respuesta = cliente.post("/api/Asistente/mensaje", json={"contexto": CONTEXTO, "mensaje": "hola", **cambio})
 
     assert respuesta.status_code == 400
 
 
-def test_sin_rol_planner_responde_403(cliente_admin, parquet_plan):
+def test_sin_rol_planner_responde_403(cliente_admin, con_datos):
     assert cliente_admin.post("/api/Asistente/mensaje", json={"contexto": CONTEXTO, "mensaje": "hola"}).status_code == 403

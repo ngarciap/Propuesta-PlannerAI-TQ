@@ -2,7 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from core.config import settings
+from main import app
+from modules.configuracion.dependencias import datos_de_planeacion
 
 ULTIMO_REAL = "2026-10"
 PERIODOS = [str(p) for p in pd.period_range("2025-01", "2027-12", freq="M")]
@@ -87,10 +88,11 @@ def datos_historia() -> pd.DataFrame:
 
 
 @pytest.fixture
-def parquet_plan(monkeypatch, tmp_path):
-    destino = tmp_path / "data" / "base_plana.parquet"
-    destino.parent.mkdir(parents=True)
-    generar_datos().to_parquet(destino, index=False)
-    monkeypatch.setattr(settings, "BE_PARQUET_DIR", str(tmp_path))
-    monkeypatch.setattr(settings, "BE_USE_MOCK", "BACK_MOCK")
-    return tmp_path
+def con_datos():
+    """Los endpoints de planeación calculan con estos datos, sin SQL Server. Al llamarla se cambian por otros."""
+    def usar(df: pd.DataFrame) -> None:
+        app.dependency_overrides[datos_de_planeacion] = lambda: df
+
+    usar(generar_datos())
+    yield usar
+    app.dependency_overrides.pop(datos_de_planeacion, None)

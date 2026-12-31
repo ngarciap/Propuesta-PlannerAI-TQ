@@ -5,7 +5,6 @@ export interface Corte {
     ultimo_real: string;
     disponibles: string[];
     version: number;
-    se_puede_guardar: boolean;
     actualizado_por: string | null;
     actualizado_en: string | null;
 }

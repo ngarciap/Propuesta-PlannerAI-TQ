@@ -3,7 +3,7 @@
 - **Estado:** aceptada; en implementación por etapas
 - **Fecha:** 2026-12-31
 - **Aprobó:** Líder del proyecto
-- **Reemplaza, desde la etapa 3:** la lectura del Parquet que fijan [ADR 0001](0001-motor-de-calculo-en-python-desde-mock.md) y
+- **Reemplaza:** la lectura del Parquet que fijan [ADR 0001](0001-motor-de-calculo-en-python-desde-mock.md) y
   [ADR 0002](0002-planes-guardados-en-sql-server-desde-mock.md).
 
 ## Contexto
@@ -32,4 +32,6 @@ Opción 3, con lectura a memoria y recarga cuando cambia `FECHA_CARGUE`. Modelo,
 - El cargue debe informar las combinaciones nuevas, porque el esquema no las rechaza.
 - El motor identifica la marca por mercado + marca, y las operaciones guardadas llevan ambos.
 - Cada proceso de la API guarda su propia copia en memoria.
-- La aplicación necesita SQL Server para planear; hoy funciona sin él si no se guarda.
+- La aplicación necesita SQL Server para planear, también en desarrollo local.
+- Los endpoints de planeación ya no dependen de `BE_USE_MOCK`: existen en todo ambiente, con su rol.
+- El archivo de datos entra por `POST /api/Cargue`; `pyarrow` y `BE_PARQUET_DIR` se retiran.

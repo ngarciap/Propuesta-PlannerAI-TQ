@@ -31,8 +31,6 @@ class Settings(BaseSettings):
     BE_LIMITE_ESCRITURA: str = "20/minute"
     BE_MAX_ARCHIVO_MB: int = 20
 
-    BE_PARQUET_DIR: str = "./data/parquet"
-
     BE_LLM_API_KEY: str = ""
     BE_LLM_MODELO: str = "claude-haiku-5-5"
     BE_LLM_BASE_URL: str = ""
