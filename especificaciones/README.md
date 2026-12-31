@@ -33,6 +33,7 @@ Qué ve y qué hace el usuario en cada pantalla o proceso, y qué se verifica. E
 | [PAN-10-herramientas-asistente.md](PAN-10-herramientas-asistente.md) | Catálogo de herramientas del asistente con su estado |
 | [PAN-11-grafica.md](PAN-11-grafica.md) | Gráfica de Mercados TQ con el escenario editable |
 | [PAN-12-viabilidad.md](PAN-12-viabilidad.md) | Viabilidad del plan contra la historia, los escenarios y el forecast |
+| [PAN-13-mer.md](PAN-13-mer.md) | MER de la App: tablas y columnas del modelo de datos |
 | [reglas-generales.md](reglas-generales.md) | Reglas que aplican a todo el producto |
 | [integraciones.md](integraciones.md) | DWH, forecast, Oracle EPM y servicio de lenguaje y voz |
 

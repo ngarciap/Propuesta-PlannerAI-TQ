@@ -20,6 +20,7 @@ from modules.planeacion.router import router as planeacion_router
 from modules.asistente.router import router as asistente_router
 from modules.herramientas.router import router as herramientas_router
 from modules.configuracion.router import router as configuracion_router
+from modules.mer.router import router as mer_router
 
 logger = logging.getLogger(__name__)
 
@@ -128,6 +129,7 @@ app.include_router(planeacion_router, prefix="/api")
 app.include_router(asistente_router, prefix="/api")
 app.include_router(herramientas_router, prefix="/api")
 app.include_router(configuracion_router, prefix="/api")
+app.include_router(mer_router, prefix="/api")
 
 @app.get("/health", tags=["Health"])
 def health_check():

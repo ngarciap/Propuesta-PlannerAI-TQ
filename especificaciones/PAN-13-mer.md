@@ -1,0 +1,43 @@
+---
+id: PAN-13
+nombre: MER de la App
+tipo: tablero
+ruta: /mer
+roles: [Administrador]
+modelo: MOD-03
+codigo: [VisualizacionTemplate.API/modules/mer, VisualizacionTemplate.WEB/src/modules/mer]
+estado: mock
+ado: pendiente
+---
+
+# PAN-13 · MER de la App
+
+**Objetivo:** ¿qué tablas y columnas tiene hoy el modelo de datos de la aplicación?
+**Fuera de alcance:** ver los datos de una tabla; cambiar el esquema; dibujar el diagrama en un lienzo o exportarlo.
+**Quién lo usa:** el Administrador, para revisar el modelo o confirmar que una migración quedó aplicada.
+
+- **RN-162** 🟩 La estructura se lee de los datos reales del ambiente en cada consulta, no de un modelo escrito a mano — porque debe mostrar lo que de verdad está aplicado.
+- **RN-163** 🟩 Una relación solo se muestra si hay una llave foránea declarada; no se deduce por el nombre de la columna.
+- **RN-164** 🟩 Solo se publica la estructura y el número de filas: ni datos ni el nombre del servidor.
+
+## Modelo de datos
+
+**Qué ve:** las tablas de SQL Server y la base plana, cada una en una tarjeta con su número de columnas y filas; por columna, el nombre, el tipo, si es llave primaria, si es obligatoria y, si es llave foránea, a qué columna apunta.
+**Qué puede hacer:** recargar para volver a leer la estructura.
+**Captura:** `mer-modelo`
+
+**Insumo:** la base de pruebas migrada y la base plana sintética.
+- **CA-13-01** Abre «Configuración > MER de la App» → ve `PLANES` con `ID` como llave primaria y `PAIS` como `nvarchar(80)`, y la base plana con `mercado_real`.
+- **CA-13-02** Sin SQL Server configurado → se lee que no hay base de datos configurada y se ve la base plana.
+- **CA-13-03** Un Planner → no ve la opción en el menú y el servidor rechaza su consulta.
+
+## Lo que no hace
+
+- No muestra los datos de las tablas.
+- No crea ni cambia tablas ni relaciones.
+
+## Historial
+
+| Versión | Fecha | Cambio | Justificación | PR o ADO | Aprobó |
+|---|---|---|---|---|---|
+| 0.1 | 2026-12-31 | Versión inicial | Pedido del usuario | — | Líder del proyecto |

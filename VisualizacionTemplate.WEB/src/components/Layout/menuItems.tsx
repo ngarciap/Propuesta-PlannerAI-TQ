@@ -93,6 +93,12 @@ export const menuItems: SidebarItem[] = [
                 roles: [ROLES.ADMIN]
             },
             {
+                title: 'MER de la App',
+                icon: <Icon name="schema" size={20} />,
+                path: '/mer',
+                roles: [ROLES.ADMIN]
+            },
+            {
                 title: 'Patrón de Diapositivas',
                 icon: <Icon name="slideshow" size={20} />,
                 path: '/patron-diapositivas',

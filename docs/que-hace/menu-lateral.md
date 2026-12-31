@@ -7,8 +7,8 @@
 - Orden: Inicio; el grupo **Chats**, solo para el Planner; el grupo **Planeación** (Gráfica, SOMóvil, Tabla y [Viabilidad](viabilidad.md)); el grupo
   **[Informes](informes.md)**; y el grupo **Configuración**
   ([Catálogo Herramientas](herramientas.md), [Configuración meses](configuracion.md),
-  [Patrón de Diapositivas](patron-de-diapositivas.md) y HealthCheck). El Planner ve Planeación y Catálogo Herramientas; el
-  Administrador, Configuración meses, Patrón de Diapositivas y HealthCheck. Inicio y los informes los ven todos.
+  [MER de la App](mer.md), [Patrón de Diapositivas](patron-de-diapositivas.md) y HealthCheck). El Planner ve Planeación y Catálogo Herramientas; el
+  Administrador, Configuración meses, MER de la App, Patrón de Diapositivas y HealthCheck. Inicio y los informes los ven todos.
 - **Chats** lista hasta cinco conversaciones con el [asistente](asistente.md), la más reciente primero, y resalta la abierta. Un clic la abre en el
   panel derecho sin cambiar de pantalla. «⋯» muestra «Renombrar» y «Eliminar», que pide confirmar. Si no se pueden guardar, lo dice debajo.
 - Al abrir el menú los grupos están desplegados, y un clic en su nombre los pliega o despliega. No se recuerda al recargar. Un grupo plegado, o el menú

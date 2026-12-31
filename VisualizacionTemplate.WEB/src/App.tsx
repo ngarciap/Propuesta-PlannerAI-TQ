@@ -15,6 +15,7 @@ import { Proximamente } from './pages/Proximamente';
 import ConfiguracionPage from './modules/configuracion/pages/ConfiguracionPage';
 import HealthCheckPage from './modules/healthcheck/pages/HealthCheckPage';
 import HerramientasPage from './modules/herramientas/pages/HerramientasPage';
+import MerPage from './modules/mer/pages/MerPage';
 import GraficaPage from './modules/planeacion/pages/GraficaPage';
 import ViabilidadPage from './modules/planeacion/pages/ViabilidadPage';
 import { AsistenteProvider } from './modules/planeacion/pages/AsistenteContext';
@@ -70,6 +71,7 @@ const rutas = createRoutesFromElements(
       <Route path="informes/*" element={<Proximamente />} />
       <Route path="herramientas" element={<RequireRol roles={[ROLES.PLANNER]}><HerramientasPage /></RequireRol>} />
       <Route path="configuracion" element={<RequireRol roles={[ROLES.ADMIN]}><ConfiguracionPage /></RequireRol>} />
+      <Route path="mer" element={<RequireRol roles={[ROLES.ADMIN]}><MerPage /></RequireRol>} />
       <Route path="patron-diapositivas" element={<RequireRol roles={[ROLES.ADMIN]}><Proximamente /></RequireRol>} />
       <Route path="healthcheck" element={<RequireRol roles={[ROLES.ADMIN]}><HealthCheckPage /></RequireRol>} />
 
