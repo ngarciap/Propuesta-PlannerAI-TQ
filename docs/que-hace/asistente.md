@@ -81,6 +81,7 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
 - `GET /api/Asistente/conversaciones` devuelve los chats de quien llama; `PUT` y `DELETE /api/Asistente/conversaciones/{clave}` guardan y eliminan uno.
   Todas las consultas filtran por el `sub` del token ([ADR 0009](../adr/0009-chats-del-asistente-en-sql-server.md)). Guardar borra los que pasen de cinco en la misma
   transacción. Admite hasta 200 mensajes y 2 millones de caracteres; el navegador envía los últimos 200. Sin base configurada responden 503.
+  Guardar y eliminar pasan de a uno, entre todos los usuarios, y esperan su turno hasta 10 segundos (`sp_getapplock`).
 - Tabla `CONVERSACIONES`: una fila por chat y usuario, con título, contenido en JSON, fecha del último mensaje y auditoría. Revisión
   `20261229_d50ca1e9231b_crear_conversaciones`.
 - `modules/asistente/service.py` llama al Orquestador, luego a los agentes delegados, y arma la respuesta. El agente recibe el mensaje

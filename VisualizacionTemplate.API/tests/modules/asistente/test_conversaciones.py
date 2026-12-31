@@ -1,11 +1,17 @@
+from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import delete
+from sqlalchemy.orm import Session
 
 from auth import roles
 from auth.jwt_bearer import get_current_user
 from core.database import get_db
 from main import app
+from modules.asistente import conversaciones
+from modules.asistente.models import Conversacion
+from modules.asistente.schemas import SolicitudGuardarConversacion
 
 RUTA = "/api/Asistente/conversaciones"
 CONTEXTO = {"pais": "Colombia", "linea": "Analgésicos", "tipo_venta": "Comercial", "ano": 2027}
@@ -121,3 +127,25 @@ class TestContraSqlServer:
         assert self.cliente.delete(f"{RUTA}/{clave}").status_code == 200
 
         assert self.titulos() == ["Queda"]
+
+
+@pytest.mark.integracion
+def test_rn_148_varios_planners_guardan_y_consultan_a_la_vez_sin_que_falle_ninguno(motor_bd):
+    prefijo = f"concurrencia-{uuid4()}"
+    solicitud = SolicitudGuardarConversacion(**chat())
+
+    def usar(n: int) -> int:
+        for _ in range(8):
+            with Session(motor_bd) as db:
+                conversaciones.guardar(db, f"{prefijo}-{n % 3}", uuid4(), solicitud)
+            with Session(motor_bd) as db:
+                guardadas = conversaciones.listar(db, f"{prefijo}-{n % 3}")
+        return len(guardadas)
+
+    try:
+        with ThreadPoolExecutor(6) as hilos:
+            assert list(hilos.map(usar, range(6))) == [5] * 6
+    finally:
+        with Session(motor_bd) as db:
+            db.execute(delete(Conversacion).where(Conversacion.usuario.startswith(prefijo)))
+            db.commit()

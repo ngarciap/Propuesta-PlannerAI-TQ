@@ -1,10 +1,11 @@
 import json
 import logging
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import ValidationError
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from modules.asistente import schemas as a
@@ -16,7 +17,20 @@ MAX_CONVERSACIONES = 5
 _RECIENTES = (Conversacion.ultimo_mensaje.desc(), Conversacion.id.desc())
 
 
+# SQL Server recorre la tabla aunque se filtre por usuario: sin turno, dos Planners a la vez se esperan entre sí y cancela a uno.
+_TURNO = text(
+    "SET NOCOUNT ON; DECLARE @r int; "
+    "EXEC @r = sp_getapplock @Resource = 'CONVERSACIONES', @LockMode = :modo, @LockOwner = 'Transaction', @LockTimeout = 10000; SELECT @r"
+)
+
+
+def _tomar_turno(db: Session, modo: Literal["Shared", "Exclusive"]) -> None:
+    if (resultado := db.scalar(_TURNO, {"modo": modo})) < 0:
+        raise TimeoutError(f"No se obtuvo el turno para los chats (sp_getapplock: {resultado})")
+
+
 def listar(db: Session, usuario: str) -> list[a.ConversacionGuardada]:
+    _tomar_turno(db, "Shared")
     filas = db.scalars(select(Conversacion).where(Conversacion.usuario == usuario).order_by(*_RECIENTES).limit(MAX_CONVERSACIONES))
     guardadas = []
     for fila in filas:
@@ -26,10 +40,12 @@ def listar(db: Session, usuario: str) -> list[a.ConversacionGuardada]:
             logger.warning("El chat %s no cumple el esquema vigente y no se muestra", fila.clave)
             continue
         guardadas.append(a.ConversacionGuardada(id=UUID(fila.clave), titulo=fila.titulo, **dict(contenido)))
+    db.commit()
     return guardadas
 
 
 def guardar(db: Session, usuario: str, clave: UUID, solicitud: a.SolicitudGuardarConversacion) -> None:
+    _tomar_turno(db, "Exclusive")
     fila = db.scalars(
         select(Conversacion).where(Conversacion.usuario == usuario, Conversacion.clave == str(clave)).with_for_update()
     ).one_or_none()
@@ -48,5 +64,6 @@ def guardar(db: Session, usuario: str, clave: UUID, solicitud: a.SolicitudGuarda
 
 
 def eliminar(db: Session, usuario: str, clave: UUID) -> None:
+    _tomar_turno(db, "Exclusive")
     db.execute(delete(Conversacion).where(Conversacion.usuario == usuario, Conversacion.clave == str(clave)))
     db.commit()
