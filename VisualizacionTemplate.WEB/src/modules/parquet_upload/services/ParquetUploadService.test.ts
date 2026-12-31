@@ -23,10 +23,4 @@ describe('parquetUploadService', () => {
         expect(headers.has('Content-Type')).toBe(false);
         expect((init.body as FormData).get('archivo')).toBe(archivo);
     });
-
-    it('consulta las filas crudas', async () => {
-        await parquetUploadService.getRawData();
-
-        expect(fetchMock.mock.calls[0][0]).toBe('/api/ParquetUpload/datos-crudos');
-    });
 });

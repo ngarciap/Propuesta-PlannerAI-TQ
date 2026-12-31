@@ -90,10 +90,10 @@ Python 3.12 en todos los ambientes. Las versiones exactas están en `requirement
 │   │   ├── schemas.py              # Esquema Pydantic de respuesta
 │   │   ├── service.py              # Lógica de chequeo de conectividad
 │   │   └── router.py               # Endpoints GET /ping y GET /pingauth
-│   └── parquet_upload/             # Flat file upload and raw row reading (MOCK PHASE)
-│       ├── schemas.py              # UploadResponse and RawDataResponse
-│       ├── service.py              # Excel/CSV → Parquet conversion (save) and reading (read)
-│       └── router.py               # POST /cargar-base — GET /datos-crudos (path: {BE_PARQUET_DIR}/data/base_plana.parquet)
+│   └── parquet_upload/             # Flat file upload (MOCK PHASE)
+│       ├── schemas.py              # UploadResponse
+│       ├── service.py              # Excel/CSV → Parquet conversion
+│       └── router.py               # POST /cargar-base (path: {BE_PARQUET_DIR}/data/base_plana.parquet)
 │   # Cada módulo nuevo de visualización BI sigue la misma estructura: schemas / service / router
 ├── tests/                          # pytest: conftest.py con las fixtures, una carpeta por módulo
 ├── pytest.ini
@@ -225,7 +225,7 @@ Los módulos de tableros/dashboards siguen un flujo de 3 fases progresivas. No s
 - Los archivos Excel de entrada están en `insumos/` en la raíz del proyecto (**READ-ONLY — nunca modificar**).
 - El frontend sube el Excel/CSV al endpoint `POST /api/ParquetUpload/cargar-base`.
 - El módulo `parquet_upload` lo convierte a Parquet con `pandas` + `pyarrow` y lo guarda en `{BE_PARQUET_DIR}/data/base_plana.parquet`.
-- El frontend recupera filas crudas con `GET /api/ParquetUpload/datos-crudos` y calcula los KPIs en el browser.
+- El motor de cálculo del API lee ese Parquet (ADR 0001); la base completa no se puede descargar.
 - Directorio Parquet en servidor Linux: `/data/parquet/data/` (permisos 755). **Nunca dentro de `insumos/`**.
 - Rutas de archivo siempre via `os.path.join()` y `os.makedirs()` — **nunca rutas hardcodeadas con `\` ni `C:\`**.
 

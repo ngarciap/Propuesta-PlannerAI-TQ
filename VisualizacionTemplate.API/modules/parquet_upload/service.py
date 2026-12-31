@@ -1,7 +1,7 @@
 import io
 import logging
 import os
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 import pandas as pd
 
@@ -24,15 +24,3 @@ class ParquetUploadService:
 
         logger.info("Parquet guardado: %s (%d filas)", ruta, len(df))
         return {"filas": len(df), "columnas": list(df.columns)}
-
-    @staticmethod
-    def leer_parquet(parquet_dir: str) -> Dict[str, Any]:
-        ruta = os.path.join(parquet_dir, "data", "base_plana.parquet")
-        if not os.path.exists(ruta):
-            raise FileNotFoundError("Base plana no cargada. Use POST /cargar-base primero.")
-
-        df = pd.read_parquet(ruta, engine="pyarrow")
-        # NaN y NaT no son JSON válido.
-        filas: List[Dict[str, Any]] = df.where(pd.notna(df), None).to_dict(orient="records")
-
-        return {"filas": filas, "columnas": list(df.columns), "total": len(filas)}

@@ -3,11 +3,11 @@ import logging
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 
 from auth import roles
-from auth.jwt_bearer import exige_rol, get_current_user
+from auth.jwt_bearer import exige_rol
 from core.config import settings
 from core.limites import limiter
 from core.response import ApiResponse
-from modules.parquet_upload.schemas import UploadResponse, RawDataResponse
+from modules.parquet_upload.schemas import UploadResponse
 from modules.parquet_upload.service import ParquetUploadService
 
 logger = logging.getLogger(__name__)
@@ -57,24 +57,4 @@ async def cargar_base_plana(
     return ApiResponse.ok(
         data=UploadResponse(**resultado),
         message=f"Base cargada: {resultado['filas']} filas, {len(resultado['columnas'])} columnas."
-    )
-
-
-@router.get("/datos-crudos", response_model=ApiResponse[RawDataResponse])
-def obtener_datos_crudos(
-    current_user: dict = Depends(get_current_user),
-):
-    try:
-        resultado = ParquetUploadService.leer_parquet(
-            parquet_dir=settings.BE_PARQUET_DIR,
-        )
-    except FileNotFoundError as e:
-        raise HTTPException(status_code=404, detail=str(e))
-    except Exception:
-        logger.exception("Error al leer el Parquet")
-        raise HTTPException(status_code=500, detail="Error al leer la base plana")
-
-    return ApiResponse.ok(
-        data=RawDataResponse(**resultado),
-        message="Datos crudos cargados."
     )

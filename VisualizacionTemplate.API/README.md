@@ -132,7 +132,6 @@ ejecuta `pip install -r requirements.txt` sobre Python 3.12 (Bullseye). Puntos c
 | `GET` | `/api/HealthCheck/ping` | No | Ping público: valida conectividad básica y estado de la BD |
 | `GET` | `/api/HealthCheck/pingauth` | Administrador | Ping autenticado: el JWT, el modo de datos, si la autenticación está desactivada y, si la BD falla, `dbError` con el SQLSTATE y su causa típica |
 | `POST` | `/api/ParquetUpload/cargar-base` | Administrador | Sube base plana (`.xlsx` o `.csv`) y la convierte a Parquet (FASE MOCK) |
-| `GET` | `/api/ParquetUpload/datos-crudos` | Sí | Lee las filas crudas del Parquet almacenado (FASE MOCK) |
 
 > Cuando `BE_AUTH_DISABLED=true`, los endpoints autenticados aceptan un usuario
 > de desarrollo simulado sin requerir token real.
