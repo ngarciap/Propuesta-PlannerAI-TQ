@@ -16,7 +16,7 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
   «Planificador → Fijar celdas».
   - **Analista:** mercado, competidores, explicación del forecast, [viabilidad del plan](viabilidad.md) y cobertura histórica sugerida. No tiene
     herramientas que cambien el plan.
-  - **Planificador:** fijar cifras, copiar el forecast, fijar una meta de período, marcas foco, modo de cálculo y eventos.
+  - **Planificador:** fijar cifras, copiar el forecast, fijar una meta de período, marcas foco, repartir un total, modo de cálculo y eventos.
   - Un mensaje puede pedir un cambio y un análisis: responden los dos agentes.
 - Todo cambio válido entra al plan al instante como pendiente, en amarillo, hasta «Guardar» ([Guardar y deshacer](guardar-planes.md)), con
   una línea que dice qué quedó y «Revertir» (RN-103). Si la simulación no es válida no se aplica y se lee el motivo. Si el mensaje pide varios
@@ -30,11 +30,19 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
   - El crecimiento, solo de mercado y evacuación, se mide contra el mismo período de la Nueva Proyección del año en curso, con el
     escenario y los estimados de la pantalla. En Planeación no se puede pedir.
   - Las cifras van en la unidad de la pantalla: millones de pesos en Colombia y miles de dólares en los demás países; «40 mil millones»
-    entra como 40.000. Una cifra sin variable es del mercado.
+    entra como 40.000. Una cifra sin variable es del mercado. Un mercado o una evacuación sin mes ni período es el total del año.
   - Varios períodos en un mensaje se aplican juntos; si repiten meses, no se aplica ninguno.
 - **Copiar el forecast** (RN-133): fija los meses abiertos con el forecast vigente en el mercado filtrado y sus marcas TQ, en toda la línea, o
   solo en la marca y los meses que se nombren. Sin variable, la pregunta. «Todas» fija mercado, evacuación y cobertura, y la participación
   se calcula de ellas.
+- **Repartir un total** (RN-168 a RN-171): el mercado de la línea, o la evacuación de la línea, de un mercado o de una marca en todos sus mercados, para un mes,
+  un trimestre, el resto del año o el año. Admite un crecimiento frente al año anterior, solo desde SO Móvil y la Gráfica.
+  - Todo lo que se mueve cambia en el mismo porcentaje, también lo digitado. Los meses cerrados y lo congelado se descuentan del total.
+  - «Sin tocar Marca A» la congela en todos sus mercados; también se congela un mercado completo.
+  - Si solo cambia el mercado, la evacuación queda fija en su cifra y el SOM se recalcula. Mercado y evacuación se pueden pedir juntos.
+  - Si no se dice el nivel, lo pregunta. Con un mercado filtrado, el total de la línea cambia también los demás y la respuesta los nombra.
+  - No se combina en un mensaje con una cifra de algo que compone el total: pide hacerlo en dos órdenes.
+  - Si el plan ya tiene una meta o marcas foco sobre las mismas cifras y el reparto las contradice, no se aplica y se lee el motivo.
 - **Fijar una participación** muestra además su viabilidad, que alerta pero no impide aplicarla (RN-57), y un botón para ver la evaluación completa.
 - **«Evalúa la viabilidad»** responde el veredicto y abre la pantalla [Viabilidad](viabilidad.md), también por escrito (RN-157).
 - Trabaja solo sobre lo que se ve. Si el mensaje nombra otro país, línea, tipo de venta o año, lo dice y no cambia nada. Si falta el mercado
@@ -88,6 +96,8 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
   literal, o la parte que le toca si el mensaje es mixto. Si el mensaje continúa la conversación, recibe además el último turno con acciones.
 - `modules/asistente/herramientas.py` tiene las herramientas de cada agente con su contrato. Valida filtros, mercado y marca, y calcula con el
   motor de `modules/planeacion`. Agregar una herramienta es agregarla ahí a su agente.
+- Un reparto se guarda como cifras por mes (`fijar_celdas`), una operación por mercado o marca que cambia o se mantiene. Un plan admite 2.000 operaciones
+  (`MAX_OPERACIONES`, en `modules/planeacion/schemas.py`); si un cambio pedido al asistente lo pasa, no se aplica y lo dice.
 - `modules/asistente/navegacion.py` tiene la lista de pantallas con sus roles y valida los filtros contra los datos. El Orquestador recibe
   `navegar` solo si la solicitud trae `voz` (pantalla y filtros que se ven); la respuesta trae `navegacion` y el navegador la aplica.
 - En una orden mixta la respuesta trae además `pendiente`: qué agente falta y su trozo literal del mensaje. Cuando la pantalla publica que cargó

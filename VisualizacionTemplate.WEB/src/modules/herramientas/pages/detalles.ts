@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { AnalizarCompetidores } from './animaciones/AnalizarCompetidores';
 import { CalcularCoberturaHistorica } from './animaciones/CalcularCoberturaHistorica';
 import { CambiarModoCalculo } from './animaciones/CambiarModoCalculo';
+import { DistribuirTotal } from './animaciones/DistribuirTotal';
 import { EvaluarViabilidad } from './animaciones/EvaluarViabilidad';
 import { FijarCeldas } from './animaciones/FijarCeldas';
 import { FijarRestriccion } from './animaciones/FijarRestriccion';
@@ -50,6 +51,12 @@ export const DETALLES: Record<string, { explicacion: string; Animacion: Componen
         explicacion: 'Usted fija la evacuación de las marcas foco y el total de la línea, y las demás marcas reciben lo que queda. El reparto '
             + 'sigue el peso de los últimos 12 meses o la proporción del forecast. Si las marcas foco superan el total, avisa y no cambia nada.',
         Animacion: RedistribuirMarcas,
+    },
+    distribuir_total: {
+        explicacion: 'Cambia el mercado total de la línea, o la evacuación total de la línea, de un mercado o de una marca en todos sus mercados. '
+            + 'Reparte el cambio según el peso que cada parte tiene hoy en el plan y recalcula el SOM de cada marca. Puede dejar marcas o '
+            + 'mercados sin tocar: la diferencia va a los demás. Si solo cambia el mercado, la evacuación se mantiene.',
+        Animacion: DistribuirTotal,
     },
     cambiar_modo_calculo: {
         explicacion: 'Evacuación es mercado por participación, así que no se pueden fijar las tres. Esta herramienta elige cuál se calcula '

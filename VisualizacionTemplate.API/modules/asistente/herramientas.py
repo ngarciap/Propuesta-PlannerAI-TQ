@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 
 import numpy as np
 import pandas as pd
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from modules.asistente import schemas as a
 from modules.planeacion import schemas as s
@@ -21,7 +21,7 @@ FALTA_VARIABLE = "¿Qué variable: mercado, participación (SOM), evacuación, c
 AYUDA = (
     "Puedo ayudarle con: «¿cómo está el mercado y la competencia?», «¿por qué el forecast da eso?», «¿es viable el SOM de Marca A?», "
     "«pon el mercado en 40.000 en marzo», «crezca el año 8 %», «copia el forecast», "
-    "«marcas foco: Marca A en 60.000, total línea 150.000, el resto por peso histórico» y «llenado de piscina de Marca B en marzo por 5.000»."
+    "«marcas foco: Marca A en 60.000, total línea 150.000, el resto por peso histórico», «evacuación de la línea en 150.000 sin tocar Marca A» y «llenado de piscina de Marca B en marzo por 5.000»."
 )
 
 
@@ -67,6 +67,8 @@ class Resultado:
     pedido: "PedidoViabilidad | None" = None
     graficos: list[s.EspecificacionGrafico] = field(default_factory=list)
     evaluada: tuple[plan.Marca, float] | None = None
+    mantiene: list[s.Operacion] = field(default_factory=list)
+    reparte: bool = False
 
 
 def cifra(valor: float) -> str:
@@ -141,6 +143,36 @@ class PedidoRedistribuir(ConFiltros):
     periodo: s.Periodo = "ano"
 
 
+class Congelado(Parametros):
+    mercado: Mercado = None
+    marca: Optional[str] = Field(None, description="Omítela para dejar igual un mercado completo")
+
+
+class PedidoDistribuirTotal(ConFiltros):
+    nivel: Optional[Literal["linea", "mercado", "marca"]] = Field(
+        None, description="De qué es el total: la línea, un mercado, o una marca sumando todos sus mercados. «El total de las marcas», sin nombrar una, es linea. Omítelo si el mensaje no lo dice")
+    mercado: Mercado = None
+    marca: Marca = None
+    total_mercado: Optional[s.Cifra] = Field(None, description="Nuevo tamaño del mercado de toda la línea; solo con nivel linea")
+    crecimiento_mercado_pct: Optional[float] = Field(None, description="Crecimiento en % del mercado frente al mismo período del año anterior")
+    total_evacuacion: Optional[s.Cifra] = Field(None, description="Nuevo total de la evacuación")
+    crecimiento_evacuacion_pct: Optional[float] = Field(None, description="Crecimiento en % de la evacuación frente al mismo período del año anterior")
+    periodo: s.Periodo = "ano"
+    mes: Optional[s.Mes] = Field(None, description="Solo si el total es de un mes; reemplaza a periodo")
+    congelar: list[Congelado] = Field(default_factory=list, max_length=50, description="Lo que no se debe tocar: «sin tocar», «dejando igual», «congelando»")
+
+    @model_validator(mode="after")
+    def objetivos_validos(self):
+        for total, crecimiento in ((self.total_mercado, self.crecimiento_mercado_pct), (self.total_evacuacion, self.crecimiento_evacuacion_pct)):
+            if total is not None and crecimiento is not None:
+                raise ValueError("Cada variable lleva un total o un crecimiento, no los dos")
+            if crecimiento is not None and crecimiento <= -100:
+                raise ValueError("El crecimiento debe ser mayor que -100 %")
+        if self.nivel in ("mercado", "marca") and (self.total_mercado, self.crecimiento_mercado_pct) != (None, None):
+            raise ValueError("El mercado solo se reparte desde el total de la línea; la cifra de un solo mercado va con fijar_celdas")
+        return self
+
+
 class PedidoCambiarModo(ConFiltros):
     mercado: Mercado = None
     marca: Marca = None
@@ -166,7 +198,7 @@ class PedidoViabilidad(PedidoMarca):
 
 
 class PedidoDato(Parametros):
-    falta: Literal["variable", "periodo_o_cifra", "marcas_foco", "evento", "no_disponible"] = Field(
+    falta: Literal["variable", "periodo_o_cifra", "marcas_foco", "total", "evento", "no_disponible"] = Field(
         description="no_disponible: ninguna herramienta hace lo que pide; nunca por nombrar otro país, año, línea, mercado o marca")
 
 
@@ -236,22 +268,26 @@ def _nombre(t: Turno, entidad: str | plan.Marca) -> str:
     return t.base.nombres[t.base.marcas.index(entidad)] if isinstance(entidad, plan.Marca) else entidad
 
 
-def _total_en_pantalla(t: Turno, variable: str, entidad: str | plan.Marca, en_periodo: np.ndarray) -> float:
+def _total_en_pantalla(t: Turno, variable: str, partes: list[tuple[str, str | None]], en_periodo: np.ndarray) -> float:
     if t.escenario is None:
         raise Aviso("El crecimiento solo se puede pedir desde SO Móvil.")
-    del_mercado = variable == "mercado"
-    informe = plan.so_movil(t.df, s.SolicitudSoMovil(
-        escenario=t.escenario, pais=t.contexto.pais, tipo_venta=t.contexto.tipo_venta, linea=t.contexto.linea,
-        mercado=entidad if del_mercado else entidad.mercado, marca=None if del_mercado else entidad.marca,
-        planes=list(t.planes),
-    ))
-    if informe.ano + 1 != t.contexto.ano:
-        raise Aviso(f"El crecimiento se calcula sobre el año siguiente al año en curso ({informe.ano}); la pantalla está en {t.contexto.ano}.")
-    columna = next(c for c in (informe.columnas if del_mercado else informe.evacuacion) if c.clave == "nueva_0").valores
-    previo = sum(v for m, v in enumerate(columna) if en_periodo[m] and v is not None)
+    previo = 0.0
+    for mercado, marca in partes:
+        informe = plan.so_movil(t.df, s.SolicitudSoMovil(
+            escenario=t.escenario, pais=t.contexto.pais, tipo_venta=t.contexto.tipo_venta, linea=t.contexto.linea,
+            mercado=mercado, marca=marca, planes=list(t.planes),
+        ))
+        if informe.ano + 1 != t.contexto.ano:
+            raise Aviso(f"El crecimiento se calcula sobre el año siguiente al año en curso ({informe.ano}); la pantalla está en {t.contexto.ano}.")
+        columna = next(c for c in (informe.columnas if variable == "mercado" else informe.evacuacion) if c.clave == "nueva_0").valores
+        previo += sum(v for m, v in enumerate(columna) if en_periodo[m] and v is not None)
     if previo <= 0:
         raise Aviso("El período de comparación no tiene cifras: no se puede calcular un crecimiento.")
     return previo
+
+
+def _frente_a(crecimiento_pct: float, previo: float) -> str:
+    return f" ({f'{crecimiento_pct:+.1f} %'.replace('.', ',')} frente a {cifra(previo)})"
 
 
 FALTA_CIFRA = ("Indíqueme el mes, el trimestre o el año y la cifra, por ejemplo: «pon 1.200 en marzo», «pon el trimestre 2 en 9.000», "
@@ -276,9 +312,9 @@ def _periodo(t: Turno, variable: str, entidad: str | plan.Marca, p: PeriodoPedid
     if p.crecimiento_pct is not None:
         if p.crecimiento_pct <= -100:
             raise Aviso("El crecimiento no puede ser de -100 % o menos.")
-        previo = _total_en_pantalla(t, variable, entidad, en_periodo)
+        previo = _total_en_pantalla(t, variable, [(entidad, None) if variable == "mercado" else entidad], en_periodo)
         objetivo = previo * (1 + p.crecimiento_pct / 100)
-        detalle = f" ({f'{p.crecimiento_pct:+.1f} %'.replace('.', ',')} frente a {cifra(previo)})"
+        detalle = _frente_a(p.crecimiento_pct, previo)
     fila = t.actual.merc[t.base.mercados.index(entidad)] if variable == "mercado" else t.actual.evac[t.base.marcas.index(entidad)]
     actual = np.nan_to_num(fila)
     residual = objetivo - float(actual[en_periodo & t.base.cerrado].sum())
@@ -388,6 +424,129 @@ def redistribuir_marcas(t: Turno, p: PedidoRedistribuir) -> Resultado:
                f"las demás marcas reciben el resto según {metodo}."),
         titulo="Marcas foco y total línea", operaciones=[op],
     )
+
+
+DICE_NIVEL_LINEA = {"linea", "marcas", "mercados"}
+DICE_TODOS_SUS_MERCADOS = {"total", "todos", "ambos", "mercados"}
+MAX_NOMBRADOS = 8
+FALTA_NIVEL = "¿De qué es el total: de la línea, de un mercado o de una marca en todos sus mercados?"
+FALTA_TOTAL = ("Indíqueme el nivel y el total, por ejemplo: «evacuación de la línea en 150.000 sin tocar Marca A» o "
+               "«mercado de la línea en 900.000 en el trimestre 2».")
+
+
+def _marcas_del_nivel(t: Turno, p: PedidoDistribuirTotal) -> tuple[list[plan.Marca], str]:
+    dicho = set(palabras(t.dicho))
+    if p.nivel is None or (p.nivel == "linea" and dicho.isdisjoint(DICE_NIVEL_LINEA | set(palabras(t.contexto.linea)))):
+        raise Pregunta(FALTA_NIVEL)
+    if p.nivel == "linea" or (p.nivel == "marca" and p.marca is None and "marcas" in dicho):
+        return t.base.marcas, "total línea"
+    en_la_linea = replace(t, mercado_visible=None)
+    nombrado = _si_la_nombro(t, p.mercado, t.base.mercados)
+    if p.nivel == "mercado":
+        mercado = _mercado(en_la_linea if nombrado else t, nombrado)
+        return [m for m in t.base.marcas if m.mercado == mercado], mercado
+    marca = _elegir(t, p.marca, t.marcas(t.base.mercados), "¿De qué marca?")
+    if nombrado or dicho.isdisjoint(DICE_TODOS_SUS_MERCADOS):
+        propia = _marca(en_la_linea if nombrado else t, marca, nombrado)
+        return [propia], _nombre(t, propia)
+    return [m for m in t.base.marcas if m.marca == marca], marca
+
+
+def _congeladas(t: Turno, congelar: list[Congelado], con_evacuacion: bool) -> tuple[set[str], set[plan.Marca]]:
+    mercados, marcas = set(), set()
+    for c in congelar:
+        mercado = _si_la_nombro(t, c.mercado, t.base.mercados)
+        if c.marca is None:
+            mercado = _elegir(t, mercado, t.base.mercados, "¿Qué mercado dejo igual?")
+            mercados.add(mercado)
+            marcas |= {m for m in t.base.marcas if m.mercado == mercado}
+            continue
+        if not con_evacuacion:
+            raise Aviso("Al cambiar solo el mercado, la evacuación de todas las marcas se mantiene y cambia su SOM. Para dejar algo igual, nombre un mercado.")
+        marca = _elegir(t, c.marca, t.marcas(t.base.mercados), "¿Qué marca dejo igual?")
+        suyas = {m for m in t.base.marcas if m.marca == marca and mercado in (None, m.mercado)}
+        if not suyas:
+            raise Aviso(f"{marca} no está en {mercado}.")
+        marcas |= suyas
+    return mercados, marcas
+
+
+def _lista_corta(nombres: list[str]) -> str:
+    resto = len(nombres) - MAX_NOMBRADOS
+    return "; ".join(nombres[:MAX_NOMBRADOS]) + (f"; y {resto} más" if resto > 0 else "")
+
+
+def _repartir_total(t: Turno, variable: str, nivel: str, entidades: list, quietas: set, objetivo: float | None, crecimiento_pct: float | None,
+                    en_periodo: np.ndarray, periodo: str) -> tuple[list[s.FijarCeldas], str]:
+    todas, matriz = (t.base.mercados, t.actual.merc) if variable == "mercado" else (t.base.marcas, t.actual.evac)
+    actual = np.nan_to_num(matriz)
+    detalle = ""
+    if objetivo is None:
+        previo = _total_en_pantalla(t, variable, [(e, None) if variable == "mercado" else e for e in entidades], en_periodo)
+        objetivo, detalle = previo * (1 + crecimiento_pct / 100), _frente_a(crecimiento_pct, previo)
+    abiertos = en_periodo & ~t.base.cerrado
+    if not abiertos.any():
+        raise Aviso(f"No hay meses abiertos en {periodo}.")
+    libres = [e for e in entidades if e not in quietas]
+    if not libres:
+        raise Aviso(f"Todo lo que suma {nivel} quedó sin tocar: no hay dónde repartir el cambio.")
+    filas = [todas.index(e) for e in entidades]
+    movibles = [todas.index(e) for e in libres]
+    antes = float(actual[filas][:, en_periodo].sum())
+    suma = float(actual[movibles][:, abiertos].sum())
+    quieto = antes - suma
+    if objetivo < quieto - plan.TOLERANCIA:
+        raise Aviso(f"{cifra(objetivo)} es menor que lo cerrado y lo que no se toca en {periodo} ({cifra(quieto)}).")
+    if suma <= 0:
+        raise Aviso("No hay cifras actuales sobre las que repartir proporcionalmente.")
+    factor = max(objetivo - quieto, 0.0) / suma
+    operaciones, cambios = [], []
+    for e, i in zip(libres, movibles):
+        valores = {int(m) + 1: float(matriz[i, m]) * factor for m in np.flatnonzero(abiertos & np.isfinite(matriz[i]))}
+        if not valores:
+            continue
+        operaciones.append(s.FijarCeldas(tipo="fijar_celdas", variable=variable, **_campos(e), valores=valores))
+        previa = float(actual[i, en_periodo].sum())
+        cambios.append(f"{_nombre(t, e)} {cifra(previa)} → {cifra(previa + float(actual[i, abiertos].sum()) * (factor - 1))}")
+    iguales = [_nombre(t, e) for e in entidades if e in quietas]
+    nombre = f"{VARIABLES[variable].capitalize()} de {nivel}" if nivel != "total línea" else f"{VARIABLES[variable].capitalize()} total línea"
+    texto = f"{nombre} en {periodo}: {cifra(antes)} → {cifra(objetivo)}{detalle}. {_lista_corta(cambios)}."
+    return operaciones, texto + (f" Sin tocar: {_lista_corta(iguales)}." if iguales else "")
+
+
+def distribuir_total(t: Turno, p: PedidoDistribuirTotal) -> Resultado:
+    con_mercado = (p.total_mercado, p.crecimiento_mercado_pct) != (None, None)
+    con_evacuacion = (p.total_evacuacion, p.crecimiento_evacuacion_pct) != (None, None)
+    if not con_mercado and not con_evacuacion:
+        raise Pregunta(FALTA_TOTAL)
+    marcas, nivel = _marcas_del_nivel(t, p)
+    mercados_quietos, marcas_quietas = _congeladas(t, p.congelar, con_evacuacion)
+    if p.mes is not None:
+        en_periodo, periodo = np.arange(1, plan.N_MESES + 1) == p.mes, MESES[p.mes - 1]
+    else:
+        en_periodo = ~t.base.cerrado if p.periodo == "resto" else plan.MESES_PERIODO[p.periodo]
+        periodo = f"el {PERIODOS[p.periodo].replace('total ', '')}"
+    operaciones, mantiene, textos, tocados = [], [], [], set()
+    if con_mercado:
+        del_mercado, texto = _repartir_total(t, "mercado", nivel, t.base.mercados, mercados_quietos, p.total_mercado, p.crecimiento_mercado_pct, en_periodo, periodo)
+        operaciones += del_mercado
+        textos.append(texto)
+        tocados |= {op.entidad for op in del_mercado}
+        # Sin esto, una marca que se calcula por su participación movería la evacuación con el mercado.
+        for b, m in enumerate(t.base.marcas):
+            valores = {int(x) + 1: float(t.actual.evac[b, x]) for x in np.flatnonzero(en_periodo & ~t.base.cerrado & np.isfinite(t.actual.evac[b]))}
+            if m.mercado in tocados and valores:
+                mantiene.append(s.FijarCeldas(tipo="fijar_celdas", variable="evacuacion", **_campos(m), valores=valores))
+    if con_evacuacion:
+        de_evacuacion, texto = _repartir_total(t, "evacuacion", nivel, marcas, marcas_quietas, p.total_evacuacion, p.crecimiento_evacuacion_pct, en_periodo, periodo)
+        operaciones += de_evacuacion
+        textos.append(texto)
+        tocados |= {op.mercado for op in de_evacuacion}
+    textos.append("El SOM se recalcula por marca y mes." if con_evacuacion else "La evacuación se mantiene y el SOM se recalcula por marca y mes.")
+    if t.mercado_visible and (ocultos := sorted(tocados - {t.mercado_visible})):
+        textos.append(f"También cambia lo que no se ve con el filtro: {', '.join(ocultos)}.")
+    variables = " y ".join(n for n, va in (("Mercado", con_mercado), ("Evacuación", con_evacuacion)) if va)
+    return Resultado(texto=" ".join(textos), titulo=f"{variables} · {nivel}", operaciones=operaciones, mantiene=mantiene, reparte=True)
 
 
 def cambiar_modo_calculo(t: Turno, p: PedidoCambiarModo) -> Resultado:
@@ -503,6 +662,7 @@ def pedir_dato(_t: Turno, p: PedidoDato) -> Resultado:
         "periodo_o_cifra": FALTA_CIFRA,
         "marcas_foco": ("Necesito las marcas foco con su cifra y el total línea, por ejemplo: "
                         "«marcas foco: Marca A en 60.000, total línea 150.000, el resto por peso histórico»."),
+        "total": FALTA_TOTAL,
         "evento": "Indíqueme la marca, el mes y el monto, por ejemplo: «llenado de piscina de Marca B en marzo por 5.000».",
         "no_disponible": "Eso todavía no lo puedo hacer. " + AYUDA,
     }[p.falta])
@@ -546,6 +706,11 @@ HERRAMIENTAS: dict[str, dict[str, Herramienta]] = {
             "habla del resto del año, o pide aplicar la cobertura histórica.", PedidoFijarRestriccion, fijar_restriccion),
         "redistribuir_marcas": Herramienta("Fija marcas foco y un total línea y reparte el resto entre las demás marcas.", PedidoRedistribuir,
                                            redistribuir_marcas),
+        "distribuir_total": Herramienta(
+            "Cambia el total de la línea, de un mercado o de una marca en todos sus mercados, y lo reparte según el peso actual de lo que lo compone; puede dejar "
+            "marcas o mercados sin tocar. Úsala para «evacuación de la línea en X», «total de las marcas en X», «sin tocar Marca A». Si el mensaje da cifra a unas marcas "
+            "y además un total línea, es redistribuir_marcas. Si cambia mercado y evacuación, van en una sola llamada.",
+            PedidoDistribuirTotal, distribuir_total),
         "cambiar_modo_calculo": Herramienta("Cambia si se calcula la participación o la evacuación de una marca.", PedidoCambiarModo, cambiar_modo_calculo),
         "registrar_evento": Herramienta("Registra un llenado de piscina u otro evento comercial de una marca.", PedidoEvento, registrar_evento),
         "pedir_dato": _PEDIR_DATO,

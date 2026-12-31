@@ -89,7 +89,8 @@ Operacion = Annotated[
     Union[FijarCeldas, FijarRestriccion, RedistribuirMarcas, CambiarModo, RegistrarEvento],
     Field(discriminator="tipo"),
 ]
-Operaciones = Annotated[list[Operacion], Field(max_length=500)]
+MAX_OPERACIONES = 2000
+Operaciones = Annotated[list[Operacion], Field(max_length=MAX_OPERACIONES)]
 
 
 class SolicitudCalculo(BaseModel):
@@ -98,7 +99,7 @@ class SolicitudCalculo(BaseModel):
 
 
 class SolicitudSimulacion(SolicitudCalculo):
-    propuesta: Annotated[list[Operacion], Field(min_length=1, max_length=50)]
+    propuesta: Annotated[list[Operacion], Field(min_length=1, max_length=MAX_OPERACIONES)]
 
 
 class SolicitudTablero(SolicitudCalculo):

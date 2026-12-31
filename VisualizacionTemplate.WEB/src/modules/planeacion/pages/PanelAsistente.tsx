@@ -20,7 +20,7 @@ const AGENTE: Record<AccionAsistente['agente'], string> = { orquestador: 'Orques
 const HERRAMIENTA: Record<string, string> = {
     consultar_mercado: 'Consultar mercado', analizar_competidores: 'Analizar competidores', explicar_forecast: 'Explicar forecast',
     evaluar_viabilidad: 'Evaluar viabilidad', calcular_cobertura_historica: 'Calcular cobertura histórica', fijar_celdas: 'Fijar celdas',
-    copiar_forecast: 'Copiar forecast', fijar_restriccion: 'Fijar meta', redistribuir_marcas: 'Redistribuir marcas',
+    copiar_forecast: 'Copiar forecast', fijar_restriccion: 'Fijar meta', redistribuir_marcas: 'Redistribuir marcas', distribuir_total: 'Distribuir total',
     cambiar_modo_calculo: 'Cambiar modo de cálculo', registrar_evento: 'Registrar evento', navegar: 'Navegar', pedir_dato: 'Pedir dato', conversar: 'Conversar',
 };
 const quienes = (acciones: AccionAsistente[]) =>

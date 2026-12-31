@@ -39,6 +39,8 @@ function planificar(mensaje, anterior) {
     const variables = [...(/mercado/.test(mensaje) ? ['mercado'] : []), ...(/som|participación/.test(mensaje) ? ['participacion'] : [])];
     return { name: 'copiar_forecast', input: { variables } };
   }
+  const total = /evacuación de la línea en ([\d.]+)/.exec(mensaje)?.[1];
+  if (total) return { name: 'distribuir_total', input: { nivel: 'linea', total_evacuacion: numero(total), congelar: mensaje.includes('sin tocar') ? [{ marca }] : [] } };
   const fijar = (input) => ({ name: 'fijar_celdas', input: { variable: 'mercado', ...input } });
   const participacion = /participación de marca \w en (\d+)/.exec(mensaje)?.[1];
   if (participacion) return fijar({ variable: 'participacion', marca, periodos: [{ alcance: 'ano', total: Number(participacion) }] });

@@ -35,6 +35,36 @@ test.describe('Espacio de planeación', () => {
         await expect(page.getByTestId('planeacion-cambios')).toContainText('1 cambio(s)');
     });
 
+    test('CA-02-25 el Planner sube la evacuación de la línea sin tocar una marca y las demás cambian en la misma proporción', async ({ page }) => {
+        await page.goto('/planeacion');
+        await expect(page.getByTestId('planeacion-cuadricula')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('contexto-mercado').selectOption('');
+        const total = async (clave: string) => Number((await page.getByTestId(`total-${clave}-ano`).textContent())!.replace(/\D/g, ''));
+        const claves = ['marca-marca-a-evacuacion', 'marca-marca-b-evacuacion', 'marca-marca-c-evacuacion', 'linea-evacuacion'];
+        const [a, b, c, linea] = await Promise.all(claves.map(total));
+        const mercado = await total('linea-mercado');
+        const som = await page.getByTestId('total-marca-marca-b-participacion-ano').textContent();
+        const pedido = linea + Math.round((b + c) / 10);
+
+        await page.getByTestId('layout-header-asistente-button').hover();
+        await page.getByTestId('layout-header-asistente-escribir').click();
+        await page.getByTestId('asistente-entrada').fill(`Evacuación de la línea en ${pedido} sin tocar Marca A`);
+        await page.getByTestId('asistente-enviar').click();
+        await expect(page.getByTestId('asistente-mensaje-1-agente')).toHaveText('Planificador → Distribuir total');
+        await expect(page.getByTestId('asistente-mensaje-1')).toContainText('Sin tocar: Marca A.');
+        await expect(page.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
+
+        await expect.poll(() => total('linea-evacuacion')).toBe(pedido);
+        expect(await total(claves[0])).toBe(a);
+        expect(Math.abs(await total(claves[1]) - b * 1.1)).toBeLessThanOrEqual(1);
+        expect(Math.abs(await total(claves[2]) - c * 1.1)).toBeLessThanOrEqual(1);
+        expect(await total('linea-mercado')).toBe(mercado);
+        await expect(page.getByTestId('total-marca-marca-b-participacion-ano')).not.toHaveText(som!);
+
+        await page.getByTestId('propuesta-1-revertir').click();
+        await expect.poll(() => total('linea-evacuacion')).toBe(linea);
+    });
+
     test('los dashboards pintan la vista elegida con datos del motor', async ({ page }) => {
         await page.goto('/planeacion');
 

@@ -377,6 +377,7 @@ Cada herramienta devuelve una **propuesta** con simulación del antes y el despu
 | `fijar_celdas` | variable, valores por mes | Fija valores mensuales |
 | `fijar_restriccion` | variable, periodo (año, trimestre, resto de año), valor, método de distribución | Restricción repartida a meses |
 | `redistribuir_marcas` | marcas foco y valores, total línea, método (peso histórico, forecast, personalizado) | Residual repartido entre marcas no foco |
+| `distribuir_total` | nivel (línea, mercado, marca), total o crecimiento de mercado y evacuación, periodo, marcas o mercados congelados | Total repartido por el peso actual; SOM recalculado al mínimo nivel |
 | `cambiar_modo_calculo` | variable a derivar | Cambia qué variable se calcula |
 | `ajustar_cobertura` | valores por mes, justificación | Ajusta índice de cobertura |
 | `registrar_evento` | tipo, nombre, fecha, monto | Registra llenado de piscina u otro evento |

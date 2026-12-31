@@ -53,6 +53,10 @@ ado: pendiente
 - **RN-150** 🟩 El Planner puede renombrar un chat y eliminarlo, con confirmación. Mientras un chat espera respuesta no se elimina, y durante una conversación por voz no se cambia de chat ni se crea otro.
 - **RN-151** 🟩 Un chat reabierto trabaja sobre el plan que se ve (RN-99) y no guarda ni devuelve cambios del plan. Tras recargar, lo aplicado antes no se puede revertir desde el chat y lo pendiente se simula de nuevo antes de aprobarlo. Si un chat no se puede guardar, el menú lo dice y se intenta otra vez en el siguiente cambio.
 - **RN-167** 🟩 Si la marca está en varios mercados y el Planner no dice cuál ni lo tiene filtrado, el asistente lo pregunta con las opciones, tanto para planear como para navegar. Al pedir un mercado que está en varias líneas no elige una: lo muestra sumado (RN-166).
+- **RN-168** 🟩 El Planner puede pedir el total del mercado de la línea, o de la evacuación de la línea, de un mercado o de una marca en todos sus mercados, para un mes, un trimestre, el resto del año o el año. El asistente lo reparte entre los meses abiertos de lo que lo compone según la cifra actual del plan, también la digitada, y recalcula el SOM por marca, mercado y mes. Si no se dice el nivel, lo pregunta. El total de la línea cambia también lo que el filtro no muestra, y la respuesta lo dice.
+- **RN-169** 🟩 En ese reparto el Planner puede dejar sin tocar marcas o mercados: conservan su cifra y la diferencia va a los demás. Una marca se congela en todos sus mercados, salvo que se nombre uno.
+- **RN-170** 🟩 Si solo cambia el mercado, la evacuación se mantiene y el SOM se recalcula; un SOM digitado antes en esos meses deja de estar fijo.
+- **RN-171** 🟩 No se aplica nada, y se dice por qué, si lo cerrado y lo congelado superan el total, si no queda dónde repartir, si el SOM de TQ pasa de 100 % o si el mismo mensaje fija además una cifra de lo que compone el total. El total no queda amarrado: un cambio o un cargue posterior no vuelve a repartirlo.
 
 ## Panel del asistente
 
@@ -108,6 +112,7 @@ ado: pendiente
 - **CA-02-22** Crea seis chats con «Nueva conversación» → «Chats» muestra los cinco más recientes y el primero ya no está.
 - **CA-02-23** Después de CA-02-22 recarga la página → siguen los cinco y el panel muestra el que estaba abierto; al elegir otro se ve su conversación sin cambiar de pantalla.
 - **CA-02-24** Elimina un chat y confirma → sale de la lista y no vuelve al recargar.
+- **CA-02-25** En la Tabla, con todos los mercados de Analgésicos, pide «Evacuación de la línea en» un total mayor «sin tocar Marca A» → el total línea queda en esa cifra, Marca A no cambia, Marca B y Marca C suben en el mismo porcentaje, el mercado no cambia y el SOM de Marca B sí; «Revertir» lo deshace.
 
 ## Lo que no hace
 
@@ -143,3 +148,4 @@ ado: pendiente
 | 0.24 | 2026-12-29 | Chats guardados por Planner, hasta cinco, y «Nueva conversación»: RN-148 a RN-151 y CA-02-22 a CA-02-24 | Pedido del Planner | — | Líder del proyecto |
 | 0.25 | 2026-12-30 | RN-139 admite que evaluar la viabilidad abra su pantalla por escrito; RN-57 remite a PAN-12 | Pedido del Planner | — | Líder del proyecto |
 | 0.26 | 2026-12-31 | RN-167: pregunta el mercado de una marca que está en varios | Decisión del negocio (ADR 0010) | — | Líder del proyecto |
+| 0.27 | 2026-12-31 | Repartir un total de línea, mercado o marca, con partes sin tocar: RN-168 a RN-171 y CA-02-25 | Pedido del Planner | — | Líder del proyecto |

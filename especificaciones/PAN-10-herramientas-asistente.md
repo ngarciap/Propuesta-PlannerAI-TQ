@@ -16,7 +16,7 @@ ado: pendiente
 **Fuera de alcance:** ejecutar o probar una herramienta desde la pantalla; editar el catálogo; construir las herramientas planeadas.
 **Quién lo usa:** el Planner, cuando quiere saber qué puede pedirle al asistente.
 
-- **RN-107** 🟩 El catálogo es el del PRD §10: 25 herramientas en seis familias (Navegación, Consulta, Análisis, Explicabilidad del forecast, Visualización y Propuesta) — porque el PRD es la fuente de lo que el asistente debe poder hacer.
+- **RN-107** 🟩 El catálogo es el del PRD §10: 26 herramientas en seis familias (Navegación, Consulta, Análisis, Explicabilidad del forecast, Visualización y Propuesta) — porque el PRD es la fuente de lo que el asistente debe poder hacer.
 - **RN-108** 🟩 Cada herramienta se marca «Disponible» si un agente del asistente la puede usar hoy y «Planeada» si solo está definida en el PRD — para no hacer creer que el asistente hace lo que aún no hace.
 - **RN-152** 🟩 Una herramienta puede tener un detalle, con una animación de lo que hace y una explicación más larga, que aparece al señalar o enfocar su tarjeta; hoy lo tienen `navegar` y las disponibles de Análisis y Propuesta — para que el Planner entienda visualmente qué es cada una.
 - **RN-153** 🟩 Cada familia es una pestaña con su cantidad de herramientas, en el orden del catálogo; al entrar se abre la primera — para ver un grupo a la vez.
@@ -27,7 +27,7 @@ ado: pendiente
 **Captura:** `herramientas-catalogo`
 
 **Insumo:** el catálogo fijo del servicio, sin datos de la base.
-- **CA-10-01** Entra a la pantalla → se lee «25 herramientas: 11 disponibles y 14 planeadas» y en la pestaña Propuesta `fijar_celdas` aparece como disponible con su descripción.
+- **CA-10-01** Entra a la pantalla → se lee «26 herramientas: 12 disponibles y 14 planeadas» y en la pestaña Propuesta `fijar_celdas` aparece como disponible con su descripción.
 - **CA-10-02** Pone el ratón sobre una herramienta con detalle, o llega a ella con el teclado → la tarjeta crece con la animación y la explicación; al salir se cierra. Con «reducir movimiento» activo, la imagen queda fija.
 - **CA-10-03** Elige una pestaña con un clic o con las flechas del teclado → ve solo las herramientas de ese grupo; el resumen sigue contando todas.
 
@@ -46,3 +46,4 @@ ado: pendiente
 | 0.4 | 2026-12-29 | Detalle con animación y explicación al señalar una herramienta, empezando por `navegar`: RN-152 y CA-10-02 | Pedido del Planner | — | Líder del proyecto |
 | 0.5 | 2026-12-29 | RN-152 y CA-10-02: también tienen detalle las disponibles de Análisis y Propuesta | Pedido del Planner | — | Líder del proyecto |
 | 0.6 | 2026-12-29 | Una pestaña por familia: RN-153 y CA-10-03; CA-10-01 indica la pestaña | Pedido del Planner | — | Líder del proyecto |
+| 0.7 | 2026-12-31 | Entra `distribuir_total`: RN-107 pasa a 26 herramientas y CA-10-01 a 12 disponibles | Pedido del Planner | — | Líder del proyecto |
