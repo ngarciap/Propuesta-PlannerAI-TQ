@@ -41,6 +41,8 @@ function planificar(mensaje, anterior) {
   }
   const total = /evacuación de la línea en ([\d.]+)/.exec(mensaje)?.[1];
   if (total) return { name: 'distribuir_total', input: { nivel: 'linea', total_evacuacion: numero(total), congelar: mensaje.includes('sin tocar') ? [{ marca }] : [] } };
+  const cierre = /cerrando el año en (\d+)/.exec(mensaje)?.[1];
+  if (cierre) return { name: 'ajustar_gradual', input: { variable: 'participacion', marca, cierre: Number(cierre) } };
   const fijar = (input) => ({ name: 'fijar_celdas', input: { variable: 'mercado', ...input } });
   const participacion = /participación de marca \w en (\d+)/.exec(mensaje)?.[1];
   if (participacion) return fijar({ variable: 'participacion', marca, periodos: [{ alcance: 'ano', total: Number(participacion) }] });

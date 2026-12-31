@@ -25,6 +25,7 @@ _CATALOGO: tuple[tuple[str, str, str], ...] = (
     ("fijar_restriccion", "Propuesta", "Fija una restricción de año, trimestre o resto de año y la reparte a los meses."),
     ("redistribuir_marcas", "Propuesta", "Reparte el residual del total de la línea entre las marcas no foco."),
     ("distribuir_total", "Propuesta", "Reparte un total de línea, mercado o marca según el peso actual, con partes que no se tocan."),
+    ("ajustar_gradual", "Propuesta", "Lleva una variable mes a mes, de a poco, hasta la cifra con la que cierra el año."),
     ("cambiar_modo_calculo", "Propuesta", "Cambia qué variable del modelo se deriva."),
     ("ajustar_cobertura", "Propuesta", "Ajusta el índice de cobertura por mes con su justificación."),
     ("registrar_evento", "Propuesta", "Registra un llenado de piscina u otro evento comercial."),

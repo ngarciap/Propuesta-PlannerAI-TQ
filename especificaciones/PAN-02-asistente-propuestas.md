@@ -57,6 +57,9 @@ ado: pendiente
 - **RN-169** 🟩 En ese reparto el Planner puede dejar sin tocar marcas o mercados: conservan su cifra y la diferencia va a los demás. Una marca se congela en todos sus mercados, salvo que se nombre uno.
 - **RN-170** 🟩 Si solo cambia el mercado, la evacuación se mantiene y el SOM se recalcula; un SOM digitado antes en esos meses deja de estar fijo.
 - **RN-171** 🟩 No se aplica nada, y se dice por qué, si lo cerrado y lo congelado superan el total, si no queda dónde repartir, si el SOM de TQ pasa de 100 % o si el mismo mensaje fija además una cifra de lo que compone el total. El total no queda amarrado: un cambio o un cargue posterior no vuelve a repartirlo.
+- **RN-173** 🟩 El Planner puede decir con qué SOM o cobertura cierra diciembre una marca y pedir que los meses lleguen de a poco. El asistente parte del valor del último mes real, según el corte vigente, y cambia lo mismo en cada mes abierto del plan, hacia arriba o hacia abajo. Reemplaza lo digitado en esos meses. La respuesta dice de dónde parte, cuánto cambia por mes y, en el SOM, cómo queda el total del año — porque cerrar diciembre en una cifra no es tener esa cifra en el año.
+- **RN-174** 🟩 En mercado y evacuación, diciembre llega a la cifra pedida y cada mes abierto recibe una parte creciente del ajuste, sobre su cifra actual en el plan — para conservar la estacionalidad.
+- **RN-175** 🟩 El ajuste gradual no se aplica, y se dice por qué, si la marca no tiene último real, si el mercado o la evacuación no tiene cifra en diciembre, si no hay meses abiertos, si el SOM de TQ pasa de 100 %, si una meta previa lo contradice o si el mismo mensaje fija otra cifra en esos meses.
 
 ## Panel del asistente
 
@@ -113,6 +116,7 @@ ado: pendiente
 - **CA-02-23** Después de CA-02-22 recarga la página → siguen los cinco y el panel muestra el que estaba abierto; al elegir otro se ve su conversación sin cambiar de pantalla.
 - **CA-02-24** Elimina un chat y confirma → sale de la lista y no vuelve al recargar.
 - **CA-02-25** En la Tabla, con todos los mercados de Analgésicos, pide «Evacuación de la línea en» un total mayor «sin tocar Marca A» → el total línea queda en esa cifra, Marca A no cambia, Marca B y Marca C suben en el mismo porcentaje, el mercado no cambia y el SOM de Marca B sí; «Revertir» lo deshace.
+- **CA-02-26** En la Tabla pide «SOM de Marca A cerrando el año en 20 % y sube proporcionalmente» → diciembre queda en 20,0 %, los doce meses suben en pasos iguales y la respuesta dice el último real del que parte; «Revertir» lo deshace.
 
 ## Lo que no hace
 
@@ -149,3 +153,4 @@ ado: pendiente
 | 0.25 | 2026-12-30 | RN-139 admite que evaluar la viabilidad abra su pantalla por escrito; RN-57 remite a PAN-12 | Pedido del Planner | — | Líder del proyecto |
 | 0.26 | 2026-12-31 | RN-167: pregunta el mercado de una marca que está en varios | Decisión del negocio (ADR 0010) | — | Líder del proyecto |
 | 0.27 | 2026-12-31 | Repartir un total de línea, mercado o marca, con partes sin tocar: RN-168 a RN-171 y CA-02-25 | Pedido del Planner | — | Líder del proyecto |
+| 0.28 | 2026-12-31 | Llegar de a poco a la cifra con la que cierra el año: RN-173 a RN-175 y CA-02-26 | Pedido del Planner | — | Líder del proyecto |

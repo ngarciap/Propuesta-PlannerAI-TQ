@@ -69,7 +69,7 @@ describe('HerramientasPage', () => {
     it('RN-152 las disponibles de Análisis y Propuesta tienen su propia animación y explicación', async () => {
         const nombres = [
             'analizar_competidores', 'calcular_cobertura_historica', 'evaluar_viabilidad',
-            'fijar_celdas', 'fijar_restriccion', 'redistribuir_marcas', 'distribuir_total', 'cambiar_modo_calculo', 'registrar_evento',
+            'fijar_celdas', 'fijar_restriccion', 'redistribuir_marcas', 'distribuir_total', 'ajustar_gradual', 'cambiar_modo_calculo', 'registrar_evento',
         ];
         const herramientas = nombres.map((nombre) => ({ nombre, familia: 'Propuesta', descripcion: 'Breve.', estado: 'disponible' as const }));
         vi.spyOn(herramientasService, 'obtenerCatalogo').mockResolvedValue({ ...CATALOGO, herramientas });

@@ -164,7 +164,7 @@ def test_rn_171_un_total_y_una_cifra_de_lo_que_lo_compone_se_piden_por_separado(
 
     r = pedir("evacuación de la línea en 620 y SOM de Marca A en 15 en marzo", EVACUACION, marca)
 
-    assert (r.propuesta, r.texto) == (None, service.EN_DOS_REPARTOS)
+    assert (r.propuesta, r.texto) == (None, h.EN_DOS_REPARTOS)
 
 
 def test_un_cambio_explicito_manda_sobre_la_evacuacion_que_se_mantiene(pedir, datos_plan):

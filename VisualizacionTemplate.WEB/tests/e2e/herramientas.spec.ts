@@ -4,7 +4,7 @@ test.describe('Herramientas del asistente', () => {
     test('el Planner ve cuántas herramientas hay y la descripción de cada una', async ({ page }) => {
         await page.goto('/herramientas');
 
-        await expect(page.getByTestId('herramientas-resumen')).toContainText('26 herramientas: 12 disponibles y 14 planeadas');
+        await expect(page.getByTestId('herramientas-resumen')).toContainText('27 herramientas: 13 disponibles y 14 planeadas');
         await page.getByTestId('herramientas-tab-Propuesta').click();
         await expect(page.getByTestId('herramienta-fijar_celdas')).toContainText('Fija valores mensuales');
     });
@@ -12,7 +12,7 @@ test.describe('Herramientas del asistente', () => {
     test('CA-10-03 cada pestaña muestra solo las herramientas de su grupo', async ({ page }) => {
         await page.goto('/herramientas');
         await expect(page.getByRole('tab')).toHaveText([
-            'Navegación (1)', 'Consulta (6)', 'Análisis (6)', 'Explicabilidad del forecast (3)', 'Visualización (2)', 'Propuesta (8)',
+            'Navegación (1)', 'Consulta (6)', 'Análisis (6)', 'Explicabilidad del forecast (3)', 'Visualización (2)', 'Propuesta (9)',
         ]);
         await expect(page.getByTestId(/^herramienta-[a-z_]+$/)).toHaveCount(1);
 
@@ -45,6 +45,7 @@ test.describe('Herramientas del asistente', () => {
         ['Propuesta', 'fijar_restriccion', 'Fija una meta para el año'],
         ['Propuesta', 'redistribuir_marcas', 'Usted fija la evacuación de las marcas foco'],
         ['Propuesta', 'distribuir_total', 'Cambia el mercado total de la línea'],
+        ['Propuesta', 'ajustar_gradual', 'Usted dice con qué cifra cierra diciembre'],
         ['Propuesta', 'cambiar_modo_calculo', 'Evacuación es mercado por participación'],
         ['Propuesta', 'registrar_evento', 'Registra un llenado de piscina'],
     ]) {

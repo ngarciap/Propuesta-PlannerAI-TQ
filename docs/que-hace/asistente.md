@@ -16,7 +16,7 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
   «Planificador → Fijar celdas».
   - **Analista:** mercado, competidores, explicación del forecast, [viabilidad del plan](viabilidad.md) y cobertura histórica sugerida. No tiene
     herramientas que cambien el plan.
-  - **Planificador:** fijar cifras, copiar el forecast, fijar una meta de período, marcas foco, repartir un total, modo de cálculo y eventos.
+  - **Planificador:** fijar cifras, copiar el forecast, fijar una meta de período, marcas foco, repartir un total, llegar de a poco a un cierre, modo de cálculo y eventos.
   - Un mensaje puede pedir un cambio y un análisis: responden los dos agentes.
 - Todo cambio válido entra al plan al instante como pendiente, en amarillo, hasta «Guardar» ([Guardar y deshacer](guardar-planes.md)), con
   una línea que dice qué quedó y «Revertir» (RN-103). Si la simulación no es válida no se aplica y se lee el motivo. Si el mensaje pide varios
@@ -43,6 +43,13 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
   - Si no se dice el nivel, lo pregunta. Con un mercado filtrado, el total de la línea cambia también los demás y la respuesta los nombra.
   - No se combina en un mensaje con una cifra de algo que compone el total: pide hacerlo en dos órdenes.
   - Si el plan ya tiene una meta o marcas foco sobre las mismas cifras y el reparto las contradice, no se aplica y se lee el motivo.
+- **Llegar de a poco al cierre del año** (RN-173 a RN-175): «SOM de Marca A cerrando el año en 20 % y sube proporcionalmente».
+  - La cifra es la de diciembre, no la del total del año. En el SOM, la respuesta dice cómo queda ese total con el mercado actual del plan.
+  - SOM y cobertura parten del último mes real y cambian lo mismo cada mes abierto. Si el plan es del año siguiente, el primer paso es enero y
+    los meses estimados del año en curso no cambian.
+  - Mercado y evacuación parten de la cifra actual de cada mes y reciben una parte creciente del ajuste, para conservar la estacionalidad.
+  - Reemplaza lo digitado en esos meses. Trabaja una marca en un mercado, o un mercado. También sirve para bajar.
+  - Otra cifra de la misma variable en el mismo mensaje se pide aparte. Si una meta anterior lo contradice, no se aplica y se lee el motivo.
 - **Fijar una participación** muestra además su viabilidad, que alerta pero no impide aplicarla (RN-57), y un botón para ver la evaluación completa.
 - **«Evalúa la viabilidad»** responde el veredicto y abre la pantalla [Viabilidad](viabilidad.md), también por escrito (RN-157).
 - Trabaja solo sobre lo que se ve. Si el mensaje nombra otro país, línea, tipo de venta o año, lo dice y no cambia nada. Si falta el mercado
@@ -96,7 +103,7 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
   literal, o la parte que le toca si el mensaje es mixto. Si el mensaje continúa la conversación, recibe además el último turno con acciones.
 - `modules/asistente/herramientas.py` tiene las herramientas de cada agente con su contrato. Valida filtros, mercado y marca, y calcula con el
   motor de `modules/planeacion`. Agregar una herramienta es agregarla ahí a su agente.
-- Un reparto se guarda como cifras por mes (`fijar_celdas`), una operación por mercado o marca que cambia o se mantiene. Un plan admite 2.000 operaciones
+- Un reparto o un ajuste gradual se guarda como cifras por mes (`fijar_celdas`), una operación por mercado o marca que cambia o se mantiene. Un plan admite 2.000 operaciones
   (`MAX_OPERACIONES`, en `modules/planeacion/schemas.py`); si un cambio pedido al asistente lo pasa, no se aplica y lo dice.
 - `modules/asistente/navegacion.py` tiene la lista de pantallas con sus roles y valida los filtros contra los datos. El Orquestador recibe
   `navegar` solo si la solicitud trae `voz` (pantalla y filtros que se ven); la respuesta trae `navegacion` y el navegador la aplica.
@@ -124,4 +131,4 @@ Especificación: PAN-02 en `especificaciones/`. Decisiones de arquitectura: [ADR
   copiar el forecast, volvió a preguntar la variable.
 - En SO Móvil con «(Todos)» el panel conserva el último plan que se vio (RN-99) y el asistente pregunta el mercado.
 - En la conversación por voz un error de transcripción se aplica sin revisión previa: queda pendiente hasta «Guardar» y se puede revertir.
-- Las cifras de un reparto o de una copia del forecast quedan como números por mes: si después cambia el forecast, esos meses no se mueven.
+- Las cifras de un reparto, de un ajuste gradual o de una copia del forecast quedan como números por mes: si después cambia el forecast o llega un nuevo mes real, esos meses no se mueven.

@@ -21,7 +21,7 @@ FALTA_VARIABLE = "¿Qué variable: mercado, participación (SOM), evacuación, c
 AYUDA = (
     "Puedo ayudarle con: «¿cómo está el mercado y la competencia?», «¿por qué el forecast da eso?», «¿es viable el SOM de Marca A?», "
     "«pon el mercado en 40.000 en marzo», «crezca el año 8 %», «copia el forecast», "
-    "«marcas foco: Marca A en 60.000, total línea 150.000, el resto por peso histórico», «evacuación de la línea en 150.000 sin tocar Marca A» y «llenado de piscina de Marca B en marzo por 5.000»."
+    "«marcas foco: Marca A en 60.000, total línea 150.000, el resto por peso histórico», «evacuación de la línea en 150.000 sin tocar Marca A», «SOM de Marca A cerrando el año en 20 % y sube de a poco» y «llenado de piscina de Marca B en marzo por 5.000»."
 )
 
 
@@ -68,7 +68,7 @@ class Resultado:
     graficos: list[s.EspecificacionGrafico] = field(default_factory=list)
     evaluada: tuple[plan.Marca, float] | None = None
     mantiene: list[s.Operacion] = field(default_factory=list)
-    reparte: bool = False
+    en_dos: str = ""
 
 
 def cifra(valor: float) -> str:
@@ -171,6 +171,13 @@ class PedidoDistribuirTotal(ConFiltros):
         if self.nivel in ("mercado", "marca") and (self.total_mercado, self.crecimiento_mercado_pct) != (None, None):
             raise ValueError("El mercado solo se reparte desde el total de la línea; la cifra de un solo mercado va con fijar_celdas")
         return self
+
+
+class PedidoAjustarGradual(ConFiltros):
+    variable: s.Variable
+    mercado: Mercado = None
+    marca: Marca = None
+    cierre: Optional[s.Cifra] = Field(None, description="Cifra con la que cierra diciembre; en participación, 4 es 4 %. Omítela si el mensaje no la dice")
 
 
 class PedidoCambiarModo(ConFiltros):
@@ -432,6 +439,8 @@ MAX_NOMBRADOS = 8
 FALTA_NIVEL = "¿De qué es el total: de la línea, de un mercado o de una marca en todos sus mercados?"
 FALTA_TOTAL = ("Indíqueme el nivel y el total, por ejemplo: «evacuación de la línea en 150.000 sin tocar Marca A» o "
                "«mercado de la línea en 900.000 en el trimestre 2».")
+EN_DOS_REPARTOS = ("Pidió un total y además una cifra de algo que lo compone, así que el total no quedaría como lo pidió. Fije primero esa cifra y luego "
+                   "pida el total sin tocarla. No apliqué ningún cambio.")
 
 
 def _marcas_del_nivel(t: Turno, p: PedidoDistribuirTotal) -> tuple[list[plan.Marca], str]:
@@ -546,7 +555,68 @@ def distribuir_total(t: Turno, p: PedidoDistribuirTotal) -> Resultado:
     if t.mercado_visible and (ocultos := sorted(tocados - {t.mercado_visible})):
         textos.append(f"También cambia lo que no se ve con el filtro: {', '.join(ocultos)}.")
     variables = " y ".join(n for n, va in (("Mercado", con_mercado), ("Evacuación", con_evacuacion)) if va)
-    return Resultado(texto=" ".join(textos), titulo=f"{variables} · {nivel}", operaciones=operaciones, mantiene=mantiene, reparte=True)
+    return Resultado(texto=" ".join(textos), titulo=f"{variables} · {nivel}", operaciones=operaciones, mantiene=mantiene, en_dos=EN_DOS_REPARTOS)
+
+
+FALTA_CIERRE = "Indíqueme con qué cifra cierra el año, por ejemplo: «SOM de Marca A cerrando el año en 20 % y sube de a poco»."
+EN_DOS_GRADUAL = ("Pidió un cambio mes a mes y además otra cifra para esos mismos meses. Pida primero el cambio mes a mes y luego la otra cifra. "
+                  "No apliqué ningún cambio.")
+
+
+def _ultimo_real(t: Turno, variable: str, marca: plan.Marca) -> float:
+    d = t.base.datos
+    del_mes = d[d["es_tq"] & (d["periodo"] == t.base.ultimo_real) & (d["mercado"] == marca.mercado) & (d["marca"] == marca.marca)]
+    numerador, denominador = ("evacuacion_real", "mercado_real") if variable == "participacion" else ("colocacion_real", "evacuacion_real")
+    con_dato = del_mes[(del_mes[denominador] > 0) & del_mes[numerador].notna()]
+    if con_dato.empty:
+        raise Aviso(f"{_nombre(t, marca)} no tiene {VARIABLES[variable]} real en {_mes_y_ano(t.base.ultimo_real)}: no hay desde dónde empezar.")
+    return float(con_dato[numerador].iloc[0] / con_dato[denominador].iloc[0])
+
+
+def _mes_y_ano(periodo: str) -> str:
+    return f"{MESES[int(periodo[5:]) - 1]} de {periodo[:4]}"
+
+
+def ajustar_gradual(t: Turno, p: PedidoAjustarGradual) -> Resultado:
+    if p.cierre is None:
+        raise Pregunta(FALTA_CIERRE)
+    entidad = _entidad(t, p)
+    abiertos = np.flatnonzero(~t.base.cerrado)
+    if not abiertos.size:
+        raise Aviso(f"El plan de {t.contexto.ano} no tiene meses abiertos.")
+    avance = np.arange(1, abiertos.size + 1) / abiertos.size
+    desde = MESES[abiertos[0]]
+    nombre = f"{VARIABLES[p.variable].capitalize()} de {_nombre(t, entidad)}"
+    if p.variable in ("participacion", "cobertura"):
+        es_som = p.variable == "participacion"
+        cierre = p.cierre / 100 if es_som else p.cierre
+        inicio = _ultimo_real(t, p.variable, entidad)
+        cifras = inicio + (cierre - inicio) * avance
+        paso = (cierre - inicio) / abiertos.size
+        por_mes = f"{paso * 100:+.2f} puntos" if es_som else f"{paso:+.3f}"
+        texto = (f"{nombre}: de {_formato(p.variable, inicio)} en {_mes_y_ano(t.base.ultimo_real)}, el último real, a {_formato(p.variable, cierre)} en diciembre "
+                 f"de {t.contexto.ano}; {por_mes.replace('.', ',')} cada mes desde {desde}.")
+        if es_som:
+            b = t.base.marcas.index(entidad)
+            mercado, evacuacion = np.nan_to_num(t.actual.merc[t.base.idx_mercado[b]]), np.nan_to_num(t.actual.evac[b])
+            evacuacion[abiertos] = mercado[abiertos] * cifras
+            if mercado.sum() > 0:
+                texto += f" Con el mercado actual del plan, el total del año queda en {pct(float(evacuacion.sum() / mercado.sum()))}."
+    else:
+        fila = t.actual.merc[t.base.mercados.index(entidad)] if p.variable == "mercado" else t.actual.evac[t.base.marcas.index(entidad)]
+        actual, cierre = np.nan_to_num(fila), p.cierre
+        if actual[-1] <= 0:
+            raise Aviso(f"{nombre} no tiene cifra en diciembre: no hay desde dónde calcular el ajuste.")
+        cifras = actual[abiertos] * (1 + (cierre / actual[-1] - 1) * avance)
+        total = float(actual.sum() - actual[abiertos].sum() + cifras.sum())
+        texto = (f"{nombre} en diciembre: {cifra(actual[-1])} → {cifra(cierre)}. El ajuste entra de a poco desde {desde}, sobre la cifra actual de cada mes, "
+                 f"para conservar la estacionalidad. Total del año: {cifra(actual.sum())} → {cifra(total)}.")
+    valores = {int(m) + 1: float(v) for m, v in zip(abiertos, cifras)}
+    return Resultado(
+        texto=texto, titulo=f"Ajuste gradual · {nombre}", en_dos=EN_DOS_GRADUAL,
+        operaciones=[s.FijarCeldas(tipo="fijar_celdas", variable=p.variable, **_campos(entidad), valores=valores)],
+        evaluada=(entidad, cierre) if p.variable == "participacion" else None,
+    )
 
 
 def cambiar_modo_calculo(t: Turno, p: PedidoCambiarModo) -> Resultado:
@@ -711,6 +781,11 @@ HERRAMIENTAS: dict[str, dict[str, Herramienta]] = {
             "marcas o mercados sin tocar. Úsala para «evacuación de la línea en X», «total de las marcas en X», «sin tocar Marca A». Si el mensaje da cifra a unas marcas "
             "y además un total línea, es redistribuir_marcas. Si cambia mercado y evacuación, van en una sola llamada.",
             PedidoDistribuirTotal, distribuir_total),
+        "ajustar_gradual": Herramienta(
+            "Lleva una variable poco a poco, mes a mes, hasta la cifra con la que cierra el año (diciembre). Úsala si el mensaje dice con cuánto cierra o termina el año, o pide "
+            "subir o bajar gradual, progresivo, de a poco, mes a mes o proporcionalmente hasta una cifra: «SOM cerrando el año en 4 % y sube proporcionalmente». "
+            "«SOM del año en 4 %» o «en 4 % todos los meses» no es gradual: es fijar_celdas.",
+            PedidoAjustarGradual, ajustar_gradual),
         "cambiar_modo_calculo": Herramienta("Cambia si se calcula la participación o la evacuación de una marca.", PedidoCambiarModo, cambiar_modo_calculo),
         "registrar_evento": Herramienta("Registra un llenado de piscina u otro evento comercial de una marca.", PedidoEvento, registrar_evento),
         "pedir_dato": _PEDIR_DATO,

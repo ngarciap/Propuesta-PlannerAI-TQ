@@ -25,7 +25,7 @@ def test_rn_97_cada_agente_solo_recibe_sus_herramientas_y_debe_elegir_una(conver
     _, cliente = conversar("Pon 1.200 en noviembre para M1 y dime cómo está el mercado", planificador=[FIJAR], analista=[("consultar_mercado", {})])
 
     nombres = {n: {h["name"] for h in p["tools"]} for n, p in cliente.pedidos}
-    escriben = {"fijar_celdas", "copiar_forecast", "fijar_restriccion", "redistribuir_marcas", "distribuir_total", "cambiar_modo_calculo", "registrar_evento"}
+    escriben = {"fijar_celdas", "copiar_forecast", "fijar_restriccion", "redistribuir_marcas", "distribuir_total", "ajustar_gradual", "cambiar_modo_calculo", "registrar_evento"}
     assert nombres["orquestador"] == {"delegar_analista", "delegar_planificador", "conversar"}
     assert escriben < nombres["planificador"] and not escriben & nombres["analista"]
     assert all(p["tool_choice"] == {"type": "any"} and p["model"] == "modelo-x" for _, p in cliente.pedidos)

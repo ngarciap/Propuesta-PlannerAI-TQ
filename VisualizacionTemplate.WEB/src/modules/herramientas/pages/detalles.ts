@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { AjustarGradual } from './animaciones/AjustarGradual';
 import { AnalizarCompetidores } from './animaciones/AnalizarCompetidores';
 import { CalcularCoberturaHistorica } from './animaciones/CalcularCoberturaHistorica';
 import { CambiarModoCalculo } from './animaciones/CambiarModoCalculo';
@@ -57,6 +58,12 @@ export const DETALLES: Record<string, { explicacion: string; Animacion: Componen
             + 'Reparte el cambio según el peso que cada parte tiene hoy en el plan y recalcula el SOM de cada marca. Puede dejar marcas o '
             + 'mercados sin tocar: la diferencia va a los demás. Si solo cambia el mercado, la evacuación se mantiene.',
         Animacion: DistribuirTotal,
+    },
+    ajustar_gradual: {
+        explicacion: 'Usted dice con qué cifra cierra diciembre y los meses llegan a ella de a poco. En participación y cobertura parte del último '
+            + 'mes real y cambia lo mismo cada mes. En mercado y evacuación reparte el ajuste sobre la cifra actual de cada mes, cada vez '
+            + 'mayor, para conservar la estacionalidad. También sirve para bajar.',
+        Animacion: AjustarGradual,
     },
     cambiar_modo_calculo: {
         explicacion: 'Evacuación es mercado por participación, así que no se pueden fijar las tres. Esta herramienta elige cuál se calcula '

@@ -65,6 +65,31 @@ test.describe('Espacio de planeación', () => {
         await expect.poll(() => total('linea-evacuacion')).toBe(linea);
     });
 
+    test('CA-02-26 el Planner cierra el año con un SOM y los meses suben de a poco hasta llegar', async ({ page }) => {
+        await page.goto('/planeacion');
+        await expect(page.getByTestId('planeacion-cuadricula')).toHaveAttribute('data-estado', 'listo');
+        await page.getByTestId('contexto-mercado').selectOption('');
+        const som = async (mes: number) => Number((await page.getByTestId(`celda-marca-marca-a-participacion-${mes}`).textContent())!.replace(/[^\d,]/g, '').replace(',', '.'));
+        const antes = await som(12);
+
+        await page.getByTestId('layout-header-asistente-button').hover();
+        await page.getByTestId('layout-header-asistente-escribir').click();
+        await page.getByTestId('asistente-entrada').fill('SOM de Marca A cerrando el año en 20 % y sube proporcionalmente');
+        await page.getByTestId('asistente-enviar').click();
+        await expect(page.getByTestId('asistente-mensaje-1-agente')).toContainText('Planificador → Ajustar gradual');
+        await expect(page.getByTestId('asistente-mensaje-1')).toContainText('el último real, a 20,0 % en diciembre');
+        await expect(page.getByTestId('propuesta-1')).toHaveAttribute('data-estado-propuesta', 'aplicada');
+
+        await expect.poll(() => som(12)).toBe(20);
+        const meses = await Promise.all(Array.from({ length: 12 }, (_, i) => som(i + 1)));
+        const pasos = meses.slice(1).map((v, i) => v - meses[i]);
+        expect(Math.min(...pasos)).toBeGreaterThan(0);
+        expect(Math.max(...pasos) - Math.min(...pasos)).toBeLessThanOrEqual(0.21);
+
+        await page.getByTestId('propuesta-1-revertir').click();
+        await expect.poll(() => som(12)).toBe(antes);
+    });
+
     test('los dashboards pintan la vista elegida con datos del motor', async ({ page }) => {
         await page.goto('/planeacion');
 
