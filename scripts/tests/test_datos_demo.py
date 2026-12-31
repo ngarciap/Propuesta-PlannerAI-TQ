@@ -1,4 +1,5 @@
 import pandas as pd
+import pytest
 
 from datos_demo import COMPETIDORES_POR_MERCADO, LINEAS, PAISES, TIPOS_VENTA, ULTIMO_MES, generar, main
 
@@ -81,3 +82,13 @@ def test_la_evacuacion_trae_ppto_y_revisiones_en_los_mismos_meses_que_el_mercado
         total = datos.groupby(["periodo", "pais", "mercado", "tipo_venta"])[f"evacuacion_{serie}"].sum()
         mercado = datos.groupby(["periodo", "pais", "mercado", "tipo_venta"])[f"mercado_{serie}"].first()
         assert (total <= mercado.fillna(0)).all()
+
+
+@pytest.mark.parametrize("servidor,base", [("servidor.database.windows.net", "PlannerAI"), ("localhost", "")], ids=["remoto", "sin_base"])
+def test_los_datos_sinteticos_no_se_cargan_fuera_del_sql_server_local(monkeypatch, servidor, base):
+    import entorno_demo
+
+    monkeypatch.setattr(entorno_demo, "importar_api", lambda: (type("S", (), {"BE_DB_HOST": servidor, "BE_DB_NAME": base}), None))
+
+    with pytest.raises(SystemExit, match="SQL Server local"):
+        main(["--sql"])

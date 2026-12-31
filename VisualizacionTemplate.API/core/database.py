@@ -44,6 +44,7 @@ if hay_base():
         pool_pre_ping=True,
         pool_size=5,
         max_overflow=10,
+        fast_executemany=True,
     )
     SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

@@ -10,6 +10,7 @@ API = next((p for p in sorted(RAIZ.glob("*.API")) if p.is_dir()), RAIZ / "API")
 DESTINO = API / "data" / "parquet" / "data" / "base_plana.parquet"
 MODELO = "parquet"
 SEMILLA = 2026
+SERVIDORES_LOCALES = ("localhost", "127.0.0.1")
 ULTIMO_MES = "2026-10"
 ULTIMO_PLAN = "2027-12"
 
@@ -133,14 +134,38 @@ def reiniciar(conexion) -> None:
         conexion.cursor().execute(f"DELETE FROM {tabla}")
 
 
+def cargar_en_sql(datos: pd.DataFrame) -> None:
+    from entorno_demo import importar_api
+
+    settings, database = importar_api()
+    if settings.BE_DB_HOST not in SERVIDORES_LOCALES or not settings.BE_DB_NAME:
+        raise SystemExit("Los datos sintéticos solo se cargan en un SQL Server local configurado en el .env.local del API.")
+    from core.migraciones import migrar
+    from modules.cargue import service
+
+    migrar()
+    with database.SessionLocal() as db:
+        resumen = service.cargar(db, datos, "DEMO")
+        pd.testing.assert_frame_equal(
+            service.leer(db), datos[service.COLUMNAS].sort_values(service.LLAVE_MARCA, ignore_index=True), check_dtype=False)
+    print(f"Cargue {resumen.cargue_id} en {settings.BE_DB_NAME}: {resumen.filas_mercado} filas de mercado y {resumen.filas_marca} de marca, "
+          f"iguales a las {len(datos)} generadas.")
+    print(f"Combinaciones nuevas: {len(resumen.combinaciones_nuevas)}; retiradas: {len(resumen.combinaciones_retiradas)}; "
+          f"cifras de marca sin mercado: {resumen.marcas_sin_mercado}.")
+
+
 def main(argumentos: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Deja los datos sintéticos de demostración donde los lee el API en BACK_MOCK")
     parser.add_argument("--destino", type=Path, default=DESTINO, help="Archivo Parquet de salida")
     parser.add_argument("--semilla", type=int, default=SEMILLA)
+    parser.add_argument("--sql", action="store_true", help="Reemplaza los datos de mercados del SQL Server local en lugar de escribir el Parquet")
     opciones = parser.parse_args(argumentos)
 
     datos = generar(opciones.semilla)
+    if opciones.sql:
+        cargar_en_sql(datos)
+        return 0
     opciones.destino.parent.mkdir(parents=True, exist_ok=True)
     datos.to_parquet(opciones.destino, index=False, engine="pyarrow")
     print(f"{len(datos)} filas sintéticas en {opciones.destino}")
